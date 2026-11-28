@@ -80,10 +80,14 @@ const page = async (t, m, p) => { t.meters[t.meters.length - 1].onPage(p); await
   const line = () => H.textOf(H.find(m.tree, (n) => n.props?.testID === "gap-block-line"));
   ok(cont().props.disabled === true && cont().props.title === "continue" && /^make your summary 2–3 lines \(it is 1 line now\) to continue \(and \d+ more above\)$/.test(line()), "continue is blocked, with the first thing to add right above it ('… to continue (and N more above)')", line());
   ok(/fills 42% of the page/.test(txt()) && /to fill the page/.test(txt()), "half page: how full it is, and exactly what to add", txt().slice(0, 400));
-  const cards = H.findAll(m.tree, (n) => /^gap-/.test(n.props?.testID || "") && !["gap-continue", "gap-block-line"].includes(n.props.testID));
-  ok(cards.length >= 8 && cards.every((c) => /why: /.test(H.textOf(c))), `every required item (${cards.length}) says why it matters`);
-  ok(/experienced example: /.test(H.textOf(cards[0])) && H.textOf(cards[0]).indexOf("experienced example") < H.textOf(cards[0]).indexOf("student example"), "…with an example for each track, the student's own track first");
-  const help = btn(m, "help me write this: add 1 more line to Intern at ABC");
+  // owner (29 Nov): one card per entry, why + example behind "see example", once per kind, the student's track only
+  const cards = H.findAll(m.tree, (n) => /^missing-card-/.test(n.props?.testID || ""));
+  ok(cards.length >= 6 && cards.some((c) => /^Intern at ABC: add 1 more line and a result or a number/.test(H.textOf(c))), `one card per entry (${cards.length}): 'Intern at ABC: add 1 more line and a result or a number'`, cards.map((c) => H.textOf(c).slice(0, 60)).join(" | "));
+  const toggles = H.findAll(m.tree, (n) => n.type === "Pressable" && /^see example: /.test(n.props.accessibilityLabel || ""));
+  ok(toggles.length > 0 && toggles.length <= cards.length && !/why: /.test(txt()), "why + example are behind 'see example' (collapsed)");
+  toggles[0].props.onPress(); await H.tick(3); m.rerender();
+  ok(/why: /.test(txt()) && /example: /.test(txt()) && !/student example/.test(txt()), "…opened: why and the experienced example only (the student's own track)");
+  const help = H.find(m.tree, (n) => n.type === "Button" && /^help me write this: Intern at ABC/.test(n.props.accessibilityLabel || ""));
   help.props.onPress();
   ok(t.nav.calls.some((c) => c[1] === "ResumeCoachChat" && c[2].topic === "experience_bullets"), "'help me write this' opens the coach on that exact gap", JSON.stringify(t.nav.calls));
   m.unmount();
@@ -133,7 +137,12 @@ const page = async (t, m, p) => { t.meters[t.meters.length - 1].onPage(p); await
   t = setup({ params: { resumeId: "r1", next: "download" }, resumes: [{ ...THIN, settings: { track: "experienced" } }] });
   m = t.mount(t.React.createElement(t.Screen.default));
   await H.tick(5); await page(t, m, { fill: 0.42, pages: 1 });
-  ok(cont().props.disabled === false && /advice for this resume/.test(txt()) && cont().props.title === "download my resume", "an older finished resume (no gate): the list is advice, download still works");
+  ok(cont().props.disabled === false && /you can keep editing/.test(txt()) && cont().props.title === "download my resume", "an older finished resume (no gate): the list is advice, download still works");
+  m.unmount();
+  t = setup({ params: { resumeId: "r1", next: "builder" }, resumes: [THIN] });
+  m = t.mount(t.React.createElement(t.Screen.default));
+  await H.tick(5); await page(t, m, { fill: 0.42, pages: 1 });
+  ok(cont().props.disabled === false && cont().props.title === "back to the builder", "from the import review or the chat (next: builder): advice, never blocks editing");
   m.unmount();
 
   console.log("── the page meter");

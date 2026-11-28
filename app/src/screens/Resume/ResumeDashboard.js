@@ -47,7 +47,7 @@ import { studioEnabled } from "../../api/resumeStudioApi";
 import ResumeStrength from "../../components/ResumeStrength";
 import { resumeStrength, resumeName } from "../../utils/resumeRules";
 import { makeResumePdf, saveResumePdf, openSavedPdf } from "../../utils/resumeFiles";
-import { gated, strengthOf } from "../../resume/strength";
+import MissingBlock, { blockFor } from "./missing/MissingBlock";
 import { ScoreRing } from "./ScoreRing";
 import { styles, RD } from "./resumeDashboardStyles";
 const MAX_CREATIONS = 2;
@@ -121,6 +121,7 @@ const ResumeDashboardScreen = ({ navigation, route }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [downloadModalVisible, setDownloadModalVisible] = useState(false);
+  const [missingBlock, setMissingBlock] = useState(null); // owner (29 Nov): download waits for the required items
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [showAllResumes, setShowAllResumes] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -317,7 +318,7 @@ const ResumeDashboardScreen = ({ navigation, route }) => {
     if (!requireAccount()) return;
     if (!resume) return Alert.alert('Error', 'No resume selected');
     // resume full fix (resumeV2): a resume made or edited with the gap check downloads once it passes
-    if (resumeV2 && gated(resume) && strengthOf(resume).gaps.length > 0) { setDownloadModalVisible?.(false); navigation.navigate('ResumeGapCheck', { resumeId: resume._id, next: 'download' }); return; }
+    { const b = resumeV2 ? blockFor(resume) : null; if (b) { setMissingBlock({ report: b, resume }); return; } }
     exporter.run(async () => {
       setDownloadProgress(30);
       const file = await makeResumePdf(resume);
@@ -1206,6 +1207,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
           </View>
         </View>
       </Modal>
+      <MissingBlock block={missingBlock?.report} action="download" resume={missingBlock?.resume} navigation={navigation} onClose={() => setMissingBlock(null)} />
     </SafeAreaView>
   );
 };

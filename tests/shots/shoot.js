@@ -49,6 +49,11 @@ const APPMODS = [ // app files replaced by request ending
   [/resume[\\/]finishApi(\.js)?$/, "export { hiddenTemplates, templateOutcomes } from 'STUBS';"],
   [/guest[\\/]GuestGate(\.js)?$/, "export { useGuestGate } from 'STUBS';"],
   [/lib[\\/]tdcSounds(\.js)?$/, "export const soundTap = () => {}; export const soundSuccess = () => {}; export default {};"],
+  [/utils[\\/]resumeFiles(\.js)?$/, `import { renderResumeHTML } from '${path.join(H.SRC, "utils", "resumeRender.js").replace(/\\/g, "/")}';
+export const nativePdfView = () => null; export const canSaveToFilesDialog = () => false;
+export const makeResumePdf = async () => ({}); export const saveResumePdf = async () => ({}); export const shareResumePdf = async () => ({}); export const openSavedPdf = async () => true;
+export const resumeHtml = (r) => renderResumeHTML(r, r.template); export const resumeHtmlAsync = async (r) => renderResumeHTML(r, r.template);`],
+  [/api[\\/]resumeApi(\.js)?$/, "export default { getResume: async (id) => ({ success: true, data: (window.__scene.resumes || []).find((r) => r._id === id) }) };"],
 ];
 const stubFile = (code, i) => { const f = path.join(BUILD, `stub-${i}.js`); fs.writeFileSync(f, code.replace(/STUBS/g, STUBS)); return f; };
 const alias = { "react-native$": path.join(APP, "node_modules", "react-native-web"), react: path.join(APP, "node_modules", "react"), "react-dom": path.join(APP, "node_modules", "react-dom") };
@@ -107,7 +112,9 @@ async function build() {
     return page.waitForFunction(() => window.__tdcPage, { timeout: 5000 }).then((h) => h.jsonValue());
   };
   const made = [];
+  const only = process.env.SHOTS ? process.env.SHOTS.split(",") : null; // SHOTS=a,b: only these scenes (and no templates)
   for (const sc of SCENES) {
+    if (only && !only.includes(sc.id)) continue;
     const pageM = sc.measure ? await measure(sc.measure) : null;
     await page.setViewport({ width: 390, height: sc.height || 844, deviceScaleFactor: 2 });
     await page.goto("about:blank");
@@ -132,7 +139,7 @@ async function build() {
   // six sample templates, from the real renderer (the same HTML the phone prints), the FULL sample resume
   const SIZES = require("../templates/sizes");
   await page.setViewport({ width: 900, height: 1200, deviceScaleFactor: 1.5 });
-  for (const id of ["campus", "harvard", "dev_stack", "clinical", "portfolio", "executive_side"]) {
+  for (const id of only ? [] : ["campus", "harvard", "dev_stack", "clinical", "portfolio", "executive_side"]) {
     await page.setContent(F.htmlWithFonts(id === "campus" || id === "portfolio" ? SIZES.NORMAL : SIZES.FULL, id), { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
     const file = path.join(OUT, `template-${id}.png`);

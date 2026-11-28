@@ -9,9 +9,11 @@ import ResumeImportReview from "../../app/src/screens/Resume/ResumeImportReview"
 import ResumeBuilder from "../../app/src/screens/Resume/ResumeBuilder";
 import ResumeCoachChat from "../../app/src/screens/Resume/ResumeCoachChat";
 import ResumeGapCheck from "../../app/src/screens/Resume/ResumeGapCheck";
+import TemplateStudio from "../../app/src/screens/Resume/studio/TemplateStudio";
+import ViewResume from "../../app/src/screens/Resume/ViewResume";
 
 const D = require("./data");
-const SCREENS = { ResumeStart, ResumeImportReview, ResumeBuilder, ResumeCoachChat, ResumeGapCheck };
+const SCREENS = { ResumeStart, ResumeImportReview, ResumeBuilder, ResumeCoachChat, ResumeGapCheck, TemplateStudio, ViewResume };
 window.__errors = [];
 window.addEventListener("error", (e) => window.__errors.push(String(e.message)));
 
@@ -36,6 +38,7 @@ window.__start = (id) => {
   const sc = D.BROWSER[id];
   window.__scene = {
     params: sc.params,
+    resumes: sc.resumes,
     page: window.__measured,
     api: async (method, url) => {
       if (/\/resume\/ai\/chat\//.test(url) && sc.chat) return { data: { data: { messages: [], all: sc.chat.all, suggestions: sc.chat.suggestions, state: {}, done: false, gaps: resumeStrengthV2(sc.resumes[0], null).gaps.filter((g) => g.section !== "page") } } };

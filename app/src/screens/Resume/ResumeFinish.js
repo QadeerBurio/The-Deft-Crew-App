@@ -43,7 +43,7 @@ export default function ResumeFinish() {
   // resume full fix (resumeV2): the finish moment only after the gap check passes (a resume made or edited with it)
   const v2 = useFlag('resumeV2') === true;
   const mustCheck = !!(v2 && resume && gated(resume) && !params.checked && strengthOf(resume).gaps.length > 0);
-  useEffect(() => { if (mustCheck) navigation.replace('ResumeGapCheck', { resumeId, next: 'finish' }); }, [mustCheck]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (mustCheck) navigation.replace('ResumeTemplate', { resumeId, tab: 'missing' }); }, [mustCheck]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!resumeId || mustCheck) return;
