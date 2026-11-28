@@ -1,75 +1,65 @@
-// tests/templates/render-previews.js — P3c step 1 (owner): PNG previews of the first 10 new templates (7 Fresher + 3
-// ATS Pro), each filled with the same SAMPLE fresher resume (tests/templates/sample.js: a made-up person), and one
-// contact sheet with all 10 side by side and their names. Written to tdc-upgrade-v2/template-previews/.
+// tests/templates/render-previews.js — PNG previews of every template in the registry (resume full fix: all 50), each
+// filled with the same SAMPLE resume (tests/templates/sample.js: a made-up student), from the app's own renderer with
+// the fonts the phone embeds (tests/templates/fonts-node.js), and one contact sheet. Written to
+// tdc-upgrade-v2/template-previews/. In the app the gallery draws each card live from the student's own resume
+// (studio/TemplateThumb.js); these are for review, never shipped as images.
 //   node tests/templates/render-previews.js
-// The HTML is exactly what the app prints (templateService.renderResumeHTML), with DM Sans / Outfit embedded from
-// the app's own font packages (the final embedded font pairs come in step 2).
 const fs = require("fs");
 const path = require("path");
 const H = require("../app/harness");
 const { launch, executable } = require("./browser");
 const { FRESHER_SAMPLE } = require("./sample");
+const F = require("./fonts-node");
 
 const APP = H.APP;
 const OUT = path.join(APP, "tdc-upgrade-v2", "template-previews");
-const svc = H.loader({})(path.join(H.SRC, "services", "templateService.js"));
-const { LIBRARY, COLLECTIONS } = H.loader({})(path.join(H.SRC, "services", "templates", "library.js"));
-
-function fontCss() {
-  const face = (family, file, weight) => {
-    const p = path.join(APP, "node_modules", "@expo-google-fonts", family === "DM Sans" ? "dm-sans" : "outfit", file);
-    return `@font-face { font-family: '${family}'; font-weight: ${weight}; font-style: normal; src: url(data:font/ttf;base64,${fs.readFileSync(p).toString("base64")}) format('truetype'); }`;
-  };
-  return [
-    face("DM Sans", "400Regular/DMSans_400Regular.ttf", 400), face("DM Sans", "600SemiBold/DMSans_600SemiBold.ttf", 600), face("DM Sans", "700Bold/DMSans_700Bold.ttf", 700),
-    face("Outfit", "600SemiBold/Outfit_600SemiBold.ttf", 600), face("Outfit", "700Bold/Outfit_700Bold.ttf", 700),
-  ].join("\n");
-}
+const R = require(path.join(H.SRC, "utils", "resumeRender.js"));
 
 (async () => {
   if (!executable()) { console.log("no Chrome / Edge found: set PUPPETEER_EXECUTABLE_PATH"); process.exit(1); }
   fs.mkdirSync(OUT, { recursive: true });
-  const css = fontCss();
+  for (const f of fs.readdirSync(OUT)) if (/\.png$/.test(f)) fs.unlinkSync(path.join(OUT, f)); // regenerated in full
   const browser = await launch();
   const page = await browser.newPage();
-  await page.setViewport({ width: 900, height: 1200, deviceScaleFactor: 2 });
+  await page.setViewport({ width: 900, height: 1200, deviceScaleFactor: 1 });
   const made = [];
-  for (const t of LIBRARY) {
-    const html = svc.renderResumeHTML(FRESHER_SAMPLE, t.id, undefined, false, { fontCss: css });
-    await page.setContent(html, { waitUntil: "load" });
+  for (const t of R.REGISTRY) {
+    await page.setContent(F.htmlWithFonts(FRESHER_SAMPLE, t.id), { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
-    const el = await page.$("main.page");
+    await page.evaluate(() => { delete window.__tdcPage; });
+    await page.evaluate(R.measureScript(R.pageBox(t.id, {}, FRESHER_SAMPLE)));
+    const m = await page.waitForFunction(() => window.__tdcPage, { timeout: 5000 }).then((x) => x.jsonValue());
+    // the page box exactly as it prints (the measuring script laid it out at the PDF's size)
     const file = `${String(made.length + 1).padStart(2, "0")}-${t.id}.png`;
-    await el.screenshot({ path: path.join(OUT, file) });
-    const height = await page.evaluate(() => document.querySelector("main.page").scrollHeight);
-    made.push({ ...t, file, onePage: height <= 1123 + 2, height });
-    console.log(`${file}  ${t.name} (${COLLECTIONS[t.collection]})  ${height <= 1125 ? "fits one A4 page" : `taller than one page (${height}px > 1123px)`}`);
+    await (await page.$("main.page")).screenshot({ path: path.join(OUT, file) });
+    made.push({ ...t, file, fill: m.fill, pages: m.pages });
+    console.log(`${file}  ${t.name} (${R.COLLECTIONS[t.collection]}, ${t.ats})  fills ${Math.round(m.fill * 100)}% of ${m.pages} page${m.pages > 1 ? "s" : ""}`);
   }
-  // the contact sheet: all 10 side by side (5 x 2), the name and collection under each
-  const cell = (m) => `<figure><img src="data:image/png;base64,${fs.readFileSync(path.join(OUT, m.file)).toString("base64")}"><figcaption><b>${m.name}</b><span>${COLLECTIONS[m.collection]}${m.onePage ? "" : " · longer than one page"}</span></figcaption></figure>`;
+  const css = F.fontCssFor({ head: "'Outfit'", body: "'DM Sans'" });
+  const cell = (m) => `<figure><img src="data:image/png;base64,${fs.readFileSync(path.join(OUT, m.file)).toString("base64")}"><figcaption><b>${m.name}</b><span>${R.COLLECTIONS[m.collection]} · ${m.ats === "safe" ? "ATS-safe" : "design"}${m.pages > 1 ? " · over one page with this sample" : ""}</span></figcaption></figure>`;
   const sheet = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css}
     body { margin: 0; padding: 28px; background: #F5F2EA; font-family: 'DM Sans', Arial, sans-serif; }
     h1 { font-family: 'Outfit', sans-serif; font-size: 30px; margin: 0 0 4px; } p { margin: 0 0 22px; color: #6B675E; font-size: 15px; }
-    .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 22px; }
-    figure { margin: 0; } img { width: 100%; display: block; border-radius: 6px; box-shadow: 0 4px 18px rgba(0,0,0,0.18); background: #fff; }
-    figcaption { margin-top: 8px; font-size: 16px; display: flex; flex-direction: column; } figcaption span { color: #6B675E; font-size: 13px; }
-  </style></head><body><h1>tdc template studio: first 10 for approval</h1><p>every template is filled with the same SAMPLE resume (a made-up student, "Sara Example"). 7 Fresher &amp; Student + 3 ATS Pro.</p><div class="grid">${made.map(cell).join("")}</div></body></html>`;
-  await page.setViewport({ width: 2200, height: 1400, deviceScaleFactor: 1 });
+    .grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 16px; }
+    figure { margin: 0; } img { width: 100%; display: block; border-radius: 4px; box-shadow: 0 3px 12px rgba(0,0,0,0.18); background: #fff; }
+    figcaption { margin-top: 6px; font-size: 13px; display: flex; flex-direction: column; } figcaption span { color: #6B675E; font-size: 11px; }
+  </style></head><body><h1>tdc resume templates: all ${made.length}</h1><p>every template filled with the same SAMPLE resume (a made-up student, "Sara Example"), the fonts the phone embeds. ${Object.keys(R.COLLECTIONS).length} collections.</p><div class="grid">${made.map(cell).join("")}</div></body></html>`;
+  await page.setViewport({ width: 2600, height: 1400, deviceScaleFactor: 1 });
   await page.setContent(sheet, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(OUT, "00-contact-sheet.png"), fullPage: true });
   fs.writeFileSync(path.join(OUT, "README.md"), [
-    "# Template previews (P3c step 1, for approval)",
+    "# Template previews (all 50)",
     "",
-    "Made by `node tests/templates/render-previews.js` from the app's own renderer (`templateService.renderResumeHTML`).",
-    "Every preview uses the same **sample** resume (`tests/templates/sample.js`): a made-up student, not a real person.",
+    "Made by `node tests/templates/render-previews.js` from the app's own renderer (`utils/resumeRender.js`, the registry)",
+    "with the fonts the phone embeds. Every preview uses the same **sample** resume (`tests/templates/sample.js`): a made-up",
+    "student, not a real person. In the app the gallery draws each card live from the student's own resume.",
     "",
-    "| # | Template | Collection | One A4 page |",
-    "|---|---|---|---|",
-    ...made.map((m, i) => `| ${i + 1} | ${m.name} (\`${m.id}\`): ${m.description} | ${COLLECTIONS[m.collection]} | ${m.onePage ? "yes" : `no (${m.height}px)`} |`),
+    "| # | Template | Collection | Badge | Page fill (sample) |",
+    "|---|---|---|---|---|",
+    ...made.map((m, i) => `| ${i + 1} | ${m.name} (\`${m.id}\`): ${m.description} | ${R.COLLECTIONS[m.collection]} | ${m.ats === "safe" ? "ATS-safe" : "design"} | ${Math.round(m.fill * 100)}%${m.pages > 1 ? ` (${m.pages} pages${m.older ? ": an older template; \"fit on one page\" makes it one" : ""})` : ""} |`),
     "",
-    "`00-contact-sheet.png` shows all 10 side by side. Fonts: DM Sans / Outfit (already in the app) and Georgia for the",
-    "serif ones; the final embedded font pairs come in step 2.",
+    "`00-contact-sheet.png` shows all of them side by side.",
     "",
   ].join("\n"));
   await browser.close();
