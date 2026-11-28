@@ -2,9 +2,10 @@ import React, { useContext, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import axios from "axios";
+import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../context/AuthContext";
 import { SERVER_ORIGIN } from "../config/server";
-import { color as T } from "../theme/tokens";
+import { color as T, font as F } from "../theme/tokens";
 
 const POLICY_URL = `${(process.env.EXPO_PUBLIC_WEBSITE_URL || "https://gettdc.pk").replace(/\/+$/, "")}/child-safety`;
 export const CHILD_SAFETY_LABEL = "Child sexual abuse or exploitation";
@@ -18,26 +19,39 @@ const CATEGORIES = [
   ["other", "Other safety concern"],
 ];
 
-export function SafetyPolicyLink() {
+function SafetyLinkRow({ title, detail, icon, url }) {
+  return <Pressable accessibilityRole="link" style={styles.linkRow} onPress={() => Linking.openURL(url).catch(() => {})}>
+    <View style={styles.linkIcon}><Ionicons name={icon} size={19} color={T.ink} /></View>
+    <View style={styles.linkCopy}>
+      <Text style={styles.linkTitle}>{title}</Text>
+      {detail && <Text style={styles.linkDetail}>{detail}</Text>}
+    </View>
+    <Ionicons name="chevron-forward" size={16} color={T.textMuted} />
+  </Pressable>;
+}
+
+export function SafetyPolicyLink({ card = false }) {
+  if (card) return <SafetyLinkRow title="Child Safety Standards" icon="shield-checkmark-outline" url={POLICY_URL} />;
   return <Pressable accessibilityRole="link" onPress={() => Linking.openURL(POLICY_URL).catch(() => {})}>
     <Text style={styles.link}>Child Safety Standards</Text>
   </Pressable>;
 }
 
-export function SafetyContactLink() {
+export function SafetyContactLink({ card = false }) {
+  if (card) return <SafetyLinkRow title="Child safety contact" detail={CHILD_SAFETY_EMAIL} icon="mail-outline" url={`mailto:${CHILD_SAFETY_EMAIL}`} />;
   return <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`mailto:${CHILD_SAFETY_EMAIL}`).catch(() => {})}>
     <Text style={styles.link}>Child safety contact · {CHILD_SAFETY_EMAIL}</Text>
   </Pressable>;
 }
 
-export function SafetyLinks() {
+export function SafetyLinks({ cards = false }) {
   const [open, setOpen] = useState(false);
-  return <View>
+  return <View style={cards ? styles.cardLinks : undefined}>
     <Pressable accessibilityRole="button" style={styles.action} onPress={() => setOpen(true)}>
       <Text style={styles.actionText}>Report a safety concern</Text>
     </Pressable>
-    <SafetyPolicyLink />
-    <SafetyContactLink />
+    <SafetyPolicyLink card={cards} />
+    <SafetyContactLink card={cards} />
     {open && <SafetyReport onClose={() => setOpen(false)} />}
   </View>;
 }
@@ -124,4 +138,10 @@ const styles = StyleSheet.create({
   action: { padding: 14, backgroundColor: T.yellow, borderRadius: 12, alignItems: "center" },
   actionText: { color: T.ink, fontWeight: "700" },
   link: { color: T.ink, textDecorationLine: "underline", paddingVertical: 12 },
+  cardLinks: { gap: 10 },
+  linkRow: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.card },
+  linkIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: T.yellowSoft },
+  linkCopy: { flex: 1 },
+  linkTitle: { fontFamily: F.bodyBold, fontSize: 15, color: T.ink },
+  linkDetail: { marginTop: 3, fontFamily: F.body, fontSize: 13, color: T.textMuted },
 });

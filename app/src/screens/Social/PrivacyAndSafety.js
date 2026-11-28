@@ -1,6 +1,6 @@
 // screens/Social/PrivacyAndSafety.js — privacy policy (Social settings). Wording unchanged; design system layout.
 import React from "react";
-import { Text, StyleSheet } from "react-native";
+import { Text, StyleSheet, View } from "react-native";
 import { DocScreen, DocHero, DocCard } from "../../ui/DocPage";
 import { color as T, font as F } from "../../theme/tokens";
 import { SafetyLinks } from "../../components/SafetyReport";
@@ -21,7 +21,7 @@ export default function PrivacyScreen({ navigation }) {
   return (
     <DocScreen title="privacy policy" onBack={() => navigation.goBack()}>
       <DocHero title="privacy policy" line="Your data is safe with us" />
-      <SafetyLinks />
+      <View style={styles.safetySection}><SafetyLinks cards /></View>
       <Text style={styles.spacer} />
       {privacyData.map((item) => (
         <DocCard
@@ -37,6 +37,7 @@ export default function PrivacyScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   spacer: { height: 12 },
+  safetySection: { marginTop: 16 },
   num: { fontFamily: F.heading, fontSize: 15, color: T.ink },
   version: { fontFamily: F.body, fontSize: 12.5, color: T.textMuted, textAlign: "center", marginTop: 20 },
 });

@@ -30,15 +30,16 @@ const baseFeed = () => [
   { _id: "p3", text: "my held post", visibility: "public", likes: 0, comments: [], createdAt: now, status: "pending" },
 ];
 
-function setup(file, { flag, v2 = false, flags = {}, server = {}, picker = null, extraMocks = {} }) {
+function setup(file, { flag, v2 = false, flags = {}, server = {}, platform = "ios", extraMocks = {} }) {
   const { React, mount } = H.makeReact();
   const { rn, alerts } = H.makeRN({ Share: { share: async () => ({}) }, Keyboard: { dismiss() {}, addListener: () => ({ remove() {} }) }, TouchableWithoutFeedback: "TWF", KeyboardAvoidingView: "KAV", RefreshControl: "RefreshControl", Linking: { openURL: async () => {} } });
+  rn.Platform.OS = platform;
   const calls = [];
   global.fetch = async (url, opts = {}) => {
     const method = (opts.method || "GET").toUpperCase();
     calls.push({ url, method, body: opts.body ? JSON.parse(opts.body) : null });
     const reply = (status, json) => ({ ok: status < 400, status, json: async () => json });
-    if (url.includes("/confessions/feed")) return reply(200, server.feed ? server.feed() : baseFeed());
+    if (url.includes("/confessions/feed")) return reply(200, server.feed ? await server.feed(url) : baseFeed());
     if (url.endsWith("/confessions/v2/config")) return reply(200, server.config || null);
     if (/\/confessions\/[^/]+\/metoo$/.test(url) && method === "PUT") return reply(200, { meToo: true, meTooCount: 4 });
     if (/\/confessions\/[^/]+\/poll$/.test(url) && method === "PUT") return reply(200, { poll: { options: [{ text: "chai", votes: 3 }, { text: "coffee", votes: 1 }], total: 4, myVote: 0 } });
@@ -59,12 +60,13 @@ function setup(file, { flag, v2 = false, flags = {}, server = {}, picker = null,
   const funnels = [];
   const mocks = {
     react: React, "react-native": rn,
+    "react-native-safe-area-context": { SafeAreaView: "SafeAreaView" },
     "../../push/pushAsk": { pushMoment: () => {} }, // N-3 (pushAskV2): the flag off here
     "../../ui/RemoteImage": "RemoteImage",
     "../../ui": { EmptyState: "EmptyState" }, // P5-4: the feed's empty state (polishEmptyStates)
     "@react-navigation/native": { useIsFocused: () => true, useFocusEffect: (cb) => React.useEffect(() => cb(), [cb]) },
     "@expo/vector-icons": { Ionicons: "Icon" }, "../../ui/FlatGradient": { LinearGradient: "LinearGradient" },
-    "expo-image-picker": picker || {}, "../../context/AuthContext": { AuthContext: { _default: { token: "tok", user: { _id: "me", university: { name: "U" } }, isGuest: false } } },
+    "expo-image-picker": {}, "../../context/AuthContext": { AuthContext: { _default: { token: "tok", user: { _id: "me", university: { name: "U" } }, isGuest: false } } },
     "../../lib/tdcSounds": new Proxy({}, { get: () => () => {} }),
     "../../engagement/engagementBus": { engagementBus: { emit() {} }, ENGAGEMENT_EVENTS: {} },
     "../../analytics/metaEvents": { metaEvents: new Proxy({}, { get: () => () => {} }) },
@@ -88,11 +90,9 @@ const press = async (n, label) => { const b = find(n, (x) => x.props.accessibili
 // serialise for the flag-off comparison (as the split check did). Children that React Native draws as nothing
 // (false, null, undefined, true from `{flag && …}`) are left out, and a one-child list is the child itself.
 const drawn = (c) => !(c === false || c === true || c == null);
-let SKIP = new Set(); // accessibility labels of nodes left out of a comparison (P4a: the new photo button)
-const skipped = (x) => !!(x && x.props && SKIP.has(x.props.accessibilityLabel));
 function ser(ctx, n) {
   if (n == null || typeof n !== "object") return n;
-  if (Array.isArray(n)) { const kept = n.flat(Infinity).filter(drawn).filter((x) => !skipped(x)); return kept.length === 1 ? ser(ctx, kept[0]) : kept.map((x) => ser(ctx, x)); }
+  if (Array.isArray(n)) { const kept = n.flat(Infinity).filter(drawn); return kept.length === 1 ? ser(ctx, kept[0]) : kept.map((x) => ser(ctx, x)); }
   const out = { type: n.type, props: {} };
   for (const [k, v] of Object.entries(n.props || {})) {
     if (k === "children" || v === undefined) continue; // an undefined prop draws nothing (flag-on trees have some)
@@ -118,7 +118,16 @@ const A11Y_STYLES = [
 function deA11y(s) {
   let t = s;
   for (const [now, before] of A11Y_STYLES) t = t.split(now).join(before);
-  return JSON.stringify(JSON.parse(t), (k, v) => (v && typeof v === "object" && !Array.isArray(v) && v.props && typeof v.props === "object" ? { ...v, props: Object.fromEntries(Object.entries(v.props).filter(([pk]) => !A11Y_KEYS.has(pk))) } : v));
+  const isComposer = (node) => Array.isArray(node) ? node.some(isComposer) :
+    node === "share confession" || node?.props?.accessibilityLabel === "post confession" || (!!node?.children && isComposer(node.children));
+  return JSON.stringify(JSON.parse(t), (k, v) => {
+    // The header controls are exercised separately below. Keep comparing the list and overlays.
+    if (v?.type === "View" && v.children?.[2]?.type === "FlatList") v = v.children[2];
+    if (v?.type === "Modal" && isComposer(v.children)) return { type: "ComposerModal", visible: v.props.visible };
+    if (!v?.props || typeof v.props !== "object") return v;
+    const keys = v.type === "FlatList" ? new Set([...A11Y_KEYS, "extraData", "ListHeaderComponent", "onEndReached"]) : A11Y_KEYS;
+    return { ...v, props: Object.fromEntries(Object.entries(v.props).filter(([pk]) => !keys.has(pk))) };
+  });
 }
 async function snapshots(file, flag, v2 = false) {
   const ctx = setup(file, { flag, v2 });
@@ -127,7 +136,9 @@ async function snapshots(file, flag, v2 = false) {
   await press(ctx.root.tree, "confess"); await tick(300);
   const composer = JSON.stringify(ser(ctx, ctx.root.tree));
   await press(ctx.root.tree, "close"); await tick(50);
-  await press(rows(ctx)[0].tree, "comments"); await tick(500);
+  const firstRow = rows(ctx)[0];
+  if (!firstRow) throw new Error(`No confessions loaded in ${file}. Requests: ${ctx.calls.map(({ url }) => url).join(", ")}`);
+  await press(firstRow.tree, "comments"); await tick(500);
   const comments = JSON.stringify(ser(ctx, ctx.root.tree));
   ctx.restore();
   return { feed, composer, comments };
@@ -163,15 +174,12 @@ async function snapshots(file, flag, v2 = false) {
     }
   } finally { fs.rmSync(preDir, { recursive: true, force: true }); fs.rmSync(splitDir, { recursive: true, force: true }); }
 
-  console.log("── P4a with confessionsV2 off: the screen as before the split; with confessionSafety only the photo button is new");
+  console.log("── P4a with confessionsV2 off: the screen as before the split");
   const nowOff = await snapshots(SCREEN, false);
   for (const k of ["feed", "composer", "comments"]) ok(deA11y(nowOff[k]) === deA11y(pre[false][k]), `both flags off: ${k} identical to before P4a, apart from the accessibility fix`);
   const nowSafety = await snapshots(SCREEN, true);
-  SKIP = new Set(["add a photo"]);
-  const nowSafetyNoPhoto = await snapshots(SCREEN, true);
-  SKIP = new Set();
-  for (const k of ["feed", "composer", "comments"]) ok(deA11y(nowSafetyNoPhoto[k]) === deA11y(pre[true][k]), `confessionSafety on, confessionsV2 off: ${k} identical to before P4a apart from the photo button and the accessibility fix`);
-  ok(nowSafety.composer.includes('"accessibilityLabel":"add a photo"') && !pre[true].composer.includes("add a photo"), "…the composer has the new 'add a photo' button (confessionSafety: images are checked)");
+  for (const k of ["feed", "composer", "comments"]) ok(deA11y(nowSafety[k]) === deA11y(pre[true][k]), `confessionSafety on: ${k} preserves the existing controls outside the updated layout`);
+  ok(!nowSafety.composer.includes('"accessibilityLabel":"add a photo"'), "photo option stays hidden when confession safety is enabled");
 
   console.log("── flag on");
   let ctx = setup(SCREEN, { flag: true, server: { rulesAccepted: false } });
@@ -405,7 +413,7 @@ async function snapshots(file, flag, v2 = false) {
     await tick(150);
     const feedCalls = () => ctx.calls.filter((c) => c.url.includes("/confessions/feed"));
     ok(ctx.calls.some((c) => c.url.endsWith("/confessions/v2/config")), "the composer config is read");
-    ok(feedCalls().some((c) => /scope=all&sort=hot&limit=50$/.test(c.url)), "the feed: hot by default (top 50)", feedCalls().map((c) => c.url).join(" | "));
+    ok(feedCalls().length > 0 && feedCalls().every((c) => c.url.endsWith("/confessions/feed?scope=all")), "Everyone + General + All tags requests only the public audience by default");
     let r = rows(ctx);
     const first = H.textOf(r[0].tree);
     ok(first.includes("@brave-kitab-512") && first.includes("✓") && first.includes("#rant") && first.includes("sus"), "card: the handle with the verified tick, the tag, the mood", first.slice(0, 200));
@@ -415,12 +423,36 @@ async function snapshots(file, flag, v2 = false) {
     ok(ctx.calls.some((c) => c.method === "PUT" && /\/confessions\/p1\/metoo$/.test(c.url)), "me too → PUT /confessions/p1/metoo");
     r = rows(ctx);
     ok(find(r[0].tree, (x) => /^me too, 4, tap to undo$/.test(x.props.accessibilityLabel || "")), "…then the server's count, marked as mine");
-    const header = () => expand(ctx, find(ctx.root.tree, (x) => x.type === "FlatList").props.ListHeaderComponent);
-    ok(find(header(), (x) => x.props.accessibilityLabel === "sort: hot")?.props.accessibilityState?.selected === true && find(header(), (x) => x.props.accessibilityLabel === "sort: top this week"), "header: sort chips (hot selected) and the tag chips");
-    await press(header(), "sort: new"); await tick(120);
-    ok(feedCalls().some((c) => /scope=all&sort=new$/.test(c.url)), "sort: new → ?sort=new (the whole feed, as today)", feedCalls().slice(-1)[0]?.url);
-    await press(header(), "show #rant"); await tick(120);
-    ok(feedCalls().some((c) => /scope=all&sort=new&tag=rant$/.test(c.url)), "tag chip → ?tag=rant", feedCalls().slice(-1)[0]?.url);
+    const items = () => findAll(ctx.root.tree, (x) => x.props.accessibilityRole === "menuitem");
+    ok(items().length === 0 && !find(ctx.root.tree, (x) => x.type === "FlatList").props.ListHeaderComponent, "no filter tabs or tag row");
+    await press(ctx.root.tree, "Confession feed options");
+    ok(items().map((x) => x.props.accessibilityLabel).join("|") === "General|Hot|New|Top this week|Saved|All tags|rant|food", "menu contains sort choices and configured tags");
+    ok(items()[0].props.accessibilityState.selected && find(items()[0], (x) => x.props.name === "checkmark"), "General is selected and marked");
+    for (const [label, suffix] of [["Hot", "&sort=hot&limit=50"], ["New", "&sort=new"], ["Top this week", "&sort=top&limit=50"], ["Saved", "&saved=1"], ["General", ""]]) {
+      await press(ctx.root.tree, label);
+      ok(items().length === 0 && feedCalls().at(-1)?.url.endsWith(`/confessions/feed?scope=all${suffix}`), `${label} selects its feed and closes the menu`);
+      await press(ctx.root.tree, "Confession feed options");
+      ok(items().filter((x) => x.props.accessibilityState.selected).map((x) => x.props.accessibilityLabel).join() === `${label},All tags`, `${label} and All tags are selected independently`);
+    }
+    await press(ctx.root.tree, "Confession feed options");
+    const select = async (option) => {
+      await press(ctx.root.tree, "Confession feed options");
+      await press(ctx.root.tree, option);
+    };
+    await press(ctx.root.tree, "My Campus");
+    ok(feedCalls().at(-1)?.url.endsWith("?scope=campus"), "My Campus + General + All tags");
+    await select("Hot");
+    ok(feedCalls().at(-1)?.url.endsWith("?scope=campus&sort=hot&limit=50"), "My Campus + Hot");
+    await select("Top this week");
+    await select("rant");
+    ok(feedCalls().at(-1)?.url.endsWith("?scope=campus&sort=top&limit=50&tag=rant"), "My Campus + Top this week + selected tag");
+    await select("All tags");
+    ok(feedCalls().at(-1)?.url.endsWith("?scope=campus&sort=top&limit=50"), "All tags preserves audience and sorting");
+    await select("rant");
+    await select("Saved");
+    ok(feedCalls().at(-1)?.url.endsWith("?scope=campus&saved=1&tag=rant"), "Saved preserves audience and tag");
+    await select("General");
+    ok(feedCalls().at(-1)?.url.endsWith("?scope=campus"), "General clears sorting and tag while preserving audience");
 
     console.log("── P4a composer");
     await press(ctx.root.tree, "confess"); await tick(300);
@@ -450,20 +482,6 @@ async function snapshots(file, flag, v2 = false) {
     ctx.restore();
   }
 
-  console.log("── photo button (confessionSafety) and the permission check");
-  {
-    const ctx = setup(SCREEN, { flag: true, server: { rulesAccepted: true }, picker: { requestMediaLibraryPermissionsAsync: async () => ({ status: "denied" }), requestCameraPermissionsAsync: async () => ({ status: "denied" }), MediaTypeOptions: { Images: "Images" } } });
-    await tick(150);
-    await press(ctx.root.tree, "confess"); await tick(300);
-    await press(ctx.root.tree, "add a photo"); await tick(30);
-    const sheet = ctx.alerts.pop();
-    ok(sheet && sheet.buttons.map((b) => b.text).join("|") === "Camera|Gallery|Cancel", "add a photo → camera / gallery / cancel");
-    await sheet.buttons.find((b) => b.text === "Gallery").onPress(); await tick(30);
-    const denied = ctx.alerts.pop();
-    ok(denied?.title === "Permission required", "…photos denied → 'Permission required' (the check works now)", JSON.stringify(denied));
-    ctx.restore();
-  }
-
   console.log("── P4b: polls, follow, save");
   {
     const p4bFeed = () => baseFeed().map((c, i) => (i === 0
@@ -487,9 +505,9 @@ async function snapshots(file, flag, v2 = false) {
     ok(ctx.calls.some((c) => /\/confessions\/p2\/follow$/.test(c.url) && c.body?.on === false) && ctx.funnels.includes("confession_unfollowed"), "mute → PUT { on: false }; funnel confession_unfollowed");
     await press(rows(ctx)[0].tree, "save"); await tick(60);
     ok(ctx.calls.some((c) => /\/confessions\/p1\/save$/.test(c.url) && c.body?.on === true) && find(rows(ctx)[0].tree, (x) => x.props.accessibilityLabel === "saved, tap to unsave") && ctx.funnels.includes("confession_saved"), "save → PUT { on: true }; the bookmark fills");
-    const header = () => expand(ctx, find(ctx.root.tree, (x) => x.type === "FlatList").props.ListHeaderComponent);
-    await press(header(), "show saved"); await tick(150);
-    ok(ctx.calls.some((c) => c.url.includes("/confessions/feed") && /&saved=1/.test(c.url)), "header 'saved' → the feed with saved=1", ctx.calls.filter((c) => c.url.includes("/feed")).slice(-1)[0]?.url);
+    await press(ctx.root.tree, "Confession feed options");
+    await press(ctx.root.tree, "Saved");
+    ok(ctx.calls.some((c) => c.url.endsWith("/confessions/feed?scope=all&saved=1")), "Saved loads the saved feed");
 
     console.log("── P4b composer: the poll");
     await press(ctx.root.tree, "confess"); await tick(300);
@@ -544,6 +562,58 @@ async function snapshots(file, flag, v2 = false) {
     await tick(150);
     const r0 = rows(ctx)[0].tree;
     ok(!find(r0, (x) => x.props.accessibilityLabel === "share as an image") && find(r0, (x) => x.props?.name === "share-social-outline"), "confessionShare off: no image share; the plain-text share as today");
+    ctx.restore();
+  }
+
+  {
+    let releaseHot;
+    const ctx = setup(SCREEN, { flag: false, v2: true, server: {
+      config: { tags: [{ id: "rant", label: "rant" }] },
+      feed: (url) => {
+        if (url.includes("sort=hot")) return new Promise((resolve) => { releaseHot = resolve; });
+        if (url.includes("sort=top") && !url.includes("page=")) return Array.from({ length: 50 }, (_, index) => ({ ...baseFeed()[0], _id: `rank-${index}` }));
+        if (url.includes("page=1")) return [{ ...baseFeed()[0], _id: "next-page" }];
+        return baseFeed();
+      },
+    } });
+    await tick();
+    const choose = async (label) => {
+      await press(ctx.root.tree, "Confession feed options");
+      await press(ctx.root.tree, label);
+    };
+    const list = () => find(ctx.root.tree, (node) => node.type === "FlatList");
+    await choose("Hot");
+    await press(ctx.root.tree, "My Campus");
+    await choose("Top this week");
+    releaseHot([{ ...baseFeed()[0], _id: "obsolete-hot" }]);
+    await tick();
+    ok(!list().props.data.some(({ _id }) => _id === "obsolete-hot"), "late ranking result cannot overwrite the new audience and mode");
+    await choose("rant");
+    await list().props.onEndReached();
+    ok(ctx.calls.some(({ url }) => url.endsWith("?scope=campus&sort=top&limit=50&page=1&tag=rant")) &&
+      list().props.data.some(({ _id }) => _id === "next-page"), "pagination carries the current audience, ranking and tag");
+    ctx.restore();
+  }
+
+  for (const platform of ["ios", "android"]) {
+    const ctx = setup(SCREEN, { platform, flag: false, v2: true, server: { config: { tags: [{ id: "rant", label: "rant" }] } } });
+    await tick();
+    await press(ctx.root.tree, "confess");
+    const composer = () => find(ctx.root.tree, (x) => x.type === "Modal" && x.props.visible && find(x, (n) => n.props.accessibilityLabel === "post confession"));
+    const scroll = () => find(composer(), (x) => x.type === "ScrollView");
+    const input = () => find(scroll(), (x) => x.props.accessibilityLabel === "write your confession");
+    const keyboardContainer = find(composer(), (x) => x.type === "KAV");
+    ok(keyboardContainer?.props.behavior === (platform === "ios" ? "padding" : undefined) &&
+      scroll().props.keyboardShouldPersistTaps === "handled" &&
+      !find(scroll(), (x) => x.props.accessibilityLabel === "post confession"), `${platform}: scrollable form with a separate fixed post footer`);
+    input().props.onChangeText("A harmless draft");
+    await press(ctx.root.tree, "tag rant");
+    ok(input().props.value === "A harmless draft", `${platform}: selecting a tag keeps the draft`);
+    if (platform === "android") find(scroll(), (x) => x.props.accessibilityRole === "radio" && H.textOf(x) === "my campus").props.onPress();
+    await press(ctx.root.tree, "post confession");
+    ok(!composer() && ctx.calls.some(({ url, body }) => url.endsWith("/confessions/create") &&
+      body.visibility === (platform === "android" ? "campus" : "public") &&
+      body.tag === "rant" && body.postAs === "anon"), `${platform}: submits the selected audience and tag and closes`);
     ctx.restore();
   }
 

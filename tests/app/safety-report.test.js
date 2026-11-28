@@ -8,6 +8,7 @@ let complete;
 const load = H.loader({
   react: React,
   "react-native": rn,
+  "@expo/vector-icons": { Ionicons: "Icon" },
   "react-native-safe-area-context": { SafeAreaView: "SafeAreaView" },
   "../context/AuthContext": { AuthContext: { _default: { token: "mock-token" } } },
   axios: { post: (url, body) => {
