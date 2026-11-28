@@ -73,7 +73,9 @@ const EXPERIENCED = {
     // the five older templates: their recorded result (OLD_BADGES) must still be what the PDF shows; Minimal (rezi)
     // is safe since its headings went from 0.08em to 0.05em (owner OK, P3c); a change either way is noticed
     if (old) ok((OLD_BADGES[id] === "safe") === safe, `${id} (older): ${safe ? "ATS-safe" : "not ATS-safe"}, as recorded`, why.join(" | "));
-    else ok(safe, `${id}: ATS-safe (name, contact, every heading and entry in reading order, both resumes)`, why.join(" | "));
+    // resume full fix: one column must read in order; a two-column template gets "ATS-safe" only if it really does
+    else if ((LIBRARY.find((t) => t.id === id) || {}).look?.layout !== "two-col") ok(safe, `${id}: ATS-safe (name, contact, every heading and entry in reading order, both resumes)`, why.join(" | "));
+    else ok(((LIBRARY.find((t) => t.id === id) || {}).ats === "safe") === safe, `${id} (two columns): ${safe ? "reads in order: ATS-safe" : "doesn't read in order: the design badge"}`, why.join(" | "));
   }
   // r7 heading icons (studio switch, off by default): vector drawings only, so the text an ATS reads and the page count
   // are exactly the same as without them, for every template
@@ -91,11 +93,11 @@ const EXPERIENCED = {
   }
   ok(iconDiff.length === 0, `heading icons on: every template (${ids.length}) draws them, with the same PDF text and page count as without`, iconDiff.join(", "));
   await browser.close();
-  // the 10 new templates (owner: each must pass it); the five older ones are reported, not required (today several
+  // the library (owner: each must pass it; 45 since the resume full fix); the five older ones are reported, not required (today several
   // need two pages for this sample)
   const libIds = LIBRARY.map((t) => t.id);
   const notOne = libIds.filter((id) => onePage[id] !== 1).map((id) => `${id}: ${onePage[id]} pages`);
-  ok(libIds.length === 10 && notOne.length === 0, `one-page test: each of the 10 new templates prints the fresher sample on exactly one A4 page`, notOne.join(", "));
+  ok(libIds.length === 45 && notOne.length === 0, `one-page test: each of the 45 library templates prints the fresher sample on exactly one A4 page`, notOne.join(", "));
   console.log(`   (older templates, for information: ${svc.TEMPLATES.map((t) => `${t.id} ${onePage[t.id]}`).join(", ")} pages)`);
   fs.rmSync(tmp, { recursive: true, force: true });
   const wrong = LIBRARY.filter((t) => (t.ats === "safe") !== results[t.id].safe).map((t) => `${t.id}: says ${t.ats}, test ${results[t.id].safe ? "safe" : "not safe"}`);

@@ -60,11 +60,12 @@ function setup({ flags = { resumeV2: true, resumeTemplatesV2: true }, resume = R
 
   console.log("── gallery");
   let g = studio.galleryTemplates();
-  ok(g.length === 15 && g.filter((t) => t.older).length === 5 && lib.LIBRARY.every((t) => t.approved === true), "all 10 new templates approved: the five + 10 (shown only with resumeTemplatesV2)", g.map((t) => t.id).join());
+  // resume full fix: 35 more (the registry): the five + 45
+  ok(g.length === 50 && g.filter((t) => t.older).length === 5 && lib.LIBRARY.every((t) => t.approved === true), "all 45 library templates approved: the five + 45 (shown only with resumeTemplatesV2)", g.map((t) => t.id).join());
   g = studio.galleryTemplates(["two_tone", "rezi", "made_up"]);
-  ok(g.length === 13 && !g.some((t) => t.id === "two_tone" || t.id === "rezi"), "admin hides two_tone and rezi: both out, an unknown id ignored", g.map((t) => t.id).join());
+  ok(g.length === 48 && !g.some((t) => t.id === "two_tone" || t.id === "rezi"), "admin hides two_tone and rezi: both out, an unknown id ignored", g.map((t) => t.id).join());
   g = studio.galleryTemplates(["two_tone", "rezi"], "rezi");
-  ok(g.length === 14 && g.some((t) => t.id === "rezi") && !g.some((t) => t.id === "two_tone"), "…but the student's applied template stays listed");
+  ok(g.length === 49 && g.some((t) => t.id === "rezi") && !g.some((t) => t.id === "two_tone"), "…but the student's applied template stays listed");
   lib.LIBRARY.forEach((t) => { t.approved = false; });
   g = studio.galleryTemplates();
   ok(g.length === 5 && g.every((t) => t.older), "an unapproved template never shows (the approval gate still works)", g.map((t) => t.id).join());
@@ -86,7 +87,14 @@ function setup({ flags = { resumeV2: true, resumeTemplatesV2: true }, resume = R
   rec = studio.recommend(RESUME, studio.galleryTemplates());
   ok(rec[0].id === "project_first" && /projects/.test(rec[0].reason), "two projects, no activities: Project First, 'your projects are your strongest section'", JSON.stringify(rec));
   rec = studio.recommend({ ...RESUME, settings: { track: "experienced" }, workExperience: [{ company: "A" }, { company: "B" }], targetJob: { jobTitle: "Research assistant" } }, studio.galleryTemplates());
-  ok(rec[0].id === "scholar" && rec.some((r) => r.id === "harvard"), "research target: Scholar first; experienced: Harvard", JSON.stringify(rec));
+  // resume full fix: after the target's own template, the field and the experience level decide (registry fit)
+  ok(rec[0].id === "scholar" && rec.slice(1).every((r) => /suits tech|experienced|roles like|ATS Pro/.test(r.reason)), "research target: Scholar first; then what fits a computer science, experienced resume", JSON.stringify(rec));
+  rec = studio.recommend({ settings: { track: "experienced" }, workExperience: [{ company: "A" }], education: [{ degree: "BS Computer Science" }], targetJob: { jobTitle: "Backend developer" } }, studio.galleryTemplates());
+  ok(rec[0].id === "dev_stack" && /backend developer/i.test(rec[0].reason), "target role: a backend developer gets Dev Stack, with the reason", JSON.stringify(rec));
+  rec = studio.recommend({ settings: { track: "fresher" }, education: [{ degree: "MBBS" }] }, studio.galleryTemplates());
+  ok(rec.every((r) => ["clinical", "care", "medic_side"].includes(r.id)), "field: an MBBS student gets the Medical / Healthcare templates", JSON.stringify(rec));
+  rec = studio.recommend({ settings: { track: "fresher" }, education: [{ degree: "BS Graphic Design" }] }, studio.galleryTemplates());
+  ok(rec.some((r) => ["portfolio", "studio", "canvas", "gallery", "project_first"].includes(r.id)) && !rec.some((r) => ["boardroom", "director", "executive_side"].includes(r.id)), "experience level: a design fresher gets design templates, never the Executive ones", JSON.stringify(rec));
   lib.LIBRARY.forEach((t) => { t.approved = false; });
 
   console.log("── the template screen: flags");
@@ -119,7 +127,7 @@ function setup({ flags = { resumeV2: true, resumeTemplatesV2: true }, resume = R
     await H.tick(5);
     const cards = () => H.findAll(m.tree, (n) => /^template-/.test(n.props?.testID || "")).length;
     const thumbs = () => H.findAll(m.tree, (n) => n.type === "Thumb").length;
-    ok(cards() === 3 + 15 && thumbs() === 3 + 8, `all 15 offered (+3 recommended), only 3 + 8 previews mounted at first (${cards()} cards, ${thumbs()} previews)`);
+    ok(cards() === 3 + 50 && thumbs() === 3 + 8, `all 50 offered (+3 recommended), only 3 + 8 previews mounted at first (${cards()} cards, ${thumbs()} previews)`);
     const sv = H.find(m.tree, (n) => n.type === "ScrollView" && typeof n.props.onScroll === "function");
     sv.props.onScroll({ nativeEvent: { layoutMeasurement: { height: 800 }, contentOffset: { y: 2600 }, contentSize: { height: 3200 } } });
     await H.tick(3);

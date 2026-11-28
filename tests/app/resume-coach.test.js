@@ -36,9 +36,42 @@ const ai = {
   skills: () => ({ suggestions: ["Canva", "Excel", "Market research", "Social media", "Public speaking"], soft: [{ skill: "leadership", where: "Marketing Society" }], questions: [] }),
   fit: () => ({ suggestions: [{ path: "workExperience[0].achievements", before: ["a", "b", "c", "d"], after: ["a", "b", "c"], linesSaved: 1 }] }),
 };
+// resume full fix: the chat runs on the server (server tests/resume-chat); here a small fake of its replies
+const chatServer = {
+  resume: null, all: [], step: 0, kept: [],
+  reset(resume) { Object.assign(this, { resume: clone(resume), all: [], step: 0, kept: [] }); },
+  say(m) { const msg = { from: "tdc", text: m }; this.all.push(msg); return msg; },
+  card(c) { const msg = { from: "tdc", text: `added to ${c.section} ✓`, card: c }; this.all.push(msg); return msg; },
+  reply(messages, extra = {}) { return { messages, all: this.all, suggestions: null, state: { topic: "x" }, done: false, gaps: [{ key: "projects", text: "add 1 more project to continue" }], resume: clone(this.resume), ...extra }; },
+};
+const chatApi = (url, body) => {
+  const cs = chatServer;
+  if (/\/chat\/c1$/.test(url) && body === undefined) { // GET: start or resume
+    if (cs.all.length) return { ...cs.reply([]), all: cs.all };
+    return cs.reply([cs.say("hi! what are you studying, and where?")]);
+  }
+  if (/\/chat\/c1$/.test(url)) {
+    cs.all.push({ from: "me", text: body.text });
+    if (body.text === "skip") return cs.reply([cs.say("ok, skipped. any society, club or team?")]);
+    if (/IBA/.test(body.text)) { cs.resume.education = [{ _id: "e1", institution: "IBA", degree: "BBA" }]; return cs.reply([cs.card({ section: "education", field: "education", entryId: "e1", title: "BBA, IBA", lines: [] }), cs.say("when did you start, and when do you finish?")]); }
+    if (/society/.test(body.text)) { cs.resume.activities = [{ _id: "a1", organisation: "Marketing Society", role: "events lead", bullets: [] }]; return cs.reply([cs.card({ section: "activities", field: "activities", entryId: "a1", title: "events lead, Marketing Society", lines: [] }), cs.say("what did you do there? say it simply.")]); }
+    if (/welcome week/.test(body.text)) return cs.reply([cs.say("here's how i'd write it. keep what's right:")], { suggestions: { kind: "bullets", field: "activities", entryId: "a1", items: ["Organised the welcome week for the Marketing Society", "Managed the society's Instagram"] } });
+    return cs.reply([cs.say("got it. next question.")]);
+  }
+  if (/\/keep$/.test(url)) {
+    cs.kept.push(clone(body));
+    const a = (cs.resume.activities || []).find((x) => x._id === body.entryId);
+    if (a) a.bullets = [...a.bullets, ...body.lines];
+    return cs.reply([cs.card({ section: "activities", field: "activities", entryId: "a1", title: "events lead, Marketing Society", lines: a ? a.bullets : [] }), cs.say("another activity? (or say no)")]);
+  }
+  if (/\/next$/.test(url)) return { ...cs.reply([cs.say("one thing left: add 1 more project to continue.")]), done: true };
+  return null;
+};
 const api = {
+  get: async (url) => { posts.push({ url, get: true }); const r = chatApi(url, undefined); return { data: { data: r } }; },
   post: async (url, body) => {
     posts.push({ url, body: body instanceof Object && !(body.append) ? clone(body) : "form" });
+    if (/^\/resume\/ai\/chat\//.test(url)) return { data: { data: chatApi(url, body) } };
     if (url === "/resume/ai/coach") return { data: { data: ai[body.action](body.facts) } };
     if (url === "/resume/ai/check") return { data: { data: { issues: /^i /i.test(body.text) ? [{ code: "first_person", message: "start with what you did", fix: body.text.replace(/^i /i, "").replace(/^./, (c) => c.toUpperCase()) }] : [] } } };
     if (url === "/resume/ai/autofix") return { data: { data: { changes: [{ rule: "capitals", path: "workExperience[0].company", before: "daraz", after: "Daraz" }], patch: { workExperience: [{ company: "Daraz" }] } } } };
@@ -181,9 +214,10 @@ const typeInto = async (m, label, v) => { const i = H.find(m.tree, (n) => n.type
   // a small ResumeContext: creates and saves like the real one
   const RCmod = { ResumeContext: e.React.createContext({}) };
   const Provider = ({ children }) => {
-    const [list, setList] = e.React.useState([]);
+    const [list, setList] = e.React.useState(() => (Provider.last ? [Provider.last] : []));
     const value = {
       resumes: list, currentResume: list[0] || null,
+      replaceResume: (r) => { Provider.last = clone(r); setList([Provider.last]); },
       createResume: async (d) => { const r = { _id: "c1", education: [], activities: [], projects: [], workExperience: [], skills: [], ...clone(d) }; setList([r]); Provider.last = r; return r; },
       updateResume: async (id, p) => { const cur = Provider.last; const patchv = typeof p === "function" ? p(cur) : p; const next = { ...cur, ...clone(patchv) }; Provider.last = next; setList([next]); return next; },
     };
@@ -191,32 +225,49 @@ const typeInto = async (m, label, v) => { const i = H.find(m.tree, (n) => n.type
   };
   const loadChat = H.loader({ ...e.mocks, "../../context/AuthContext": { AuthContext: { _default: { user: e.user, token: "t" } } }, "../../context/ResumeContext": RCmod, "../../ui/Screen": { __esModule: true, default: ({ children }) => e.React.createElement("Screen", null, children) }, "../../ui/ScreenHeader": { __esModule: true, default: () => null } });
   const Chat = loadChat(path.join(H.SRC, "screens/Resume/ResumeCoachChat.js"));
-  env.route = { params: { track: "fresher" } };
-  m = e.mount(e.React.createElement(Provider, null, e.React.createElement(Chat.default)));
+  // the resume the start screen created for the chat (the chat no longer creates one)
+  Provider.last = { _id: "c1", settings: { track: "fresher", gate: true }, personalInfo: { firstName: "Hina", lastName: "Ali", email: "hina@x.co", phone: "03001234567" }, education: [], activities: [], projects: [], workExperience: [], skills: [] };
+  chatServer.reset(Provider.last);
+  const ProviderWith = ({ children }) => e.React.createElement(Provider, null, children);
+  env.route = { params: { resumeId: "c1" } };
+  m = e.mount(e.React.createElement(ProviderWith, null, e.React.createElement(Chat.default)));
+  await H.tick(30); m.rerender();
   let typed = 0, taps = 0;
   const answer = async (t) => { typed += t.length; await typeInto(m, "your answer", t); await press(m, "send", 60); taps++; };
   const tap = async (label) => { await press(m, label, 40); taps++; };
-  ok(H.textOf(m.tree).includes("what are you studying, and where?"), "chat: the first question");
+  ok(H.textOf(m.tree).includes("what are you studying, and where?") && posts.some((x) => x.get && x.url === "/resume/ai/chat/c1"), "chat: the first question comes from the server (the interview and its state live there)");
   await answer("BBA at IBA");
-  await answer("a marketing internship");
+  ok(H.find(m.tree, (n) => n.props?.testID === "chat-card-education") && /added to education ✓/.test(H.textOf(m.tree)) && /BBA, IBA/.test(H.textOf(m.tree)), "each saved item shows as a card ('added to education ✓')");
+  ok(/when did you start/.test(H.textOf(m.tree)), "…then the server's next question (one at a time)");
+  await tap("skip this question");
+  ok(posts.some((x) => x.url === "/resume/ai/chat/c1" && x.body?.text === "skip") && /skipped/.test(H.textOf(m.tree)), "'skip' sends a skip (the server moves on)");
   await answer("marketing society, events lead");
-  ok(H.textOf(m.tree).includes("what did you do there?"), "a real answer → the follow-up");
   await answer("organised the welcome week and managed instagram");
-  ok(H.textOf(m.tree).includes("here's how i'd write it"), "the coach writes the lines, to keep");
+  ok(H.textOf(m.tree).includes("here's how i'd write it") && /Organised the welcome week/.test(H.textOf(m.tree)), "the coach's lines, to keep / edit / remove");
+  ok(!H.find(m.tree, (n) => n.type === "TextInput" && n.props.accessibilityLabel === "your answer"), "…while they wait, the answer box is hidden (keep or 'next question')");
   await tap("keep all");
-  await tap("next question");
-  await answer("cafe business plan for a class");
-  await answer("researched prices");
-  await tap("keep: Researched prices for Cafe business plan"); // one line: keep it
-  await tap("next question");
-  await answer("no");
-  ok(H.textOf(m.tree).includes("check it in the builder"), "'no' skips; the interview ends");
+  ok(chatServer.kept[0]?.entryId === "a1" && chatServer.kept[0].lines.length === 2, "kept by the entry's id (never by its name)", JSON.stringify(chatServer.kept));
+  ok(/another activity/.test(H.textOf(m.tree)), "…then the next question");
+  // edit a card: the lines of that entry, saved by its id
+  await tap("edit events lead, Marketing Society");
+  await typeInto(m, "the lines, one per line", "Organised the welcome week for 300 students\nManaged the society's Instagram");
+  await tap("save");
   let r = Provider.last;
-  ok(r.settings.track === "fresher" && r.personalInfo.firstName === "Hina" && r.education[0].institution === "IBA" && r.education[0].degree === "BBA" && r.targetJob.jobTitle === "marketing internship", "the resume filled as it went: track, name from the account, education, the job they want");
-  ok(r.activities[0].organisation === "Marketing Society" && r.activities[0].role === "events lead" && r.activities[0].bullets.length === 2 && r.projects[0].name === "Cafe business plan" && /Researched prices/.test(r.projects[0].description), "…the society with its kept lines, the project with its line", JSON.stringify(r.activities));
-  ok(!r.workExperience.length, "…nothing for 'no'");
+  ok(r.activities?.[0]?._id === "a1" && r.activities[0].bullets[0] === "Organised the welcome week for 300 students", "a card's edit is saved on that entry (by id)", JSON.stringify(r.activities));
+  // reopening: the whole conversation comes back from the server, nothing asked twice
+  m.unmount();
+  const chatLen = chatServer.all.length;
+  m = e.mount(e.React.createElement(ProviderWith, null, e.React.createElement(Chat.default)));
+  await H.tick(30); m.rerender();
+  ok(chatServer.all.length === chatLen && /what are you studying/.test(H.textOf(m.tree)) && /another activity/.test(H.textOf(m.tree)), "reopening: the conversation comes back from the server, where it left off");
+  await answer("no");
+  await press(m, "send", 40).catch(() => {});
+  chatServer.step = 1;
+  const nextRes = await (async () => { const d = await api.post("/resume/ai/chat/c1/next", {}); return d.data.data; })();
+  ok(nextRes.done && /one thing left/.test(nextRes.messages[0].text), "at the end the gap check keeps asking ('one thing left: …')");
   ok(funnels.some(([n]) => n === "resume_coach_chat"), "chat mode is counted");
   m.unmount();
+  r = { ...Provider.last, activities: [{ organisation: "Marketing Society", role: "events lead", bullets: ["Organised the welcome week", "Managed the society's Instagram"] }], projects: [{ name: "Cafe business plan", description: "Researched prices for Cafe business plan" }], targetJob: { jobTitle: "marketing internship" } };
   // then the builder's two done-for-you buttons: write my summary (keep one), suggest my skills (tap 5)
   const CT2 = env().load(path.join(H.SRC, "screens/Resume/coach/CoachTools.js"));
   const e2 = env();

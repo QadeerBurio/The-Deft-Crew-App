@@ -238,6 +238,7 @@ const FULLSCREEN_SCREENS = [
   'ResumeImportReview',
   'ResumeStart',
   'ResumeCoachChat',
+  'ResumeGapCheck', // resume full fix
   'ResumeFeedback', // P3d
   'ResumeWriter', // r7 (P3-9)
   'ResumeFinish', // P3d

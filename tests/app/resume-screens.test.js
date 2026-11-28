@@ -37,6 +37,9 @@ global.__DEV__ = false;
       "react-native-webview": { WebView: "WebView" },
       "../../ui/ScreenHeader": { __esModule: true, default: (p) => ({ type: "Header", props: { title: p.title, children: null } }) },
       "../../components/ResumeStrength": { __esModule: true, default: () => null },
+      // resume full fix: the flag and the page meter (flag off here: download / share exactly as before)
+      "../../hooks/useFlag": { __esModule: true, default: () => false },
+      "../../components/PageFillMeter": { __esModule: true, default: () => null },
     });
     contexts.set(ResumeContext, { resumes: [], loadResume: () => null, updateResume: async () => { state.puts++; throw new Error("counter down"); } });
     const View = load(path.join(H.SRC, "screens/Resume/ViewResume.js")).default;

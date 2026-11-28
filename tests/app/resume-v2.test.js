@@ -36,8 +36,9 @@ global.__DEV__ = false;
   ok(pi.city === "" && pi.location === "", "the account's default city ('Karachi' / 'Karachi, Pakistan') is never copied");
   ok(pi.linkedin === "https://linkedin.com/in/ayesha" && pi.portfolio === "https://ayesha.design" && pi.github === "", "links sorted into linkedin / portfolio");
   const e0 = pf.resume.education[0];
-  ok(e0.institution === "IBA Karachi" && e0.degree === "BBA" && e0.fieldOfStudy === "Marketing" && !e0.endDate && pf.resume.education[1].institution === "KGS", "education: the university (with the degree from the account and the profile's field), then the others");
-  ok(!JSON.stringify(pf.resume).includes("2027"), "no graduation date made up from a year (the review asks for it)");
+  ok(e0.institution === "IBA Karachi" && e0.degree === "BBA" && e0.fieldOfStudy === "Marketing" && pf.resume.education[1].institution === "KGS", "education: the university (with the degree from the account and the profile's field), then the others");
+  // resume full fix (owner): prefill everything the profile has, the graduation year too, as a year (never a made-up month)
+  ok(e0.endDate === "2027-01-01T00:00:00.000Z" && !e0.current && /2027/.test(require(require("path").join(H.SRC, "utils/resumeRender.js")).formatDate(e0.endDate)) && !/Jan 2027/.test(require(require("path").join(H.SRC, "utils/resumeRender.js")).formatDate(e0.endDate)), "the graduation year the account has, printed as the year only (no month made up)");
   ok(pf.resume.skills.map((s) => s.name).join() === "Canva,Public speaking,Excel", "skills from the profile and the account, no duplicates (any case)");
   ok(pf.resume.settings.track === "fresher" && pf.report.source === "profile" && pf.report.sections.find((x) => x.key === "education").status === "check", "the track is set; the report says what was filled, education to check");
   const bare = V.prefillFromProfile({ user: { name: "Ali" }, profile: null, track: "experienced" });
@@ -142,7 +143,11 @@ global.__DEV__ = false;
   let m = await open({ resumeId: "r1" });
   ok(/step 1 of 11/.test(text(m)) && !/min left/.test(text(m)) && !btn(m, "step 2: Education"), "a progress line ('step 1 of 11', no minutes until they are measured) instead of the step icons");
   ok(/1\/11/.test(text(m)), "…the badge counts the track's steps");
-  ok(/fits on 1 page ✓/.test(text(m)), "the one-page estimate shows");
+  // resume full fix: a saved resume shows the page measured on the real render (the estimate only before it is saved)
+  ok(/measuring your page/.test(text(m)) && H.find(m.tree, (n) => n.props?.testID === "page-fill-meter"), "the page meter shows (measured on the real render)");
+  const meterWeb = H.find(m.tree, (n) => n.type === "WebView" && typeof n.props.onMessage === "function" && /tdc-page/.test(n.props.injectedJavaScript || ""));
+  meterWeb.props.onMessage({ nativeEvent: { data: JSON.stringify({ type: "tdc-page", fill: 0.42, pages: 1, overflow: 0 }) } }); await H.tick(2); m.rerender();
+  ok(/your resume fills 42% of the page/.test(text(m)), "…'your resume fills 42% of the page' once measured", text(m).slice(0, 200));
   await tap(m, "Continue", 40);
   ok(/Education/.test(title(m)) && /relevant coursework/.test(text(m)), "continue → education, with relevant coursework under it", title(m));
   await type(m, "e.g. Data Structures", "Statistics");
@@ -184,7 +189,9 @@ global.__DEV__ = false;
   ok(/step 1 of 11/.test(text(m)), "a new resume from 'start fresh · not yet' follows the fresher order before it's saved");
   await type(m, "e.g. John Doe", "Hina Ali");
   await tap(m, "Continue", 60);
-  ok(server.created[0]?.settings?.track === "fresher", "…and is created with its track", JSON.stringify(server.created[0]));
+  ok(server.created[0]?.settings?.track === "fresher" && server.created[0]?.settings?.gate === true, "…and is created with its track, and the gap check (what was typed is saved)", JSON.stringify(server.created[0]));
+  // resume full fix: a new resume's step waits for its minimums, with the reason and an example right there
+  ok(H.find(m.tree, (n) => n.props?.testID === "step-block") && /add your phone number to continue/.test(text(m)) && /why: Pakistani recruiters/.test(text(m)) && /example: \+92/.test(text(m)) && /step 1 of 11/.test(text(m)), "continue without phone / city (the email comes from the account): the step waits ('add your phone number to continue'), with why and an example", text(m).slice(text(m).indexOf("to continue") - 120, text(m).indexOf("to continue") + 200));
   m.unmount();
   server.list = server.list.filter((x) => x._id === "r1"); // under the 2-resume limit
   picked.file = { uri: "file:///cv.pdf", name: "cv.pdf", mimeType: "application/pdf" };
@@ -204,9 +211,9 @@ global.__DEV__ = false;
   ok(/fix everything/.test(text(m)) && /build it by chatting/.test(text(m)), "…the coach bar (fix everything, build it by chatting)");
   for (let i = 0; i < 10; i++) await tap(m, "Continue", 30);
   await tap(m, "Finish & Preview", 60);
-  ok(/ready to send?/.test(text(m)) && !nav.calls.some((c) => c[1] === "ResumeView"), "finish → 'ready to send?' first (advice), not the preview yet");
-  await tap(m, "continue to the preview", 80);
-  ok(nav.calls.some((c) => c[0] === "navigate" && c[1] === "ResumeView"), "continue → the same finish as before (the preview)", JSON.stringify(nav.calls));
+  // resume full fix: finish → the gap check (it includes "ready to send?" and the measured page), then the same finish
+  const gc = nav.calls.find((c) => c[0] === "navigate" && c[1] === "ResumeGapCheck");
+  ok(gc && gc[2].resumeId === "r1" && gc[2].next === "finish" && gc[2].finishTo === "ResumeView" && !nav.calls.some((c) => c[1] === "ResumeView"), "finish → the gap check first (page included), then the same finish as before (the preview)", JSON.stringify(nav.calls));
   m.unmount();
   coachOn = false;
 
@@ -221,7 +228,8 @@ global.__DEV__ = false;
 
   console.log("── ResumeStart");
   const created = [];
-  const RC = { _default: { createResume: async (data) => { created.push(clone(data)); return { _id: "p1", ...data }; }, creationsUsed: 0, fetchResumes: async () => {} } };
+  const uploads = [];
+  const RC = { _default: { createResume: async (data) => { created.push(clone(data)); return { _id: "p1", ...data }; }, creationsUsed: 0, fetchResumes: async () => {}, uploadResume: async (file, opts) => { uploads.push({ file, opts }); return { _id: "u1" }; } } };
   const loadStart = H.loader({
     react: React, "react-native": rn,
     "@expo/vector-icons": { Ionicons: "Icon" },
@@ -231,15 +239,20 @@ global.__DEV__ = false;
     "../../context/ResumeContext": { ResumeContext: RC },
     "../../api/profileApi": { getMyProfessionalProfile: async () => ({ profile }) },
     "../../hooks/useAction": { errorMessage: (e, f) => f },
+    "expo-document-picker": { getDocumentAsync: async () => (picked.file ? { canceled: false, assets: [picked.file] } : { canceled: true }) },
+    "../api/api": { __esModule: true, default: { get: async (url) => ({ data: { data: url === "/resume/profile-facts" ? { user: { bio: "BBA student who runs the marketing society page.", education: [{ school: "IBA Karachi", degree: "BBA", startYear: "2022", endYear: "2026" }] }, profile: null, hires: [{ role: "Sales intern", company: "Sample Mart", verified: true }] } : null } }) } },
+    "../../hooks/useFlag": { __esModule: true, default: (name) => name === "resumeCoach" },
   });
   const Start = loadStart(path.join(H.SRC, "screens", "Resume", "ResumeStart.js")).default;
   nav.calls.length = 0;
   m = mount(React.createElement(Start));
-  ok(["upload my cv", "build from my tdc profile", "start fresh"].every((t) => text(m).includes(t)), "three cards");
+  ok(["upload my cv", "build from my tdc profile", "start fresh", "build it by chatting"].every((t) => text(m).includes(t)), "four ways (the coach on): upload, profile, fresh, chatting");
   H.find(m.tree, (n) => n.props?.testID === "start-profile").props.onPress(); await H.tick(5); m.rerender();
   ok(/have you done an internship or job yet\?/.test(text(m)), "profile → the track question first");
   await tap(m, "not yet: build a fresher resume", 40);
   ok(created[0]?.settings?.track === "fresher" && created[0].personalInfo.firstName === "Ayesha" && created[0].personalInfo.city === "", "a fresher resume from the profile is created (no made-up city)");
+  ok(created[0].settings.gate === true && created[0].professionalSummary?.summary === "BBA student who runs the marketing society page." && created[0].workExperience?.[0]?.position === "Sales intern" && created[0].workExperience[0].company === "Sample Mart", "…with everything tdc knows: the bio as the summary, a verified hire as experience, and the gap check", JSON.stringify(created[0]).slice(0, 300));
+  ok(created[0].skills.every((x) => x.level === undefined), "…no skill level the student didn't give");
   const rep = nav.calls.find((c) => c[0] === "replace" && c[1] === "ResumeImportReview");
   ok(rep && rep[2].resumeId === "p1" && rep[2].report.source === "profile", "…then 'check your resume' with what was filled");
   m.unmount();
@@ -251,8 +264,23 @@ global.__DEV__ = false;
   m.unmount();
   nav.calls.length = 0;
   m = mount(React.createElement(Start));
-  H.find(m.tree, (n) => n.props?.testID === "start-upload").props.onPress(); await H.tick(5);
-  ok(nav.calls.some((c) => c[0] === "replace" && c[1] === "ResumeBuilder" && c[2].autoUpload === true), "upload my cv → the builder's upload");
+  H.find(m.tree, (n) => n.props?.testID === "start-upload").props.onPress(); await H.tick(5); m.rerender();
+  ok(/have you done an internship or job yet\?/.test(text(m)), "upload → the track question first (it scores the CV)");
+  picked.file = null;
+  await tap(m, "not yet: build a fresher resume", 30);
+  ok(!nav.calls.length && uploads.length === 0 && /have you done an internship or job yet\?/.test(text(m)), "cancelling the file picker stays on the start screen (never an empty builder)", JSON.stringify(nav.calls));
+  picked.file = { uri: "file:///old.doc", name: "old.doc", mimeType: "application/msword" };
+  await tap(m, "not yet: build a fresher resume", 30);
+  ok(uploads.length === 0 && /save it as \.docx/.test(text(m)), "an old .doc: a clear message (save it as .docx), nothing uploaded");
+  picked.file = { uri: "file:///cv.docx", name: "cv.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
+  await tap(m, "yes: I've done an internship or job", 30);
+  ok(uploads[0]?.opts?.track === "experienced" && uploads[0].opts.gate === true && nav.calls.some((c) => c[0] === "replace" && c[1] === "ResumeImportReview" && c[2].resumeId === "u1"), "a .docx is uploaded with its track, then 'here's what we found'", JSON.stringify({ uploads, nav: nav.calls }));
+  m.unmount();
+  nav.calls.length = 0; created.length = 0;
+  m = mount(React.createElement(Start));
+  H.find(m.tree, (n) => n.props?.testID === "start-chat").props.onPress(); await H.tick(5); m.rerender();
+  await tap(m, "not yet: build a fresher resume", 30);
+  ok(created[0]?.settings?.track === "fresher" && created[0].settings.gate === true && nav.calls.some((c) => c[0] === "replace" && c[1] === "ResumeCoachChat" && c[2].resumeId === "p1"), "build it by chatting · not yet → a fresher resume, then the chat on it", JSON.stringify(nav.calls));
   m.unmount();
 
   console.log("── wiring (source)");

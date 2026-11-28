@@ -45,16 +45,21 @@ const ACCOUNT_DEFAULTS = new Set(["karachi", "karachi, pakistan"]);
 const real = (v) => { const s = str(v); return s && !ACCOUNT_DEFAULTS.has(s.toLowerCase()) ? s : ""; };
 const LINK = { linkedin: /linkedin\.com\//i, github: /github\.com\//i };
 
+// a year the student gave, as the date the renderer prints as just the year ("2027", never "Jan 2027")
+const yearDate = (y) => (/^(19|20)\d{2}$/.test(str(y)) ? `${str(y)}-01-01T00:00:00.000Z` : undefined);
+
 /**
  * What tdc already knows, as a new resume, and the review screen's report. Only what the student gave: nothing is
- * guessed (no graduation month from a year, no city from the account default, no title made up).
+ * guessed (no graduation month from a year, no city from the account default, no title made up, no skill level).
+ * Resume full fix: everything the profile has: the degree and its years (as years), the bio as the summary when there is
+ * one, and verified hires via tdc as experience (hires: GET /resume/profile-facts). The profile has no projects.
  *   user: the signed-in account (name, email, phone, city, universityName / university.name, headline, skills,
  *         education[{ school, degree }])
  *   profile: the professional profile (headline, university, fieldOfStudy, skills, portfolioLinks) or null
  *   track: "fresher" | "experienced"
  * → { resume, report: { status, sections: [{ key, label, status, step, count }] } }
  */
-export function prefillFromProfile({ user = {}, profile = null, track = "fresher" } = {}) {
+export function prefillFromProfile({ user = {}, profile = null, track = "fresher", hires = [] } = {}) {
   const p = profile || {};
   const [firstName, ...rest] = str(user.name || p.fullName).split(/\s+/).filter(Boolean);
   const lastName = rest.join(" ");
@@ -72,17 +77,23 @@ export function prefillFromProfile({ user = {}, profile = null, track = "fresher
   const uni = str(user.universityName) || str(user.university?.name) || str(p.university);
   const accountEdu = (Array.isArray(user.education) ? user.education : []).filter((e) => e && (str(e.school) || str(e.degree)));
   const education = [];
-  if (uni) education.push({ institution: uni, degree: "", fieldOfStudy: str(p.fieldOfStudy), current: true });
+  const years = (e) => { const a = yearDate(e.startYear); const b = yearDate(e.endYear); return { ...(a ? { startDate: a } : {}), ...(b ? { endDate: b } : {}) }; };
+  if (uni) education.push({ institution: uni, degree: "", fieldOfStudy: str(p.fieldOfStudy) });
   for (const e of accountEdu) {
-    if (uni && str(e.school).toLowerCase() === uni.toLowerCase()) { if (!education[0].degree) education[0].degree = str(e.degree); continue; }
-    education.push({ institution: str(e.school), degree: str(e.degree), fieldOfStudy: "" });
+    if (uni && str(e.school).toLowerCase() === uni.toLowerCase()) { if (!education[0].degree) education[0].degree = str(e.degree); Object.assign(education[0], years(e)); continue; }
+    education.push({ institution: str(e.school), degree: str(e.degree), fieldOfStudy: "", ...years(e) });
   }
   const seen = new Set();
   const skills = [...(Array.isArray(p.skills) ? p.skills : []), ...(Array.isArray(user.skills) ? user.skills : [])]
     .map(str).filter((s) => s && s.length <= 60 && !seen.has(s.toLowerCase()) && seen.add(s.toLowerCase()))
-    .slice(0, 20).map((name) => ({ name, level: "Intermediate" }));
+    .slice(0, 20).map((name) => ({ name })); // no level the student didn't give
 
-  const resume = { personalInfo, education, skills, settings: { track: track === "experienced" ? "experienced" : "fresher" } };
+  // the bio, as the summary, only when there is one (the gap check then says if it needs the target role)
+  const bio = str(p.bio) || str(user.bio);
+  // verified hires via tdc (real jobs, confirmed by the employer): experience, without lines (the student adds them)
+  const workExperience = (Array.isArray(hires) ? hires : []).filter((x) => x && str(x.role)).map((x) => ({ company: str(x.company), position: str(x.role), ...(x.startDate ? { startDate: x.startDate } : {}), achievements: [] }));
+  const resume = { personalInfo, education, skills, settings: { track: track === "experienced" ? "experienced" : "fresher" },
+    ...(bio ? { professionalSummary: { summary: bio } } : {}), ...(workExperience.length ? { workExperience } : {}) };
   const contactCount = ["email", "phone"].filter((k) => personalInfo[k]).length;
   const sections = [
     { key: "personal", label: "name and contact", status: firstName && contactCount ? (contactCount === 2 && (personalInfo.city || personalInfo.location) ? "filled" : "check") : "empty", step: 1 },
@@ -90,6 +101,9 @@ export function prefillFromProfile({ user = {}, profile = null, track = "fresher
     { key: "skills", label: "skills", status: skills.length ? "filled" : "empty", step: 7, count: skills.length },
     { key: "links", label: "links", status: linkedin || github || portfolio ? "filled" : "empty", step: 1 },
     { key: "title", label: "headline", status: personalInfo.title ? "filled" : "empty", step: 1 },
+    { key: "summary", label: "summary", status: bio ? "check" : "empty", step: 6, note: bio ? "from your bio: aim it at the job you want" : "" },
+    { key: "experience", label: "experience (verified via tdc)", status: workExperience.length ? "check" : "empty", step: 3, count: workExperience.length, note: workExperience.length ? "add 2–4 lines on what you did" : "" },
+    { key: "projects", label: "projects", status: "empty", step: 4, note: "your profile has none yet: the next step asks for them" },
   ];
   return { resume, report: { status: "complete", source: "profile", sections } };
 }

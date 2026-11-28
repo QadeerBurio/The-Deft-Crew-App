@@ -1,5 +1,5 @@
-// The resume flow around the builder (fix/resume-builder): the review screen after an upload ("we filled in X
-// sections, please check" with filled / check / empty per section, into the builder at that section), "resume
+// The resume flow around the builder (fix/resume-builder): the review screen after an upload or the profile ("here's
+// what we found": the content per section, editable in place, uncertain values marked, then the gap check), "resume
 // strength" with what is missing on tap, the template picker (the student's own resume in each template, the
 // choice applies to the preview), and saves made offline that are sent when the connection is back.
 //   node tests/app/resume-flow.test.js
@@ -26,30 +26,49 @@ global.__DEV__ = false;
       "../../context/ResumeContext": { ResumeContext },
       "../../ui/ScreenHeader": { __esModule: true, default: () => null },
     });
-    const sections = [
-      { key: "personal", label: "contact details", step: 1, count: 4, status: "filled" },
-      { key: "experience", label: "experience", step: 3, count: 2, status: "check" },
-      { key: "skills", label: "skills", step: 7, count: 0, status: "empty" },
-      { key: "education", label: "education", step: 2, count: 1, status: "filled" },
-    ];
-    contexts.set(ResumeContext, { resumes: [{ _id: "u1", importReport: { status: "ok", sections } }] });
+    // resume full fix: "here's what we found": the content itself, editable in place, uncertain values marked, what
+    // wasn't found listed (never filled in), then the gap check
+    const puts = [];
+    const resume = {
+      _id: "u1",
+      personalInfo: { firstName: "Hamza", lastName: "Ali Sheikh", email: "hamza@example.com", phone: "0301 2223334", city: "Lahore" },
+      workExperience: [{ _id: "w1", company: "Sample Labs", position: "QA intern", startDate: "2024-01-01T00:00:00.000Z", achievements: ["Wrote tests for the billing page"] }, { _id: "w2", company: "Sample Shop", position: "", achievements: [] }],
+      education: [{ _id: "e1", institution: "Sample University", degree: "BS Computer Science" }],
+      skills: [],
+      importReport: { status: "ok", uncertain: [{ section: "experience", index: 1, field: "position", reason: "no job title was found for this role" }, { section: "experience", index: 0, field: "dates", reason: "only the year was in your file: check the month" }, { section: "personal", index: null, field: "name", reason: "we split your name from one line: check first and last name" }] },
+    };
+    contexts.set(ResumeContext, { resumes: [resume], updateResume: async (id, changes) => { puts.push({ id, changes }); return { ...resume, ...changes }; } });
     const Review = load(path.join(H.SRC, "screens/Resume/ResumeImportReview.js")).default;
     let m = mount(React.createElement(Review));
     await H.tick(5);
     const head = H.textOf(H.find(m.tree, (n) => n.props?.testID === "import-headline"));
-    ok(head === "we filled in 3 sections, please check", "'we filled in 3 sections, please check' (filled + check)", head);
-    ok(/nothing was added or rewritten/.test(H.textOf(m.tree)), "says nothing was made up");
-    const row = (k) => H.find(m.tree, (n) => n.props?.testID === `import-${k}`);
-    ok(/filled/.test(H.textOf(row("personal"))) && /check/.test(H.textOf(row("experience"))) && /empty/.test(H.textOf(row("skills"))), "each section shows filled / check / empty");
-    row("experience").props.onPress();
-    ok(nav.calls.some((c) => c[1] === "ResumeBuilder" && c[2].resumeId === "u1" && c[2].step === 3), "tapping a section opens the builder at that section", JSON.stringify(nav.calls));
+    ok(head === "we found 3 sections: check each one", "'we found 3 sections: check each one' (contact, experience, education)", head);
+    ok(/nothing was added or rewritten/.test(H.textOf(m.tree)) && /3 values are marked/.test(H.textOf(m.tree)), "says nothing was made up, and how many values to check");
+    const inputs = () => H.findAll(m.tree, (n) => n.type === "TextInput");
+    const field = (label) => inputs().find((n) => String(n.props.accessibilityLabel || "").startsWith(label));
+    ok(field("experience: company").props.value === "Sample Labs" && field("experience: what you did").props.value === "Wrote tests for the billing page", "the content itself is shown, per section (company, the lines)");
+    const unsureTitle = inputs().filter((n) => /check this: no job title/.test(n.props.accessibilityLabel || ""));
+    ok(unsureTitle.length === 1 && unsureTitle[0].props.style.some?.((x) => x && x.backgroundColor === "#FFF8E6") !== false && /no job title was found/.test(H.textOf(m.tree)) && /only the year was in your file/.test(H.textOf(m.tree)) && /we split your name/.test(H.textOf(m.tree)), "uncertain values are highlighted, each with the reason (a role without a title, a year without a month, a split name)");
+    ok(/not found in your file/.test(H.textOf(m.tree)) && /skills/.test(H.textOf(H.find(m.tree, (n) => n.props?.testID === "import-missing"))) && /never fill these in/.test(H.textOf(m.tree)), "what wasn't found is listed, never filled in (skills, summary, projects…)");
+    field("experience: company").props.onChangeText("Sample Labs Pvt Ltd");
+    await H.tick(2); m.rerender();
+    const saveBtn = H.find(H.find(m.tree, (n) => n.props?.testID === "import-experience"), (n) => typeof n.props?.onPress === "function" && H.textOf(n).includes("save this section"));
+    ok(!!saveBtn, "an edit shows 'save this section'");
+    saveBtn.props.onPress(); await H.tick(10); m.rerender();
+    ok(puts.length === 1 && puts[0].changes.workExperience[0].company === "Sample Labs Pvt Ltd" && puts[0].changes.workExperience[1].company === "Sample Shop" && puts[0].changes.workExperience[0].achievements[0] === "Wrote tests for the billing page", "saved in place: only that section, the edit and nothing else changed", JSON.stringify(puts));
     H.find(m.tree, (n) => n.props?.testID === "import-continue").props.onPress();
-    ok(nav.calls.some((c) => c[1] === "ResumeBuilder" && c[2].step === 1), "'check and continue' opens the builder at the start");
+    ok(nav.calls.some((c) => c[0] === "replace" && c[1] === "ResumeGapCheck" && c[2].resumeId === "u1" && c[2].next === "builder"), "'what's missing' → the gap check, then the builder", JSON.stringify(nav.calls));
     m.unmount();
-    contexts.set(ResumeContext, { resumes: [{ _id: "u1", importReport: { status: "partial", message: "reading your resume took too long, so we only filled in your contact details. please check them and fill in the rest.", sections } }] });
+    contexts.set(ResumeContext, { resumes: [{ ...resume, importReport: { status: "partial", message: "reading your resume took too long, so we only filled in your contact details. please check them and fill in the rest." } }] });
     m = mount(React.createElement(Review));
     await H.tick(5);
-    ok(/filled in part of your resume/.test(H.textOf(m.tree)) && /took too long/.test(H.textOf(m.tree)), "a partial import says so and why, with what was kept");
+    ok(/read part of your resume/.test(H.textOf(m.tree)) && /took too long/.test(H.textOf(m.tree)), "a partial import says so and why, with what was kept");
+    m.unmount();
+    params = { resumeId: "u1", from: "profile", report: { source: "profile" } };
+    contexts.set(ResumeContext, { resumes: [{ ...resume, importReport: undefined }] });
+    m = mount(React.createElement(Review));
+    await H.tick(5);
+    ok(/copied what is on your tdc account/.test(H.textOf(m.tree)) && /not found on your profile/.test(H.textOf(m.tree)), "from the profile: says only the account and profile were copied");
     m.unmount();
   }
 

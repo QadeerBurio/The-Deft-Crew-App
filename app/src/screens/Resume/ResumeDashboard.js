@@ -47,6 +47,7 @@ import { studioEnabled } from "../../api/resumeStudioApi";
 import ResumeStrength from "../../components/ResumeStrength";
 import { resumeStrength, resumeName } from "../../utils/resumeRules";
 import { makeResumePdf, saveResumePdf, openSavedPdf } from "../../utils/resumeFiles";
+import { gated, strengthOf } from "../../resume/strength";
 import { ScoreRing } from "./ScoreRing";
 import { styles, RD } from "./resumeDashboardStyles";
 const MAX_CREATIONS = 2;
@@ -315,6 +316,8 @@ const ResumeDashboardScreen = ({ navigation, route }) => {
   const handleDownloadResume = (resume) => {
     if (!requireAccount()) return;
     if (!resume) return Alert.alert('Error', 'No resume selected');
+    // resume full fix (resumeV2): a resume made or edited with the gap check downloads once it passes
+    if (resumeV2 && gated(resume) && strengthOf(resume).gaps.length > 0) { setDownloadModalVisible?.(false); navigation.navigate('ResumeGapCheck', { resumeId: resume._id, next: 'download' }); return; }
     exporter.run(async () => {
       setDownloadProgress(30);
       const file = await makeResumePdf(resume);

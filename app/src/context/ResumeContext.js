@@ -7,6 +7,8 @@ import { metaEvents } from '../analytics/metaEvents';
 import { AuthContext } from './AuthContext';
 import { runInGroup } from '../hooks/useAction';
 import { plainError } from '../utils/plainError';
+import { knownFlag } from '../api/appFlags';
+import { withGate, saveLayout } from '../resume/strength';
 
 export const ACCOUNT_LIMIT_MSG = "you already have 2 resumes. open one of them to edit it, or delete one to make a new one.";
 export const GUEST_LIMIT_MSG = "guest mode allows 2 resumes, and deleting one doesn't free a slot. sign up to make more.";
@@ -276,7 +278,9 @@ export default function ResumeProvider({ children }) {
     try {
       return await runInGroup(`resume:${resumeId}`, async () => {
         const latest = resumesRef.current.find((r) => r._id === resumeId) || (currentRef.current?._id === resumeId ? currentRef.current : null);
-        const changes = typeof updates === 'function' ? updates(latest) : updates;
+        const raw = typeof updates === 'function' ? updates(latest) : updates;
+        // resume full fix (resumeV2): a content edit makes this resume "made / edited with the gap check"
+        const changes = knownFlag('resumeV2') === true && !String(resumeId).startsWith('guest_') ? withGate(raw, latest) : raw;
         if (!changes || Object.keys(changes).length === 0) return latest;
         setError(null);
         if (isGuest || String(resumeId).startsWith('guest_')) {
@@ -315,6 +319,21 @@ export default function ResumeProvider({ children }) {
     }
   };
 
+  // resume full fix: the preview's measurement of the page, saved on its own (no AI enrichment); the resume in the list
+  // gets the stored layout and the server's strength
+  const saveMeasurement = async (resumeId, m) => {
+    if (!resumeId || isGuest || String(resumeId).startsWith('guest_')) return null;
+    try {
+      const d = await saveLayout(resumeId, m);
+      const latest = resumesRef.current.find((r) => r._id === resumeId) || (currentRef.current?._id === resumeId ? currentRef.current : null);
+      if (d && latest) replaceResume({ ...latest, layout: d.layout, strength: d.strength });
+      return d;
+    } catch (e) {
+      console.warn('[resume] measurement not saved:', e?.message);
+      return null;
+    }
+  };
+
   // Delete resume
   const deleteResume = async (resumeId) => track(`delete:${resumeId}`, async () => {
     try {
@@ -333,7 +352,8 @@ export default function ResumeProvider({ children }) {
 
 
   // Upload and parse resume
-  const uploadResume = async (file) => track('upload', async () => {
+  // opts (resume full fix): { track: 'fresher' | 'experienced' (asked before the upload), gate: true (new start screen) }
+  const uploadResume = async (file, opts = {}) => track('upload', async () => {
     try {
       setError(null);
       setUploadProgress(0);
@@ -436,6 +456,8 @@ export default function ResumeProvider({ children }) {
         type: file.type || 'application/pdf',
         name: file.name || 'resume.pdf',
       });
+      if (opts.track === 'fresher' || opts.track === 'experienced') formData.append('track', opts.track);
+      if (opts.gate === true) formData.append('gate', 'true');
 
       // Upload and parse the resume
       const response = await resumeApi.uploadResume(formData, (progress) => {
@@ -765,6 +787,8 @@ export default function ResumeProvider({ children }) {
         updateResume,
         deleteResume,
         uploadResume,
+        saveMeasurement,
+        replaceResume, // resume full fix: the chat puts the server's copy of the resume in the list after each answer
         optimizeResume,
         checkResumeFit,
         getRecommendedJobs,

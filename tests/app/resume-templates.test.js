@@ -1,7 +1,8 @@
 // P3c template studio, step 1 (upgrade/p3c-templates):
 //   the engine: the five looks render byte for byte as before: 395 outputs frozen before the change (v1: 35, v2: 360:
 //     every old id, three colour settings, the P3a sections on both tracks) compared by sha256
-//   the library: 10 new templates (7 Fresher & Student, 3 ATS Pro), unique ids, each a single column of real text;
+//   the library: 45 templates (the first 10 + 35 from the resume full fix, 12 collections), unique ids, real text
+//     (one column, or two columns for the Two-column layouts);
 //     each renders the SAMPLE fresher resume with every section, in its own order, with its own headings
 //   not selectable yet: the picker (TEMPLATES) still lists the five; canonicalTemplate unchanged
 //   in a real browser (Chrome / Edge on the machine; skipped with a note when none): the sample fits one A4 page in
@@ -50,15 +51,24 @@ const { ok, done } = H.counter();
 
   console.log("── the library");
   const ids = LIBRARY.map((t) => t.id);
-  ok(LIBRARY.length === 10 && new Set(ids).size === 10 && !ids.some((id) => svc.TEMPLATES.some((t) => t.id === id)), "10 templates, unique ids, none clashing with the five");
-  ok(LIBRARY.filter((t) => t.collection === "fresher").length === 7 && LIBRARY.filter((t) => t.collection === "ats").length === 3 && LIBRARY.every((t) => COLLECTIONS[t.collection] && t.name && t.description), "7 Fresher & Student + 3 ATS Pro, each named and described");
+  // resume full fix: 35 more (45 in the library, 50 with the five), every collection the owner listed
+  ok(LIBRARY.length === 45 && new Set(ids).size === 45 && !ids.some((id) => svc.TEMPLATES.some((t) => t.id === id)), "45 library templates (10 + 35), unique ids, none clashing with the five");
+  const perCol = {}; LIBRARY.forEach((t) => { perCol[t.collection] = (perCol[t.collection] || 0) + 1; });
+  ok(perCol.fresher === 7 && Object.keys(COLLECTIONS).length === 12 && Object.keys(COLLECTIONS).every((c) => c === "ats" || perCol[c] > 0) && LIBRARY.every((t) => COLLECTIONS[t.collection] && t.name && t.description), "12 collections, each with templates; 7 Fresher & Student as before; each named and described", JSON.stringify(perCol));
   const SECTIONS = ["Summary", "Education", "Skills", "Volunteering", "Certifications", "Languages"];
   for (const t of LIBRARY) {
     const html = svc.renderResumeHTML(FRESHER_SAMPLE, t.id);
     const heads = [...html.matchAll(/<h2>([^<]+)<\/h2>/g)].map((m) => m[1].replace(/&amp;/g, "&"));
-    const order = (t.look.order || []).map((k) => ({ education: "Education", projects: (t.look.headings || {}).projects || "Projects", activities: "Leadership & Activities", volunteering: "Volunteering", skills: "Skills", awards: (t.look.headings || {}).awards || "Awards", certifications: "Certifications", languages: "Languages", experience: "Experience" }[k])).filter((h) => heads.includes(h));
+    const named = (k, d) => (t.look.headings || {})[k] || d;
+    const NAMES = { summary: named("summary", "Summary"), education: named("education", "Education"), projects: named("projects", "Projects"), activities: named("activities", "Leadership & Activities"), volunteering: named("volunteering", "Volunteering"), skills: named("skills", "Skills"), awards: named("awards", "Awards"), certifications: named("certifications", "Certifications"), languages: named("languages", "Languages"), experience: named("experience", "Experience") };
+    const two = t.look.layout === "two-col";
+    // two columns: the side panel's sections are read first (left) or last (right); the main column keeps the order
+    const main = (t.look.order || []).filter((k) => !two || !(t.look.side || []).includes(k));
+    const order = main.map((k) => NAMES[k]).filter((h) => heads.includes(h));
     const inOrder = order.every((h, i) => i === 0 || heads.indexOf(order[i - 1]) < heads.indexOf(h));
-    ok(html.includes(`data-template="${t.id}"`) && SECTIONS.every((s) => heads.includes(s)) && heads.length >= 9 && inOrder && !/<table|position:\s*absolute|float:/i.test(html), `${t.name}: every section of the sample, in its order, one column of real text`, heads.join(" / "));
+    const want = ["summary", "education", "skills", "volunteering", "certifications", "languages"].map((k) => NAMES[k]);
+    const real = !/<table|position:\s*absolute|float:/i.test(html) && (two ? /<div class="cols/.test(html) : !/<div class="cols/.test(html));
+    ok(html.includes(`data-template="${t.id}"`) && want.every((s) => heads.includes(s)) && heads.length >= 9 && inOrder && real, `${t.name}: every section of the sample, in its order, ${two ? "two columns" : "one column"} of real text`, heads.join(" / "));
   }
   ok(svc.renderResumeHTML(FRESHER_SAMPLE, "scholar").includes("<h2>Research &amp; Projects</h2>"), "a template can name its sections (Scholar: Research & Projects)");
   ok(svc.renderResumeHTML(FRESHER_SAMPLE, "campus").includes("Python · JavaScript"), "…and its skill separator");
@@ -87,7 +97,8 @@ const { ok, done } = H.counter();
         return { height: pg.scrollHeight, sideBySide };
       });
       ok(m.height <= 1125, `${t.name}: the sample fits one A4 page (${m.height}px of 1123)`);
-      ok(m.sideBySide === 0, `${t.name}: no text side by side (ATS reading order = document order)`, String(m.sideBySide));
+      if (t.look.layout === "two-col") ok(m.sideBySide > 0, `${t.name}: two columns side by side (its ATS badge comes from the PDF test)`, String(m.sideBySide));
+      else ok(m.sideBySide === 0, `${t.name}: no text side by side (ATS reading order = document order)`, String(m.sideBySide));
     }
     await browser.close();
   }
