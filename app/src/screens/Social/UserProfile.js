@@ -1,4 +1,5 @@
 // UserProfile.js - Complete Fixed Version
+import ReportModal from "./ReportModal";
 import React, { useState, useEffect, useContext, useCallback, useRef, useMemo, memo } from 'react';
 import {
   View, Text, StyleSheet, Image, TouchableOpacity,
@@ -157,6 +158,7 @@ export default function UserProfile({ route, navigation }) {
   const [likingItems, setLikingItems] = useState({});
   const [showFullText, setShowFullText] = useState({});
   const [showMenu, setShowMenu] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [blockStatus, setBlockStatus] = useState('none');
 
   // Comment modal state
@@ -773,26 +775,7 @@ export default function UserProfile({ route, navigation }) {
   const handleReportUser = () => {
     setShowMenu(false);
     if (isOwnProfile || isBlocked) return;
-    Alert.alert("Report Account", `Why report ${profileData?.name}?`, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Spam", onPress: () => submitReport("Spam") },
-      { text: "Harassment", onPress: () => submitReport("Harassment") },
-      { text: "Hate Speech", onPress: () => submitReport("Hate Speech") },
-      { text: "Inappropriate Content", onPress: () => submitReport("Inappropriate Content") },
-      { text: "Fake Account", onPress: () => submitReport("Fake Account") },
-      { text: "Other", onPress: () => submitReport("Other") }
-    ]);
-  };
-
-  const submitReport = async (reason) => {
-    try {
-      const res = await axios.post(`${API_URL}/user/report/${targetId}`, { reason }, config);
-      if (res.data.success) {
-        Alert.alert("Report Submitted", "We'll review it within 24 hours.");
-      }
-    } catch (err) {
-      Alert.alert("Error", plainError(err, "Could not report."));
-    }
+    setReportOpen(true);
   };
 
   const handleShareProfile = async () => {
@@ -1692,6 +1675,7 @@ export default function UserProfile({ route, navigation }) {
       />
 
       {/* Three-Dot Menu Modal */}
+      <ReportModal visible={reportOpen} contentType="User" contentId={targetId} onClose={() => setReportOpen(false)} />
       <Modal visible={showMenu} transparent animationType="fade" onRequestClose={() => setShowMenu(false)}>
         <TouchableWithoutFeedback onPress={() => setShowMenu(false)}>
           <View style={styles.modalOverlay}>
@@ -2044,7 +2028,6 @@ const styles = StyleSheet.create({
   actionBtn: { flexDirection: 'row', alignItems: 'center', marginRight: 20, gap: 4 },
   actionText: { fontSize: 14, color: T.textMuted, fontFamily: F.body },
   emptyContainer: { paddingVertical: 40, paddingHorizontal: 16 },
-  emptyText: { fontSize: 17, fontFamily: F.bodyBold, color: T.ink, marginTop: 12 },
   emptySubText: { fontSize: 14, fontFamily: F.body, color: T.textMuted, marginTop: 4 },
 
   modalOverlay: { flex: 1, backgroundColor: T.overlay, justifyContent: 'flex-end' },
@@ -2174,3 +2157,6 @@ const styles = StyleSheet.create({
   postCommentBtnGradient: { width: 40, height: 40, justifyContent: 'center', alignItems: 'center' },
   postCommentBtnDisabled: { opacity: 0.5 },
 });
+
+SkeletonLine.displayName = "SkeletonLine";
+ProfileSkeleton.displayName = "ProfileSkeleton";

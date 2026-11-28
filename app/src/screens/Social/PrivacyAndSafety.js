@@ -3,6 +3,7 @@ import React from "react";
 import { Text, StyleSheet } from "react-native";
 import { DocScreen, DocHero, DocCard } from "../../ui/DocPage";
 import { color as T, font as F } from "../../theme/tokens";
+import { SafetyLinks } from "../../components/SafetyReport";
 
 const privacyData = [
   { num: '01', title: 'Information We Collect', text: '• Name, email, phone number\n• Profile information & preferences\n• Content you create or share\n• Device & usage data' },
@@ -20,6 +21,7 @@ export default function PrivacyScreen({ navigation }) {
   return (
     <DocScreen title="privacy policy" onBack={() => navigation.goBack()}>
       <DocHero title="privacy policy" line="Your data is safe with us" />
+      <SafetyLinks />
       <Text style={styles.spacer} />
       {privacyData.map((item) => (
         <DocCard

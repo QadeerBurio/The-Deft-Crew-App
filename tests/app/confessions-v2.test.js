@@ -372,7 +372,7 @@ async function snapshots(file, flag, v2 = false) {
     const { rn } = H.makeRN({ KeyboardAvoidingView: "KAV" });
     const posts = [];
     const axios = { post: async (url, body) => { posts.push({ url, body }); return { data: { success: true, outcome: "action_taken", message: "thank you. action taken." } }; } };
-    const load = H.loader({ react: React, "react-native": rn, axios, "react-native-safe-area-context": { SafeAreaView: "SafeAreaView" }, "@expo/vector-icons": { Ionicons: "Icon" }, "../../context/AuthContext": { AuthContext: { _default: { token: "tok" } } } });
+    const load = H.loader({ react: React, "react-native": rn, axios, "react-native-safe-area-context": { SafeAreaView: "SafeAreaView" }, "@expo/vector-icons": { Ionicons: "Icon" }, "../../context/AuthContext": { AuthContext: { _default: { token: "tok" } } }, "../context/AuthContext": { AuthContext: { _default: { token: "tok" } } } });
     const RM = load(path.join(H.SRC, "screens/Social/ReportModal.js")).default;
     const open = async (props) => { const m = mount(React.createElement(RM, { visible: true, ...props })); await tick(30); return m; };
     let m = await open({ contentType: "Confession", contentId: "p1" });
@@ -389,6 +389,7 @@ async function snapshots(file, flag, v2 = false) {
     ok(posts[1]?.url.endsWith("/api/social/confessions/comment/p1/c9/report") && !("evidence" in posts[1].body), "comment → POST /confessions/comment/p1/c9/report (no evidence when empty)", JSON.stringify(posts[1]));
     m.unmount();
     m = await open({ contentType: "Post", contentId: "post1" });
+    ok(H.textOf(m.tree).includes("Child sexual abuse or exploitation"), "post exposes the dedicated child safety report option");
     ok(!H.textOf(m.tree).includes("the exact words") && H.textOf(m.tree).includes("fake account"), "post: the original reasons, no evidence box (unchanged)");
     find(m.tree, (x) => x.type === "TouchableOpacity" && H.textOf(x).includes("spam")).props.onPress(); await tick(20);
     await find(m.tree, (x) => x.type === "TouchableOpacity" && H.textOf(x).includes("submit report")).props.onPress(); await tick(40);

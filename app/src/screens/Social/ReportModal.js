@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import axios from 'axios';
 import { AuthContext } from '../../context/AuthContext';
+import SafetyReport, { CHILD_SAFETY_LABEL } from '../../components/SafetyReport';
 
 import { color as T, font as F } from "../../theme/tokens";
 import { plainError } from "../../utils/plainError";
@@ -59,13 +60,14 @@ export default function ReportModal({
   contentType = 'Post',
   contentId,
   reportedUserId,
-  onSuccess
+  onSuccess,
 }) {
   const { token } = useContext(AuthContext);
   const [selectedReason, setSelectedReason] = useState(null);
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [childSafety, setChildSafety] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   // confessions: the exact words (evidence) and the server's answer ("action taken" / "no rule broken" / …)
   const [evidence, setEvidence] = useState('');
@@ -137,7 +139,6 @@ export default function ReportModal({
       const config = { headers: { Authorization: `Bearer ${token}` } };
       const response = await axios.post(endpoint, payload, config);
       
-      console.log('Report response:', response.data);
 
       if (confessionReport && typeof response.data?.message === 'string') setOutcomeText(response.data.message);
       setSubmitted(true);
@@ -150,8 +151,6 @@ export default function ReportModal({
       }, 2000);
 
     } catch (err) {
-      console.error('Report error:', err);
-      console.error('Error response:', err.response?.data);
       Alert.alert(
         'Error',
         plainError(err, "Failed to submit report. Please try again.")
@@ -162,6 +161,7 @@ export default function ReportModal({
   };
 
   const resetState = () => {
+    setChildSafety(false);
     setSelectedReason(null);
     setDescription('');
     setSubmitted(false);
@@ -180,6 +180,11 @@ export default function ReportModal({
     }
   };
 
+  const showSafety = visible && childSafety;
+  const [first, second] = String(contentId || "").split(":");
+  const target = second ? { targetType: contentType, targetId: second, parentId: first }
+    : { targetType: contentType, targetId: first };
+
   const getContentTypeLabel = () => {
     switch (contentType) {
       case 'Post': return 'post';
@@ -196,9 +201,10 @@ export default function ReportModal({
       visible={modalVisible}
       transparent={true}
       animationType="slide"
-      onRequestClose={handleClose}
+      onRequestClose={showSafety ? () => {} : handleClose}
       statusBarTranslucent={true}
     >
+      {showSafety ? <SafetyReport inline target={target} initialReason={childSafety ? "child_exploitation" : ""} onClose={handleClose} /> :
       <KeyboardAvoidingView 
         style={styles.overlay}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -255,6 +261,10 @@ export default function ReportModal({
               </Text>
 
               <View style={styles.reasonsContainer}>
+                <TouchableOpacity accessibilityRole="button" style={styles.reasonOption}
+                  onPress={() => setChildSafety(true)}>
+                  <Text style={styles.reasonText}>{CHILD_SAFETY_LABEL}</Text>
+                </TouchableOpacity>
                 {reasons.map((reason) => (
                   <TouchableOpacity
                     key={reason.id}
@@ -388,7 +398,7 @@ export default function ReportModal({
             </ScrollView>
           )}
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoidingView>}
     </Modal>
   );
 }

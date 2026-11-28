@@ -1232,3 +1232,6 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
   );
 }
 
+SkeletonRow.displayName = "SkeletonRow";
+ConfessionSkeleton.displayName = "ConfessionSkeleton";
+

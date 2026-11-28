@@ -1,4 +1,5 @@
 // ChatDetailScreen.js
+import SafetyReport from "../../components/SafetyReport";
 import React, { useState, useEffect, useContext, useRef, useCallback, useMemo } from "react";
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput, FlatList,
@@ -250,7 +251,7 @@ const TypingBubble = React.memo(() => {
   );
 });
 
-const Sheet = ({ visible, onClose, insetBottom, children }) => {
+const Sheet = ({ visible, onClose, insetBottom, children, report, onCloseReport }) => {
   const slide = useRef(new Animated.Value(300)).current;
   useEffect(() => {
     if (visible) {
@@ -259,18 +260,24 @@ const Sheet = ({ visible, onClose, insetBottom, children }) => {
     }
   }, [visible]);
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={styles.sheetOverlay} onPress={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={report ? () => {} : onClose} statusBarTranslucent>
+      {report ? <SafetyReport inline target={report} onClose={onCloseReport} /> : <Pressable style={styles.sheetOverlay} onPress={onClose}>
         <Animated.View style={[styles.sheet, { paddingBottom: Math.max(insetBottom, 16) + 8, transform: [{ translateY: slide }] }]}>
           <Pressable>
             <View style={styles.sheetHandle} />
             {children}
           </Pressable>
         </Animated.View>
-      </Pressable>
+      </Pressable>}
     </Modal>
   );
 };
+
+MetaRow.displayName = "MetaRow";
+ImageContent.displayName = "ImageContent";
+AudioContent.displayName = "AudioContent";
+MessageRow.displayName = "MessageRow";
+TypingBubble.displayName = "TypingBubble";
 
 const SheetRow = ({ icon, label, onPress, destructive }) => (
   <TouchableOpacity style={styles.sheetRow} onPress={onPress} activeOpacity={0.7}>
@@ -299,6 +306,7 @@ export default function ChatDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [showOptionsModal, setShowOptionsModal] = useState(false);
   const [showMsgSheet, setShowMsgSheet] = useState(false);
+  const [safetyTarget, setSafetyTarget] = useState(null);
   const [selectedMessage, setSelectedMessage] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState("");
@@ -931,13 +939,10 @@ export default function ChatDetailScreen() {
 
   const handleLongPress = useCallback((message) => {
     if (!message || isDeletedMsg(message)) return;
-    const mine = senderIdOf(message) === myId;
-    const canCopy = !!message.text && message.messageType !== 'image' && message.messageType !== 'audio';
-    if (!mine && !canCopy) return;
     setSelectedMessage(message);
     setShowMsgSheet(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }, [myId]);
+  }, []);
 
   const handleImagePress = useCallback((url) => {
     setFullscreenImage(url);
@@ -1271,19 +1276,31 @@ export default function ChatDetailScreen() {
       </Sheet>
 
       {/* Chat options sheet */}
-      <Sheet visible={showOptionsModal} onClose={() => setShowOptionsModal(false)} insetBottom={insets.bottom}>
+      <Sheet visible={showOptionsModal} onClose={() => setShowOptionsModal(false)} insetBottom={insets.bottom}
+        report={safetyTarget?.targetType === "Conversation" ? safetyTarget : null}
+        onCloseReport={() => { setSafetyTarget(null); setShowOptionsModal(false); }}>
         <Text style={styles.sheetTitle}>chat options</Text>
         <SheetRow icon="person-outline" label="view profile" onPress={() => { setShowOptionsModal(false); navigateToProfile(); }} />
         <SheetRow icon="trash-outline" label="clear chat" onPress={clearChat} destructive />
+        <SheetRow icon="flag-outline" label="report conversation" onPress={() => {
+          setSafetyTarget({ targetType: "Conversation", targetId: conversationId });
+        }} />
       </Sheet>
 
       {/* Message actions sheet */}
-      <Sheet visible={showMsgSheet} onClose={closeMsgSheet} insetBottom={insets.bottom}>
+      <Sheet visible={showMsgSheet} onClose={closeMsgSheet} insetBottom={insets.bottom}
+        report={safetyTarget?.targetType === "Message" ? safetyTarget : null}
+        onCloseReport={() => { setSafetyTarget(null); closeMsgSheet(); }}>
         {selectedMessage?.text && selectedMessage?.messageType !== 'image' && selectedMessage?.messageType !== 'audio' ? (
           <SheetRow icon="copy-outline" label="copy" onPress={copySelected} />
         ) : null}
         {selectedMessage && senderIdOf(selectedMessage) === myId ? (
           <SheetRow icon="trash-outline" label="delete message" onPress={handleDeleteMessage} destructive />
+        ) : null}
+        {selectedMessage?._id && senderIdOf(selectedMessage) !== myId ? (
+          <SheetRow icon="flag-outline" label="report message" onPress={() => {
+            setSafetyTarget({ targetType: "Message", targetId: selectedMessage._id, parentId: conversationId });
+          }} />
         ) : null}
       </Sheet>
 

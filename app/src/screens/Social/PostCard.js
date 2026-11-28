@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthContext } from '../../context/AuthContext';
 import { useGuestGate } from "../../guest/GuestGate";
 import ReportModal from "./ReportModal";
+import SafetyReport from "../../components/SafetyReport";
 
 // ═══════════════════════════════════════════
 // TDC SOUND KIT
@@ -146,6 +147,7 @@ function PostCard({ post, onBlock, onReport, onPostUpdate }) {
   const [showComments, setShowComments] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
+  const [reportedComment, setReportedComment] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
   const [replyTo, setReplyTo] = useState(null);
@@ -943,6 +945,12 @@ function PostCard({ post, onBlock, onReport, onPostUpdate }) {
                   </TouchableOpacity>
                 </>
               )}
+              {isLoggedIn && !isMyComment && item._id && (
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="report comment" hitSlop={8}
+                  onPress={() => { Keyboard.dismiss(); setReportedComment(item._id); }}>
+                  <Text style={styles.replyBtn}>report</Text>
+                </TouchableOpacity>
+              )}
               {isMyComment && (
                 <>
                   <Text style={styles.metaDot}>·</Text>
@@ -1029,6 +1037,12 @@ function PostCard({ post, onBlock, onReport, onPostUpdate }) {
                             <Text style={styles.replyBtnSm}>reply</Text>
                           </TouchableOpacity>
                         </>
+                      )}
+                      {isLoggedIn && !isMyReply && reply._id && (
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel="report reply" hitSlop={8}
+                          onPress={() => { Keyboard.dismiss(); setReportedComment(reply._id); }}>
+                          <Text style={styles.replyBtnSm}>report</Text>
+                        </TouchableOpacity>
                       )}
                       {isMyReply && (
                         <>
@@ -1204,10 +1218,11 @@ function PostCard({ post, onBlock, onReport, onPostUpdate }) {
         visible={showComments}
         animationType="none"
         transparent
-        onRequestClose={closeComments}
+        onRequestClose={reportedComment ? () => {} : closeComments}
         statusBarTranslucent
       >
-        <View style={styles.modalOverlay}>
+        {reportedComment ? <SafetyReport inline target={{ targetType: "Comment", targetId: reportedComment, parentId: post._id }}
+          onClose={() => setReportedComment(null)} /> : <View style={styles.modalOverlay}>
           <TouchableWithoutFeedback onPress={closeComments}>
             <View style={styles.modalBackdrop} />
           </TouchableWithoutFeedback>
@@ -1350,6 +1365,7 @@ function PostCard({ post, onBlock, onReport, onPostUpdate }) {
             </KeyboardAvoidingView>
           </Animated.View>
         </View>
+        }
       </Modal>
 
       {/* ============ MENU MODAL ============ */}
