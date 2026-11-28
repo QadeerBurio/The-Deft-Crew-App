@@ -171,10 +171,10 @@ global.__DEV__ = false;
   // header search
   const dn = H.read("app/src/navigation/DrawerNavigator.js").replace(/\r\n/g, "\n");
   ok(/const headerSearchOn = useFlag\('headerSearch'\) === true;/.test(dn), "header: reads headerSearch");
-  // owner (7bc26c5 "Set Logo", 26 Nov): the header's 'search brands' button was taken out for the logo
-  ok(!/accessibilityLabel="search brands"/.test(dn), "the header's 'search brands' button is gone (owner, 7bc26c5)");
-  ok(/\{searchVisible && headerSearchOn && \([\s\S]{0,300}accessibilityLabel="close search"/.test(dn), "…the 'close search' button stays for an open search");
-  ok((dn.match(/hitSlop=\{4\}/g) || []).length >= 1, "it is 40 pt with a 4 pt hit slop (48 pt to touch)");
+  // owner (29 Nov): the button is back (7bc26c5 had taken it out with the logo)
+  ok(/\{headerSearchOn && \(\n\s*<TouchableOpacity\n\s*onPress=\{toggleSearch\}[\s\S]{0,200}accessibilityLabel="search brands"/.test(dn), "flag on: a 'search brands' button opens the search");
+  ok(/\{searchVisible && headerSearchOn && \([\s\S]{0,300}accessibilityLabel="close search"/.test(dn), "…and a 'close search' button while it is open");
+  ok((dn.match(/hitSlop=\{4\}/g) || []).length >= 2, "both are 40 pt with a 4 pt hit slop (48 pt to touch)");
   ok(/navigation\.navigate\('Brands', \{\n\s*query: trimmedQuery,/.test(dn) && /const \{ query \} = route\.params \|\| \{\};/.test(H.read("app/src/screens/Brands.js")) && /if \(query\) setSearchQuery\(query\);/.test(H.read("app/src/screens/Brands.js")), "the submitted search opens Brands with the query, which Brands applies");
   done();
 })().catch((e) => { console.error("CRASH", e); process.exit(1); });
