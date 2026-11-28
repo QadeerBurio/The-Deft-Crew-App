@@ -11,7 +11,12 @@ const d = H.read("app/src/navigation/DrawerNavigator.js").replace(/\r\n/g, "\n")
 const pkg = JSON.parse(H.read("package.json"));
 const span = d.slice(d.indexOf("function HomeStackNavigator() {"), d.indexOf("export default function DrawerNavigator()"));
 
-ok(/^\^?7\.19\.0$/.test(pkg.dependencies["@react-navigation/native-stack"] || ""), "native-stack is an explicit dependency (7.19.0, the version already installed through expo-router)", pkg.dependencies["@react-navigation/native-stack"]);
+// owner (b104b4a, 28 Nov): the declared range moved to ^7.3.16; the check is that it is declared and that the
+// installed copy is the one the range names (no second copy drifting under expo-router)
+const nsDeclared = pkg.dependencies["@react-navigation/native-stack"] || "";
+let nsInstalled = "";
+try { nsInstalled = JSON.parse(H.read("node_modules/@react-navigation/native-stack/package.json")).version; } catch { nsInstalled = ""; }
+ok(/^\^?7\.\d+\.\d+$/.test(nsDeclared) && nsInstalled === nsDeclared.replace(/^\^/, ""), "native-stack is an explicit dependency, at the version installed", `${nsDeclared} / installed ${nsInstalled}`);
 ok(/import \{ createNativeStackNavigator \} from '@react-navigation\/native-stack';/.test(d) && /const NativeStack = createNativeStackNavigator\(\);/.test(d), "the drawer file creates a native stack");
 ok(/const \[native\] = useState\(\(\) => knownFlag\('nativeStackDrawer'\) === true\);\n\s*const HS = native \? NativeStack : Stack;/.test(span), "home stack: native only when the flag is known to be on at start (chosen once: a useState initialiser)");
 ok(/screenOptions=\{native \? NATIVE_HOME_OPTIONS : \{\n\s*headerShown: false,\n\s*cardStyle: \{ backgroundColor: T\.paper \},\n\s*cardStyleInterpolator: \(\{ current: \{ progress \} \}\) => \(\{\n\s*cardStyle: \{ opacity: progress \},\n\s*\}\),\n\s*\}\}/.test(span), "flag off: the JS stack's options exactly as before (no header, paper, the fade)");

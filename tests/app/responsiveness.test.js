@@ -518,6 +518,8 @@ function hitTest(tree, rootBox, x, y) {
       const load = loader({
         react: React, "react-native": rn,
         "../../ui/RemoteImage": "RemoteImage",
+        // ReportModal and ConfessionComposer use SafeAreaView (child-safety report, 28 Nov)
+        "react-native-safe-area-context": { SafeAreaView: "SafeAreaView", useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) },
         "@react-navigation/native": { useIsFocused: () => nav.focused, useFocusEffect: (cb) => React.useEffect(() => (nav.focused ? cb() : undefined), [nav.focused, cb]) },
         "@expo/vector-icons": { Ionicons: "Icon" }, "../../ui/FlatGradient": { LinearGradient: "LinearGradient" },
         "expo-image-picker": {}, "../../context/AuthContext": { AuthContext: { _default: { token: "tok", user: { _id: "me", university: { name: "U" } }, isGuest: false } } },
