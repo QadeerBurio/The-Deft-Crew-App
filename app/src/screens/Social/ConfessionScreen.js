@@ -11,7 +11,6 @@ import RemoteImage from "../../ui/RemoteImage";
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from "../../ui/FlatGradient"; // flat fills, no gradients (design system)
-import * as ImagePicker from 'expo-image-picker';
 import { AuthContext } from "../../context/AuthContext";
 
 // ═══════════════════════════════════════════
@@ -46,9 +45,9 @@ import ConfessionCommentThread from "./ConfessionCommentThread";
 import ConfessionComposer from "./ConfessionComposer";
 import ConfessionComments from "./ConfessionComments";
 import ConfessionFeed from "./ConfessionFeed";
-import { API_URL, CONFESSIONS_POLL_INTERVAL, feedCache, confessionsChanged, commentsChanged, uploadToCloudinary, getV2Config, toggleMeToo, votePoll, setFollowing, setSavedConfession, shareConfession, setUpDownVote } from "./confessionApi";
+import { API_URL, CONFESSIONS_POLL_INTERVAL, confessionsChanged, commentsChanged, uploadToCloudinary, getV2Config, toggleMeToo, votePoll, setFollowing, setSavedConfession, shareConfession, setUpDownVote } from "./confessionApi";
 // P4c: the confession share card (text only, its own page's QR), loaded only when sharing is on
-import { feedQuery, viewKey } from "./confessionV2";
+import { feedQuery, RANKED_PAGE_SIZE } from "./confessionV2";
 // confession safety (plan P4-1): everything below is used only while useFlag(FLAGS.confessionSafety) is true
 import useFlag from "../../hooks/useFlag";
 import { FLAGS } from "../../api/upgradeFlags";
@@ -111,19 +110,14 @@ const ConfessionSkeleton = memo(() => {
   );
 });
 
-export default function ConfessionScreen({ navigation, focusPostId = null }) {
+export default function ConfessionScreen({ focusPostId = null }) {
   const { token, user } = useContext(AuthContext);
   
-  const [confessions, setConfessions] = useState(() => feedCache.all || []);
-  const [loading, setLoading] = useState(() => !feedCache.all);
+  const [confessions, setConfessions] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [expandedPosts, setExpandedPosts] = useState({});
   const [textLayouts, setTextLayouts] = useState({});
-
-  // Feed tab: 'all' (everyone) | 'campus' (my university)
-  const [scope, setScope] = useState('all');
-  const scopeRef = useRef('all');
-  useEffect(() => { scopeRef.current = scope; }, [scope]);
 
   // Composer: who sees this post
   const [postVisibility, setPostVisibility] = useState('public');
@@ -153,15 +147,16 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
 
   // ---- confession safety (plan P4-1, flag confessionSafety). Flag off: none of this runs or renders. ----
   const safety = useFlag(FLAGS.confessionSafety) === true;
-  // P4a (flag confessionsV2): the composer config (tags, prompts, moods, handle), sort / tag view, me too
+  // The composer and card features retain their existing rollout flags.
   const v2 = useFlag(FLAGS.confessionsV2) === true;
-  const v2Ref = useRef(false);
-  v2Ref.current = v2;
   const [v2Config, setV2Config] = useState(null);
-  const [sort, setSort] = useState('hot');
-  const sortRef = useRef('hot');
-  const [tagFilter, setTagFilter] = useState(null);
-  const tagRef = useRef(null);
+  const [feedView, setFeedView] = useState({ audience: "all", mode: "general", tag: null });
+  const feedViewRef = useRef(feedView);
+  const feedRevisionRef = useRef(0);
+  const rankedPagesRef = useRef(null);
+  const feedCache = useRef({});
+  const feedTokenRef = useRef(token);
+  feedTokenRef.current = token;
   const [postTag, setPostTag] = useState(null);
   const [postMood, setPostMood] = useState(null);
   const [postAs, setPostAs] = useState('anon');
@@ -170,13 +165,9 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
   const followFlag = useFlag('confessionFollow') === true;
   const votingFlag = useFlag('confessionsVoting') === true; // r7: up / down, used only for auto-hide
   const [pollOptions, setPollOptions] = useState(null);
-  const [savedOnly, setSavedOnly] = useState(false);
   // P4c: share as an image card (confessionShare)
   const shareFlag = useFlag('confessionShare') === true;
   const [shareCard, setShareCard] = useState(null); // { text, url } for the card sheet
-  const savedRef = useRef(false);
-  // the list on screen: the scope (as before), plus sort and tag with v2
-  const currentKey = () => viewKey({ scope: scopeRef.current, v2: v2Ref.current, sort: sortRef.current, tag: tagRef.current, saved: savedRef.current });
   const [safetyInfo, setSafetyInfo] = useState(null); // { rulesAcceptedAt, helplines, … } from the server
   const [myIds, setMyIds] = useState(() => new Set()); // my own confessions (for "delete" in the ⋯ menu)
   const [reportTarget, setReportTarget] = useState(null); // { type: 'Confession' | 'ConfessionComment', id }
@@ -208,6 +199,12 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
   const [highlightId, setHighlightId] = useState(null);
   useEffect(() => {
     if (!focusPostId) return;
+    if (feedViewRef.current.audience !== "all" || feedViewRef.current.mode !== "general" || feedViewRef.current.tag) {
+      feedRevisionRef.current += 1;
+      const view = { audience: "all", mode: "general", tag: null };
+      feedViewRef.current = view;
+      setFeedView(view);
+    }
     setPinnedId(String(focusPostId));
     setHighlightId(String(focusPostId));
     requestAnimationFrame(() => flatListRef.current?.scrollToOffset?.({ offset: 0, animated: true }));
@@ -231,7 +228,6 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
   const isFocused = useIsFocused();
   const lastConfessionsFetchRef = useRef(0);
   const lastCommentsFetchRef = useRef(0);
-  const hasLoadedOnceRef = useRef(false);
 
   useEffect(() => {
     Animated.timing(fadeAnim, { toValue: 1, duration: 300, useNativeDriver: true }).start();
@@ -311,21 +307,27 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
     if (silent && now - lastConfessionsFetchRef.current < 2000) return;
     if (silent) lastConfessionsFetchRef.current = now;
     
-    // Ref, not state: the 8s poll always uses the tab that is open now
-    const requestScope = scopeRef.current;
-    const requestKey = currentKey();
+    const requestKey = feedQuery(feedViewRef.current);
+    const revision = feedRevisionRef.current;
+    const ranked = ["hot", "top"].includes(feedViewRef.current.mode);
+    const pages = ranked && silent && rankedPagesRef.current?.revision === revision
+      ? rankedPagesRef.current.nextPage : 1;
     try {
-      const response = await fetchWithTimeout(`${API_URL}/confessions/feed?${feedQuery({ scope: requestScope, v2: v2Ref.current, sort: sortRef.current, tag: tagRef.current, saved: savedRef.current })}`, {
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      if (!isMountedRef.current) return;
-      // Tab changed while this request was in flight → drop the old answer
-      if (requestKey !== currentKey()) return;
-      
-      const data = await response.json();
-      const freshData = Array.isArray(data) ? data : [];
-      feedCache[requestKey] = freshData;
+      const view = feedViewRef.current;
+      const results = await Promise.all(Array.from({ length: pages }, async (_, page) => {
+        const response = await fetchWithTimeout(`${API_URL}/confessions/feed${feedQuery(view, page)}`, {
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        return Array.isArray(data) ? data : [];
+      }));
+      if (!isMountedRef.current || token !== feedTokenRef.current || revision !== feedRevisionRef.current) return;
+      if (ranked) rankedPagesRef.current = {
+        revision, nextPage: pages, hasMore: results.at(-1).length === RANKED_PAGE_SIZE, busy: false,
+      };
+      const freshData = [...new Map(results.flat().map((item) => [item._id, item])).values()];
+      feedCache.current[requestKey] = freshData;
 
       setConfessions(prev => {
         if (silent && !confessionsChanged(prev, freshData)) return prev;
@@ -343,14 +345,36 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
         });
       }
       
-      hasLoadedOnceRef.current = true;
     } catch (err) {
       if (!silent) console.error("Fetch Error:", err);
     } finally {
-      if (!silent && isMountedRef.current && requestKey === currentKey()) {
+      if (!silent && isMountedRef.current && token === feedTokenRef.current && revision === feedRevisionRef.current) {
         setLoading(false);
         setRefreshing(false);
       }
+    }
+  }, [token]);
+
+  const loadMore = useCallback(async () => {
+    const pages = rankedPagesRef.current;
+    if (!token || !pages?.hasMore || pages.busy || pages.revision !== feedRevisionRef.current) return;
+    const view = feedViewRef.current;
+    pages.busy = true;
+    try {
+      const response = await fetchWithTimeout(`${API_URL}/confessions/feed${feedQuery(view, pages.nextPage)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (!Array.isArray(data) || !isMountedRef.current || token !== feedTokenRef.current ||
+          pages !== rankedPagesRef.current || pages.revision !== feedRevisionRef.current) return;
+      pages.nextPage += 1;
+      pages.hasMore = data.length === RANKED_PAGE_SIZE;
+      setConfessions((current) => [...new Map([...current, ...data].map((item) => [item._id, item])).values()]);
+    } catch {
+      // Pull-to-refresh and the next end-reached event can retry.
+    } finally {
+      pages.busy = false;
     }
   }, [token]);
 
@@ -389,26 +413,30 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
     }
   }, [token]);
 
-  // Initial fetch
+  const loadedTokenRef = useRef(token);
   useEffect(() => {
-    if (token) { 
-      if (!hasLoadedOnceRef.current) setLoading(true);
-      fetchConfessions(false); 
+    if (loadedTokenRef.current !== token) {
+      loadedTokenRef.current = token;
+      rankedPagesRef.current = null;
+      feedCache.current = {};
+      setConfessions([]);
     }
+    setLoading(!!token);
+    if (token) fetchConfessions(false);
   }, [token, fetchConfessions]);
 
-  // Tab switch → clear list, show skeleton, fetch that tab
-  const firstScopeRunRef = useRef(true);
+  const firstModeRunRef = useRef(true);
   useEffect(() => {
-    if (firstScopeRunRef.current) { firstScopeRunRef.current = false; return; }
-    const cached = feedCache[currentKey()];
+    if (firstModeRunRef.current) { firstModeRunRef.current = false; return; }
+    const cached = feedCache.current[feedQuery(feedView)];
     // Cached list shows instantly; first visit shows a small loader only
     setConfessions(cached || []);
     setLoading(!cached);
+    setRefreshing(false);
     lastConfessionsFetchRef.current = 0; // allow an immediate refresh
     fetchConfessions(!!cached); // first visit: loader is cleared when the fetch ends
     flatListRef.current?.scrollToOffset?.({ offset: 0, animated: false });
-  }, [scope, sort, tagFilter, v2, savedOnly]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [feedView]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // P4a: the composer config, once the flag is on
   useEffect(() => {
@@ -417,17 +445,23 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
     getV2Config(token).then((c) => { if (live) setV2Config(c); });
     return () => { live = false; };
   }, [v2, token]);
-  const onSort = useCallback((k) => {
-    if (k === sortRef.current) return;
+  const changeFeedView = useCallback((changes) => {
+    const current = feedViewRef.current;
+    const next = { ...current, ...changes };
+    if (feedQuery(current) === feedQuery(next)) return;
     soundTap();
-    sortRef.current = k;
-    setSort(k);
+    feedRevisionRef.current += 1;
+    feedViewRef.current = next;
+    setFeedView(next);
   }, []);
-  const onTag = useCallback((t) => {
-    soundTap();
-    tagRef.current = t || null;
-    setTagFilter(t || null);
-  }, []);
+  const checkedLinkRef = useRef(null);
+  useEffect(() => {
+    if (!focusPostId || loading || feedView.audience !== "all" || checkedLinkRef.current === focusPostId) return;
+    checkedLinkRef.current = focusPostId;
+    if (myUniName && !confessions.some((item) => String(item._id) === String(focusPostId))) {
+      changeFeedView({ audience: "campus" });
+    }
+  }, [focusPostId, loading, feedView.audience, confessions, myUniName, changeFeedView]);
   // me too: shown at once, put back if the server says no
   const meTooInFlight = useRef(new Set());
   const handleMeToo = useCallback(async (id) => {
@@ -494,29 +528,7 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
       Alert.alert("can't share this one", e?.status === 409 || e?.status === 404 ? e.message : "check your connection and try again.");
     }
   }, [token]);
-  const onSaved = useCallback((on) => { soundTap(); savedRef.current = !!on; setSavedOnly(!!on); }, []);
   const tagLabelOf = useCallback((id) => (id && v2Config?.tags?.find((t) => t.id === id)?.label) || null, [v2Config]);
-
-  const switchScope = useCallback((next) => {
-    if (next === scopeRef.current) return;
-    soundTap();
-    setScope(next);
-  }, []);
-
-  // Deep link to a post that isn't in "everyone" (e.g. a mention on a campus
-  // post) → look in "my campus" once
-  const focusFallbackDoneRef = useRef(null);
-  useEffect(() => {
-    if (!focusPostId || loading || !hasLoadedOnceRef.current) return;
-    if (focusFallbackDoneRef.current === focusPostId) return;
-    const found = confessions.some((c) => String(c._id) === String(focusPostId));
-    if (!found && scopeRef.current === 'all' && myUniName) {
-      focusFallbackDoneRef.current = focusPostId;
-      setScope('campus');
-    } else if (found) {
-      focusFallbackDoneRef.current = focusPostId;
-    }
-  }, [token]); // reads refs only; stable, so the poll below is not restarted on every update
 
   // Confessions polling: only while on screen
   useEffect(() => {
@@ -933,10 +945,9 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
           );
         }
 
-        const postedToCampus = postVisibility === 'campus';
         resetForm();
-        if (postedToCampus && scopeRef.current !== 'campus') {
-          setScope('campus'); // the tab switch fetches and shows the new post
+        if (postVisibility === "campus" && feedViewRef.current.audience !== "campus") {
+          changeFeedView({ audience: "campus" });
         } else {
           fetchConfessions(false);
         }
@@ -959,7 +970,7 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
     } finally {
       setPosting(false);
     }
-  }, [newConfession, selectedImage, token, fetchConfessions, postVisibility, safety, v2, postTag, postMood, postAs, pollsFlag, pollOptions]);
+  }, [newConfession, selectedImage, token, fetchConfessions, postVisibility, safety, v2, postTag, postMood, postAs, pollsFlag, pollOptions, changeFeedView]);
 
   const resetForm = useCallback(() => {
     setNewConfession("");
@@ -1020,7 +1031,7 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
               if (!(await deleteMyConfession(token, id))) throw new Error("delete refused");
               soundSwipe();
               setConfessions((prev) => prev.filter((c) => String(c._id) !== id));
-              feedCache.all = null; feedCache.campus = null;
+              feedCache.current = {};
             } catch (e) {
               soundError();
               reportError("confessionSafety", e, { step: "delete" });
@@ -1067,40 +1078,6 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
     setComposerIssues((prev) => (prev.length ? [] : prev));
   }, []);
 
-  const pickImage = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      soundNope();
-      return Alert.alert("Permission required", "Allow access to your photos.");
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true, quality: 0.7,
-    });
-    if (!result.canceled && result.assets?.[0]) setSelectedImage(result.assets[0].uri);
-  };
-
-  const takePhoto = async () => {
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== "granted") {
-      soundNope();
-      return Alert.alert("Permission required", "Allow access to your camera.");
-    }
-    const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: true, quality: 0.7,
-    });
-    if (!result.canceled && result.assets?.[0]) setSelectedImage(result.assets[0].uri);
-  };
-
-  const showImageOptions = useCallback(() => {
-    soundTap();
-    Alert.alert("Add Image", "Choose an option", [
-      { text: "Camera", onPress: takePhoto },
-      { text: "Gallery", onPress: pickImage },
-      { text: "Cancel", style: "cancel" }
-    ]);
-  }, []);
-
   // ============ RENDER COMMENT ============
   const renderComment = useCallback(({ item }) => (
     <ConfessionCommentThread
@@ -1121,7 +1098,7 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
       item={item}
       isExpanded={expandedPosts[item._id] || false}
       lineCount={textLayouts[item._id] || 0}
-      scope={scope}
+      scope={feedView.audience}
       highlightId={highlightId}
       fadeAnim={fadeAnim}
       formatPostTime={formatPostTime}
@@ -1133,21 +1110,21 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
       onMore={safety ? handleMore : null}
       {...(v2 ? { v2: true, onMeToo: handleMeToo, tagLabel: tagLabelOf(item.tag), onSave: handleSave, ...(pollsFlag ? { onVote: handleVote } : {}), ...(followFlag ? { onFollow: handleFollow } : {}), ...(votingFlag ? { onUpDown: handleUpDown } : {}), ...(shareFlag ? { onShareImage: handleShareImage } : {}) } : {})}
     />
-  ), [shareFlag, handleShareImage, expandedPosts, textLayouts, fadeAnim, formatPostTime, handleTextLayout, toggleExpand, handleLike, openComments, highlightId, scope, safety, handleMore, v2, handleMeToo, tagLabelOf, handleSave, pollsFlag, handleVote, followFlag, handleFollow, votingFlag, handleUpDown]);
+  ), [shareFlag, handleShareImage, expandedPosts, textLayouts, fadeAnim, formatPostTime, handleTextLayout, toggleExpand, handleLike, openComments, highlightId, feedView.audience, safety, handleMore, v2, handleMeToo, tagLabelOf, handleSave, pollsFlag, handleVote, followFlag, handleFollow, votingFlag, handleUpDown]);
 
-  // No skeleton: tabs + list render right away, a small loader only while
-  // a tab is loading for the very first time.
+  // Show a small loader when the selected feed has no cached result.
   const firstLoad = loading && confessions.length === 0;
   const ShareCardSheet = v2 && shareFlag ? require("../../ui/ShareCard").default : null;
 
   return (
     <View style={styles.container}>
       <ConfessionFeed
-        flatListRef={flatListRef} listData={listData} highlightId={highlightId} scope={scope}
-        renderConfession={renderConfession} switchScope={switchScope} myUniName={myUniName} refreshing={refreshing}
-        setRefreshing={setRefreshing} fetchConfessions={fetchConfessions} firstLoad={firstLoad} navigation={navigation}
+        flatListRef={flatListRef} listData={listData} highlightId={highlightId} view={feedView} onViewChange={changeFeedView}
+        tags={v2Config?.tags} myUniName={myUniName}
+        renderConfession={renderConfession} refreshing={refreshing}
+        setRefreshing={setRefreshing} fetchConfessions={fetchConfessions} firstLoad={firstLoad}
+        loadMore={loadMore}
         handleFabPress={handleFabPress}
-        {...(v2 ? { v2: true, sort, onSort, tags: v2Config?.tags || [], tagFilter, onTag, savedOnly, onSaved } : {})}
       />
 
       {/* FAB */}
@@ -1175,7 +1152,6 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
         setSelectedImage={setSelectedImage}
         handlePost={handlePost}
         posting={posting}
-        {...(safety ? { onPickImage: showImageOptions } : {})}
         {...(v2 ? { v2: v2Config, tag: postTag, setTag: setPostTag, mood: postMood, setMood: setPostMood, postAs, setPostAs, ...(pollsFlag ? { pollOptions, setPollOptions } : {}) } : {})}
       />
 
@@ -1231,4 +1207,7 @@ export default function ConfessionScreen({ navigation, focusPostId = null }) {
     </View>
   );
 }
+
+SkeletonRow.displayName = "SkeletonRow";
+ConfessionSkeleton.displayName = "ConfessionSkeleton";
 

@@ -55,6 +55,7 @@ export const HIDE_TAB_BAR_SCREENS = [
   "ResumeSettings",
   "ResumeView",
   "ResumeImportReview",
+  "ResumeGapCheck", // resume full fix
   "ResumeStudio",
   "JobDetails",
   "JobApplicationForm",

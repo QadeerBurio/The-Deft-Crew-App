@@ -3,6 +3,9 @@
 // the gallery by collection with the student's own resume in every card, an "ATS-safe only" filter, a badge on each
 // (ATS-safe: tested on the real PDF), long-press two to compare them side by side, "customise" and "use this
 // template". Content never changes when the template does. Only the five and the templates the owner approved show.
+// Resume full fix: 50 templates in 12 collections (one tab each), "recommended for you" from the field, the experience
+// level and the target role, how full the page is in the selected template (measured on the real render), and the gap
+// check first for a resume made or edited with it (content minimums; the page is checked again before finishing).
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,13 +24,15 @@ import TemplateThumb from './TemplateThumb';
 import CustomiseSheet from './CustomiseSheet';
 import useFlag from '../../../hooks/useFlag';
 import { templateOutcomes, hiddenTemplates } from '../../../resume/finishApi';
+import PageFillMeter from '../../../components/PageFillMeter';
+import { gated, strengthOf } from '../../../resume/strength';
 
 const W = Dimensions.get('window').width;
 const CARD_W = Math.floor((W - 16 * 2 - 12) / 2);
 const CARD_H = Math.round((CARD_W - 16) * 1.414);
 const REC_W = Math.round(W * 0.42);
 const REC_H = Math.round((REC_W - 12) * 1.414);
-const TABS = [['all', 'all'], ['ats', COLLECTIONS.ats], ['fresher', COLLECTIONS.fresher]];
+const TABS = [['all', 'all'], ...Object.entries(COLLECTIONS)]; // resume full fix: every collection
 // r8: each card is a WebView with the fonts embedded; with 15 templates that's too many at once on a low-end phone.
 // The gallery mounts the first GALLERY_FIRST cards' previews, then GALLERY_STEP more as the student nears the end.
 const GALLERY_FIRST = 8;
@@ -65,6 +70,14 @@ export default function TemplateStudio() {
     if (e && e.layoutMeasurement.height + e.contentOffset.y >= e.contentSize.height - CARD_H * 2) setPreviews((n) => n + GALLERY_STEP);
   };
   const recs = useMemo(() => recommend(resume || {}, list), [resume, list]);
+  // resume full fix: a gated resume shows the gap check before choosing (content minimums only: the page depends on
+  // the template and is checked again before finishing)
+  const v2 = useFlag('resumeV2') === true;
+  useEffect(() => {
+    if (!v2 || !resume || !gated(resume) || route.params?.checked) return;
+    const content = strengthOf(resume, { fill: 1, pages: 1 }).gaps.filter((g) => g.section !== 'page');
+    if (content.length) navigation.replace('ResumeGapCheck', { resumeId: resume._id, next: 'template' });
+  }, [v2, resume?._id]); // eslint-disable-line react-hooks/exhaustive-deps
   // P3d (resumeOutcomeStats): the real interview rate, only for templates the server says have enough data (>= 30
   // applications and >= 10 interviews); nothing at all for the rest
   const statsOn = useFlag('resumeOutcomeStats') === true;
@@ -143,10 +156,11 @@ export default function TemplateStudio() {
             ) : null;
           })}
         </ScrollView>
-        <View style={s.tabs}>
-          {TABS.map(([id, label]) => <Chip key={id} label={label} selected={tab === id} onPress={() => setTab(id)} />)}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabs}>
+          {TABS.filter(([id]) => id === 'all' || list.some((t) => t.collection === id)).map(([id, label]) => <Chip key={id} label={label} selected={tab === id} onPress={() => setTab(id)} />)}
           <Chip label="ATS-safe only" selected={atsOnly} onPress={() => setAtsOnly((v) => !v)} />
-        </View>
+        </ScrollView>
+        {v2 && <PageFillMeter resume={resume} templateId={selected} save={false} compact style={{ marginHorizontal: 16, marginTop: 4 }} />}
         <Text style={s.note} maxFontSizeMultiplier={M}>every card is your own resume. switching template never changes your text. long-press two to compare.</Text>
         <View style={s.grid}>{shown.map((t, i) => card(t, CARD_W - 16, CARD_H, i < previews))}</View>
         {!shown.length && <Text style={s.muted} maxFontSizeMultiplier={M}>no template matches these filters.</Text>}
@@ -187,7 +201,7 @@ const s = StyleSheet.create({
   h: { fontFamily: F.bodyBold, fontSize: 15, color: T.ink, paddingHorizontal: 16, marginTop: 4, marginBottom: 8 },
   recRow: { paddingHorizontal: 16, gap: 12 },
   reason: { fontFamily: F.body, fontSize: 12, color: T.textMuted, marginTop: 4 },
-  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, marginTop: 16 },
+  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginTop: 16, paddingBottom: 4 },
   note: { fontFamily: F.body, fontSize: 12.5, color: T.textMuted, paddingHorizontal: 16, marginTop: 8, marginBottom: 8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 16 },
   card: { backgroundColor: T.card, borderRadius: 12, borderWidth: 2, borderColor: T.line, padding: 6 },

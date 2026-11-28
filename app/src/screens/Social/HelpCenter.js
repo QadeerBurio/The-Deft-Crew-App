@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { color as T, font as F } from "../../theme/tokens";
 import { LinearGradient } from "../../ui/FlatGradient"; // flat fills, no gradients (design system)
 import { ScreenHeader, HeaderIconButton } from "../../ui";
+import { SafetyLinks } from "../../components/SafetyReport";
 
 export default function HelpCenter({ navigation }) {
   const [loading, setLoading] = useState(true);
@@ -65,6 +66,7 @@ export default function HelpCenter({ navigation }) {
         />
       </Animated.View>
 
+      <View style={{ paddingHorizontal: 16 }}><SafetyLinks /></View>
       {/* Loading Progress Bar */}
       {loading && (
         <View style={styles.progressBarContainer}>

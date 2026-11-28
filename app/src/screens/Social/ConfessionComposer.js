@@ -2,8 +2,9 @@
 import React from "react";
 import {
   View, Text, TouchableOpacity, TextInput, Modal, KeyboardAvoidingView, Platform,
-  Image, ActivityIndicator, Animated, Keyboard, TouchableWithoutFeedback, ScrollView,
+  Image, ActivityIndicator, Animated, Keyboard, Pressable, ScrollView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from "../../ui/FlatGradient"; // flat fills, no gradients (design system)
 import { soundTap } from "../../lib/tdcSounds";
@@ -16,10 +17,8 @@ export default function ConfessionComposer({
   newConfession, setNewConfession, selectedImage, setSelectedImage, handlePost, posting,
   // plan P4-1 (flag confessionSafety): why the pre-post check asked for an edit; empty = nothing shown
   issues = [],
-  // P4a: onPickImage (flag confessionSafety: images are checked): the "add a photo" button. v2 (flag confessionsV2): the
-  // composer config { tags, prompts, moods, maxLength, handle }; with it: prompt chips, tag, mood, post as, 500 chars.
-  // Without them the sheet is exactly as before.
-  onPickImage = null, v2 = null, tag = null, setTag = () => {}, mood = null, setMood = () => {}, postAs = "anon", setPostAs = () => {},
+  // P4a: optional prompts, tags, moods, and anonymous posting controls.
+  v2 = null, tag = null, setTag = () => {}, mood = null, setMood = () => {}, postAs = "anon", setPostAs = () => {},
   // P4b (flag confessionPolls): pollOptions null = no poll yet ("add a poll"); an array = the 2-4 option fields
   setPollOptions = null, pollOptions = null,
 }) {
@@ -28,9 +27,9 @@ export default function ConfessionComposer({
   const chipText = (active) => [styles.visibilityChipText, active && styles.visibilityChipTextActive];
   return (
       <Modal visible={modalVisible} animationType="fade" transparent onRequestClose={resetForm}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalOverlay}>
-          <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-            <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.modalOverlay}>
+            <SafeAreaView edges={["top", "left", "right"]} style={styles.composerFrame}>
+              <Pressable style={styles.composerBackdrop} onPress={Keyboard.dismiss} accessible={false} />
               <Animated.View 
                 style={[
                   styles.modalContent, 
@@ -43,6 +42,7 @@ export default function ConfessionComposer({
                   }
                 ]}
               >
+                <SafeAreaView edges={["bottom"]} style={styles.composerBody}>
                 <View style={styles.dragHandle} />
                 <View style={styles.modalHeader}>
                   <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.modalTitle}>share confession</Text>
@@ -50,6 +50,8 @@ export default function ConfessionComposer({
                     <Ionicons name="close" size={22} color={T.ink} />
                   </TouchableOpacity>
                 </View>
+                <ScrollView style={styles.modalScrollView} contentContainerStyle={styles.composerScrollContent}
+                  keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}>
                 <View style={styles.anonymityBadge}>
                   <Ionicons name="shield-checkmark" size={14} color={T.yellow} />
                   <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.anonymityText}>Your identity is 100% anonymous</Text>
@@ -92,7 +94,6 @@ export default function ConfessionComposer({
                     <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.visibilityHint}>only {myUniName} students will see this</Text>
                   ) : null}
                 </View>
-                <ScrollView style={styles.modalScrollView} keyboardShouldPersistTaps="handled">
                   {issues.length > 0 && (
                     <View
                       style={{ backgroundColor: T.yellowSoft, borderRadius: 14, padding: 12, marginBottom: 10 }}
@@ -135,12 +136,6 @@ export default function ConfessionComposer({
                   {v2
                     ? <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.charCount}>{`${newConfession.length}/${maxLength}`}</Text>
                     : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.charCount}>{newConfession.length}/1000</Text>}
-                  {onPickImage && !selectedImage && (
-                    <TouchableOpacity hitSlop={6} style={[chip(false), { alignSelf: 'flex-start', marginBottom: 10 }]} onPress={onPickImage} accessibilityRole="button" accessibilityLabel="add a photo">
-                      <Ionicons name="image-outline" size={14} color={T.textMuted} />
-                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={chipText(false)}>add a photo</Text>
-                    </TouchableOpacity>
-                  )}
                   {v2 && setPollOptions ? (
                     pollOptions ? (
                       <View style={{ marginBottom: 10 }}>
@@ -235,6 +230,8 @@ export default function ConfessionComposer({
                       </TouchableOpacity>
                     </View>
                   )}
+                </ScrollView>
+                <View style={styles.composerFooter}>
                   <TouchableOpacity style={styles.submitBtn} onPress={handlePost} disabled={posting} accessibilityRole="button" accessibilityLabel="post confession" accessibilityState={{ busy: posting, disabled: posting }}>
                     <LinearGradient colors={[T.ink, T.ink]} style={styles.submitGradient}>
                       {posting ? <ActivityIndicator color={T.yellow} /> : (
@@ -245,11 +242,10 @@ export default function ConfessionComposer({
                       )}
                     </LinearGradient>
                   </TouchableOpacity>
-                  <View style={{ height: Platform.OS === 'ios' ? 20 : 40 }} />
-                </ScrollView>
+                </View>
+                </SafeAreaView>
               </Animated.View>
-            </View>
-          </TouchableWithoutFeedback>
+            </SafeAreaView>
         </KeyboardAvoidingView>
       </Modal>
   );

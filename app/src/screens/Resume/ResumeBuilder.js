@@ -39,6 +39,10 @@ import { INDUSTRIES, keyOf, indexOfKey, styles } from './steps/builderShared';
 import useFlag from '../../hooks/useFlag';
 import { FLAGS } from '../../api/upgradeFlags';
 import { finishShown } from '../../resume/finishMoment'; // P3d
+// resume full fix (resumeV2): the page measured on the real render, and the gap check on every step
+import PageFillMeter from '../../components/PageFillMeter';
+import { gated as isGated } from '../../resume/strength';
+import { gapsFor, trackOf } from '../../utils/resumeRules';
 import { EXTRA_STEPS, stepOrder, nextStep, prevStep, stepIdFor, pageEstimate, fitLine, KEY_TO_ID } from '../../resume/resumeV2';
 import ActivitiesStep from './steps/ActivitiesStep';
 import AwardsStep from './steps/AwardsStep';
@@ -343,9 +347,9 @@ const ResumeBuilderScreen = () => {
   const [ready, setReady] = useState({ open: false, items: [], loading: false });
   const openReady = async () => {
     const live = buildLiveResume();
-    setReady({ open: true, items: readyChecklist(live), loading: true });
+    setReady({ open: true, items: readyChecklist(live, { v2 }), loading: true });
     const left = await spellingLeft(live).catch(() => 0);
-    setReady({ open: true, items: readyChecklist(live, { spellingLeft: left }), loading: false });
+    setReady({ open: true, items: readyChecklist(live, { spellingLeft: left, v2 }), loading: false });
     funnel('resume_ready_check', { refId: String(currentResume?._id || 'new'), left });
   };
   // the meter: real time and coach taps / typing to a strong one-page resume (sent once, never shown as a promise)
@@ -529,7 +533,8 @@ const ResumeBuilderScreen = () => {
     if (creatingRef.current) return creatingRef.current;
     creatingRef.current = (async () => {
       try {
-        const created = await createResume({ personalInfo: currentPersonal(), template: 'modern_ats', ...(newTrack ? { settings: { track: newTrack } } : {}) }, { alert: false });
+        const settings = { ...(newTrack ? { track: newTrack } : {}), ...(v2 ? { gate: true } : {}) }; // resume full fix: the gap check
+        const created = await createResume({ personalInfo: currentPersonal(), template: 'modern_ats', ...(Object.keys(settings).length ? { settings } : {}) }, { alert: false });
         if (created?._id) {
           createdIdRef.current = created._id;
           lastPersonalRef.current = JSON.stringify(currentPersonal());
@@ -549,19 +554,19 @@ const ResumeBuilderScreen = () => {
   const pickDocument = async () => {
     try {
       const res = await DocumentPicker.getDocumentAsync({
-        type: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+        type: ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], // resume full fix: no .doc (it can't be read)
         copyToCacheDirectory: true,
       });
       if (!res.canceled && res.assets && res.assets.length > 0) {
         const pickedFile = res.assets[0];
 
-        const allowedExtensions = ['pdf', 'doc', 'docx'];
+        const allowedExtensions = ['pdf', 'docx'];
         const fileExt = pickedFile.name?.split('.').pop()?.toLowerCase();
 
         if (!allowedExtensions.includes(fileExt)) {
           Alert.alert(
             'Unsupported Format ⚠️',
-            'Only PDF (.pdf), Word (.doc), and Word OpenXML (.docx) formats are supported.'
+            'upload a PDF or a Word (.docx) file. an old .doc? open it in Word and save it as .docx.'
           );
           return null;
         }
@@ -618,7 +623,7 @@ const ResumeBuilderScreen = () => {
       setAiGeneratingStep('AI is reading and parsing details...');
       setAiGeneratingProgress(55);
 
-      const parsed = await uploadResume(payload);
+      const parsed = await uploadResume(payload, v2 ? { track: newTrack || trackOf(currentResume || {}), gate: true } : {});
       clearInterval(progressInterval);
 
       if (parsed) {
@@ -732,19 +737,31 @@ const ResumeBuilderScreen = () => {
   const addHandlers = useRef({});
   const optionalStep = (s) => s !== lastStep && ((s >= 2 && s <= 6) || (v2 && s >= 8));
 
+  // resume full fix (resumeV2): a resume made or edited with the gap check waits for this step's minimums before moving
+  // on ("add 1 more project to continue"); help me write this / I really don't have this sit right there
+  const STEP_KEY = { 1: 'personal', 2: 'education', 3: 'experience', 4: 'projects', 6: 'summary', 7: 'skills' };
+  const [block, setBlock] = useState(null); // { gaps } for the active step
+  useEffect(() => { setBlock(null); }, [activeStep]);
+  const gateOn = v2 && (isNew || isGated(currentResume));
+  const stepBlockers = () => (gateOn && STEP_KEY[activeStep] ? gapsFor(buildLiveResume(), STEP_KEY[activeStep]) : []);
+  // blocked: the step stays, and what is typed is still saved (never lost)
+  const blocked = () => { const g = stepBlockers(); if (g.length) { setBlock({ gaps: g }); funnel('resume_step_blocked', { refId: g[0].key }); saveCurrentStep().catch(() => {}); return true; } return false; };
+
   // Continue: an item typed but not added is added first (never lost, never blocks)
   const handleNextStep = () => {
     const item = unsavedItem();
     // the new steps (8–11) add what is typed themselves (nothing typed: nothing happens)
     const add = (item && { education: 2, experience: 3, project: 4, certification: 5 }[item] === activeStep && addHandlers.current[activeStep]) || (activeStep >= 8 && addHandlers.current[activeStep]);
     if (add) {
-      Promise.resolve(add({ quiet: true })).finally(() => goToStep((prev) => nextStep(order, prev)));
+      Promise.resolve(add({ quiet: true })).finally(() => { if (!blocked()) goToStep((prev) => nextStep(order, prev)); });
       return;
     }
+    if (blocked()) return;
     goToStep((prev) => nextStep(order, prev));
   };
-  // skip for now: optional sections never block; what is typed stays on the phone for later
-  const handleSkipStep = () => goToStep((prev) => nextStep(order, prev));
+  // skip for now: optional sections never block; what is typed stays on the phone for later (a required minimum of a
+  // gated resume can't be skipped: the same block as continue)
+  const handleSkipStep = () => { if (blocked()) return; goToStep((prev) => nextStep(order, prev)); };
 
   // Finish: only now are missing required fields shown (name, email or phone, one of education/experience/projects)
   const finishProblems = () => requiredForFinish(buildLiveResume());
@@ -758,6 +775,12 @@ const ResumeBuilderScreen = () => {
     if (!resume?._id) return;
     if (personalUnsaved()) await savePersonalInfo().catch(() => {});
     if (summaryUnsaved()) await saveTargetSummary().catch(() => {});
+    // resume full fix (resumeV2): the gap check first (blocks a gated resume until it passes; advice for older ones)
+    if (v2) {
+      const finishTo = finishFlag && !(await finishShown(resume._id)) ? 'ResumeFinish' : 'ResumeView';
+      navigation.navigate('ResumeGapCheck', { resumeId: resume._id, next: 'finish', finishTo });
+      return;
+    }
     // P3d (resumeV2 + resumeFinish): the first finish of a resume celebrates it; afterwards the preview, as before
     if (v2 && finishFlag && !(await finishShown(resume._id))) {
       navigation.navigate('ResumeFinish', { resumeId: resume._id });
@@ -904,7 +927,9 @@ const ResumeBuilderScreen = () => {
   accessibilityRole="button"
   accessibilityState={{ busy: moveStep.running || finish.running }}
   onPress={() => {
-    if (activeStep === lastStep && coachOn) {
+    if (activeStep === lastStep && v2) {
+      if (!blocked()) handleFinish(); // resume full fix: the gap check replaces "ready to send?" (it includes it)
+    } else if (activeStep === lastStep && coachOn) {
       openReady(); // P3-4b "ready to send?": advice, then the same finish
     } else if (activeStep === lastStep) {
       // skills are saved on every add; a new resume that was never saved is created first
@@ -1001,7 +1026,12 @@ const ResumeBuilderScreen = () => {
             </View>
           </View>
           <Text style={styles.cardSubtitle}>{stepDef(activeStep).desc}</Text>
-          {v2 && (() => {
+          {v2 && currentResume?._id && !String(currentResume._id).startsWith('guest_') ? (
+            <View style={{ marginBottom: 8 }} testID="v2-status">
+              <PageFillMeter resume={currentResume} compact />
+              {!!savedAt && <Text style={{ fontFamily: F.bodyMedium, fontSize: 12.5, color: T.success, marginTop: 4 }} accessibilityLiveRegion="polite">saved ✓</Text>}
+            </View>
+          ) : v2 && (() => {
             const est = pageEstimate(buildLiveResume());
             return (
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }} testID="v2-status">
@@ -1057,7 +1087,7 @@ const ResumeBuilderScreen = () => {
           {coachOn && activeStep === 4 && (
             <View>
               <MemoryJoggers programme={programme} sections={['projects', 'awards', 'certifications']} io={stepIo} onTap={coachTap} onTyped={coachTyped} />
-              {!!projName.trim() && <StoryPrompt section="projects" organisation={projName} speak={speakOn} onTap={coachTap} onTyped={coachTyped} onKeep={(lines) => setProjDesc((d) => [d, ...lines].filter((x) => String(x || '').trim()).join(' '))} />}
+              {!!projName.trim() && <StoryPrompt section="projects" organisation={projName} speak={speakOn} onTap={coachTap} onTyped={coachTyped} onTools={(tools) => setProjTech((t) => [...new Set([...String(t || '').split(',').map((x) => x.trim()).filter(Boolean), ...tools])].join(', '))} onKeep={(lines) => setProjDesc((d) => [d, ...lines].filter((x) => String(x || '').trim()).join('\n'))} />}
             </View>
           )}
           {coachOn && activeStep === 6 && (
@@ -1078,10 +1108,24 @@ const ResumeBuilderScreen = () => {
           {activeStep === 11 && <LanguagesStep resume={currentResume} io={stepIo} registerAdd={(fn) => { addHandlers.current[11] = fn; }} />}
         </View>
 
+        {/* resume full fix: what this step still needs (a gated resume), with help right there */}
+        {block && block.gaps.length > 0 && (
+          <View style={{ backgroundColor: T.card, borderRadius: 14, borderWidth: 1, borderColor: '#B7791F', padding: 12, marginTop: 12 }} testID="step-block" accessibilityLiveRegion="polite">
+            <Text style={{ fontFamily: F.bodyBold, fontSize: 15, color: T.ink }}>{block.gaps[0].text.replace(/ to continue$/, '')} to continue</Text>
+            {!!block.gaps[0].why && <Text style={{ fontFamily: F.body, fontSize: 13, color: T.textMuted, marginTop: 4 }}>why: {block.gaps[0].why}</Text>}
+            {!!block.gaps[0].example?.[trackOf(buildLiveResume())] && <Text style={{ fontFamily: F.body, fontSize: 13, color: T.ink, marginTop: 4 }}>example: {block.gaps[0].example[trackOf(buildLiveResume())]}</Text>}
+            {block.gaps.length > 1 && <Text style={{ fontFamily: F.body, fontSize: 12.5, color: T.textMuted, marginTop: 4 }}>{`and ${block.gaps.length - 1} more on this step: ${block.gaps.slice(1, 3).map((g) => g.text).join('; ')}`}</Text>}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+              {coachOn && <TouchableOpacity onPress={() => ensureResume().then((r) => r?._id && navigation.navigate('ResumeCoachChat', { resumeId: r._id, topic: block.gaps[0].key }))} style={styles.continueButton} accessibilityRole="button" accessibilityLabel={`help me write this: ${block.gaps[0].text}`}><Text style={styles.continueButtonText}>help me write this</Text></TouchableOpacity>}
+              {coachOn && block.gaps[0].waivable && <TouchableOpacity onPress={() => ensureResume().then(async (r) => { if (!r?._id) return; await updateResume(r._id, { settings: { waived: [...new Set([...(r.settings?.waived || []), block.gaps[0].key])] } }); navigation.navigate('ResumeCoachChat', { resumeId: r._id, topic: block.gaps[0].key, alt: true }); }).catch(() => {})} style={styles.skipLink} accessibilityRole="button" accessibilityLabel={`I really don't have this: ${block.gaps[0].text}`}><Text style={styles.skipLinkText}>{"I really don't have this"}</Text></TouchableOpacity>}
+            </View>
+          </View>
+        )}
+
         {/* Bottom Stepper Navigation buttons (pinned above the keyboard with the coach: see below) */}
         {!coachOn && footerEl}
 
-        {optionalStep(activeStep) && (
+        {optionalStep(activeStep) && !(block && block.gaps.length) && (
           <TouchableOpacity onPress={handleSkipStep} disabled={moveStep.running} style={styles.skipLink} accessibilityRole="button" accessibilityLabel="skip for now">
             <Text style={styles.skipLinkText}>skip for now</Text>
           </TouchableOpacity>

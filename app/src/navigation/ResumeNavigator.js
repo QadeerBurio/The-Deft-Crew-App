@@ -22,6 +22,7 @@ import ResumeCoachChatScreen from "../screens/Resume/ResumeCoachChat"; // P3b (r
 import ResumeFeedbackScreen from "../screens/Resume/ResumeFeedback"; // P3d (resumeFeedback): recruiter-style feedback
 import ResumeWriterScreen from "../screens/Resume/ResumeWriter"; // r7 (P3-9, resumeWriter): cover letter + linkedin
 import ResumeFinishScreen from "../screens/Resume/ResumeFinish"; // P3d (resumeFinish): the finish moment
+import ResumeGapCheckScreen from "../screens/Resume/ResumeGapCheck"; // resume full fix (resumeV2): the gap check
 const ResumeShareScreen = accountOnly(ResumeShareScreenBase, { title: "share resume" });
 const ResumeStudioScreen = accountOnly(ResumeStudioScreenBase, { title: "resume studio" }); // FLAG_RESUME_STUDIO_V2
 
@@ -87,6 +88,12 @@ export default function ResumeStack() {
       <Stack.Screen
         name="ResumeFinish"
         component={ResumeFinishScreen}
+        options={{ headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="ResumeGapCheck"
+        component={ResumeGapCheckScreen}
         options={{ headerShown: false }}
       />
 

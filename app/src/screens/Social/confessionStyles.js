@@ -1,5 +1,5 @@
 // confessionStyles.js: the confessions screen's styles (moved unchanged from ConfessionScreen.js).
-import { StyleSheet, Dimensions, Platform } from "react-native";
+import { StyleSheet, Dimensions } from "react-native";
 import { color as T, font as F } from "../../theme/tokens";
 const { height, width } = Dimensions.get('window'); // eslint-disable-line no-unused-vars
 
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   scopeTabTextActive: { color: T.yellow },
   visibilityRow: { marginTop: 10, marginBottom: 4 },
   visibilityLabel: { fontSize: 12, fontFamily: F.bodyBold, color: T.ink, marginBottom: 6 },
-  visibilityChips: { flexDirection: 'row', gap: 8 },
+  visibilityChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   visibilityChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   },
   visibilityChipActive: { backgroundColor: T.ink, borderColor: T.ink },
   visibilityChipDisabled: { opacity: 0.4 },
-  visibilityChipText: { fontSize: 12.5, fontFamily: F.bodySemi, color: T.textMuted },
+  visibilityChipText: { flexShrink: 1, fontSize: 12.5, fontFamily: F.bodySemi, color: T.textMuted },
   visibilityChipTextActive: { color: T.yellow, fontFamily: F.bodyBold },
   visibilityHint: { fontSize: 11.5, fontFamily: F.body, color: T.textMuted, marginTop: 6 },
   cardHighlight: { borderColor: T.yellow, borderWidth: 2, backgroundColor: T.yellowSoft },
@@ -120,14 +120,19 @@ const styles = StyleSheet.create({
   fabGradient: { width: 47, height: 47, borderRadius: 47, justifyContent: 'center', alignItems: 'center' },
 
   modalOverlay: { flex: 1, backgroundColor: T.overlay, justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: T.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: Platform.OS === 'ios' ? 34 : 20, maxHeight: height * 0.85 },
-  modalScrollView: { maxHeight: height * 0.6 },
+  composerFrame: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
+  composerBackdrop: StyleSheet.absoluteFillObject,
+  modalContent: { width: '100%', maxWidth: 640, height: '92%', backgroundColor: T.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' },
+  composerBody: { flex: 1, minHeight: 0, paddingHorizontal: 20 },
+  modalScrollView: { flex: 1, minHeight: 0 },
+  composerScrollContent: { paddingBottom: 12 },
+  composerFooter: { flexShrink: 0, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: T.line },
   dragHandle: { width: 40, height: 4, backgroundColor: T.sand, borderRadius: 2, alignSelf: 'center', marginTop: 12, marginBottom: 8 },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  modalTitle: { fontSize: 20, fontFamily: F.heading, color: T.ink },
+  modalTitle: { flexShrink: 1, marginRight: 12, fontSize: 20, fontFamily: F.heading, color: T.ink },
   closeBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: T.sand, justifyContent: 'center', alignItems: 'center' },
   anonymityBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: T.yellowSoft, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, marginBottom: 16 },
-  anonymityText: { fontSize: 12, color: T.yellow, fontFamily: F.bodySemi },
+  anonymityText: { flexShrink: 1, fontSize: 12, color: T.yellow, fontFamily: F.bodySemi },
   input: { fontSize: 15, fontFamily: F.body, minHeight: 120, maxHeight: 200, textAlignVertical: 'top', borderWidth: 2, borderColor: T.line, borderRadius: 14, padding: 14, marginBottom: 6, color: T.ink, backgroundColor: T.sand },
   charCount: { fontSize: 11, fontFamily: F.body, color: T.textFaint, textAlign: 'right', marginBottom: 12 },
   previewContainer: { position: 'relative', marginBottom: 12, borderRadius: 12, overflow: 'hidden' },

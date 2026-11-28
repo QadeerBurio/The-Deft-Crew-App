@@ -20,13 +20,15 @@ import { soundSuccess } from '../../lib/tdcSounds';
 import { color as T, font as F, MAX_FONT_SCALE as M } from '../../theme/tokens';
 import { funnel } from '../../analytics/funnel';
 import { markFinishShown } from '../../resume/finishMoment';
+import { gated, strengthOf } from '../../resume/strength';
 import { resumeName } from '../../utils/resumeRules';
 import VerifiedLine from './finish/VerifiedLine';
 import { useReferrals } from '../../engagement/hooks/useReferrals';
 
 export default function ResumeFinish() {
   const navigation = useNavigation();
-  const { resumeId } = useRoute().params || {};
+  const params = useRoute().params || {};
+  const { resumeId } = params;
   const { resumes = [], currentResume, updateResume } = useContext(ResumeContext) || {};
   const resume = resumes.find((r) => r._id === resumeId) || (currentResume?._id === resumeId ? currentResume : null);
   // hooks always called, in the same order
@@ -38,12 +40,17 @@ export default function ResumeFinish() {
   const [popup, setPopup] = useState(() => ({ id: `resume_finish_${resumeId}`, line: 'your resume is ready.', mood: 'sorted' }));
   const [cardOpen, setCardOpen] = useState(false);
 
+  // resume full fix (resumeV2): the finish moment only after the gap check passes (a resume made or edited with it)
+  const v2 = useFlag('resumeV2') === true;
+  const mustCheck = !!(v2 && resume && gated(resume) && !params.checked && strengthOf(resume).gaps.length > 0);
+  useEffect(() => { if (mustCheck) navigation.replace('ResumeGapCheck', { resumeId, next: 'finish' }); }, [mustCheck]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
-    if (!resumeId) return;
+    if (!resumeId || mustCheck) return;
     markFinishShown(resumeId);
     try { soundSuccess(); } catch { /* no sound: still the moment */ }
     funnel('resume_finish_shown', { refId: String(resumeId) });
-  }, [resumeId]);
+  }, [resumeId, mustCheck]);
 
   const ref = { refId: String(resumeId || '') };
   const go = (event, screen, params) => { funnel(event, ref); navigation.navigate(screen, params); };

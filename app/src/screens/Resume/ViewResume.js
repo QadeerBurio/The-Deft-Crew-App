@@ -19,6 +19,9 @@ import ResumeStrength from '../../components/ResumeStrength';
 import useAction from '../../hooks/useAction';
 import { resumeName } from '../../utils/resumeRules';
 import { TEMPLATES, canonicalTemplate } from '../../services/templateService';
+import useFlag from '../../hooks/useFlag';
+import PageFillMeter from '../../components/PageFillMeter';
+import { gated, strengthOf } from '../../resume/strength';
 import { makeResumePdf, saveResumePdf, shareResumePdf, openSavedPdf, nativePdfView, canSaveToFilesDialog, resumeHtml, resumeHtmlAsync } from '../../utils/resumeFiles';
 import { color as T, font as F, MAX_FONT_SCALE as M } from '../../theme/tokens';
 
@@ -129,8 +132,15 @@ const ResumeViewScreen = () => {
     }
   }, [loadState, pdfKey]);
 
-  const handleSave = () => { if (requireAccount()) job.run('save'); };
-  const handleShare = () => { if (requireAccount()) job.run('share'); };
+  // resume full fix (resumeV2): a resume made or edited with the gap check downloads / shares once it passes (the gap
+  // check opens first); an older finished resume keeps download and share (the checklist is advice for it)
+  const v2 = useFlag('resumeV2') === true;
+  const mustCheck = () => v2 && resume && gated(resume) && !route.params?.checked && strengthOf(resume).gaps.length > 0;
+  const handleSave = () => { if (!requireAccount()) return; if (mustCheck()) { navigation.navigate('ResumeGapCheck', { resumeId: resume._id, next: 'download' }); return; } job.run('save'); };
+  const handleShare = () => { if (!requireAccount()) return; if (mustCheck()) { navigation.navigate('ResumeGapCheck', { resumeId: resume._id, next: 'download' }); return; } job.run('share'); };
+  // back from a passed gap check with "download my resume": the download starts once (no second tap)
+  const autoDone = useRef(false);
+  useEffect(() => { if (route.params?.autoDownload && resume && loadState === 'ready' && !autoDone.current) { autoDone.current = true; job.run('save'); } }, [resume, loadState]); // eslint-disable-line react-hooks/exhaustive-deps
   const goEdit = (t) => (t.screen ? navigation.navigate(t.screen, { resumeId: resume._id }) : navigation.navigate('ResumeBuilder', { resumeId: resume._id, step: t.step }));
 
   if (loadState === 'error' && !resume) {
@@ -211,6 +221,7 @@ const ResumeViewScreen = () => {
         </View>
       </View>
       {pages > 2 ? <Text style={styles.tip} maxFontSizeMultiplier={M}>tip: employers prefer 1–2 pages. try the Compact template.</Text> : null}
+      {v2 && resume?._id && !String(resume._id).startsWith('guest_') ? <PageFillMeter resume={resume} compact style={{ marginHorizontal: 16, marginBottom: 8 }} /> : null}
 
       <View style={styles.viewerWrap}>{viewer}</View>
 

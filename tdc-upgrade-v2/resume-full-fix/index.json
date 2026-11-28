@@ -1,0 +1,66 @@
+[
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\01-start-four-ways.png",
+    "title": "the four ways to start (Resume → create resume)",
+    "errors": []
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\02-start-track-question.png",
+    "title": "before every way: \"have you done an internship or job yet?\"",
+    "errors": []
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\03-upload-what-we-found.png",
+    "title": "upload my cv → here's what we found (editable, uncertain values marked)",
+    "errors": []
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\04-profile-what-tdc-knows.png",
+    "title": "build from my tdc profile → what tdc already knows, then the gap check",
+    "errors": []
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\05-start-fresh-step-waits.png",
+    "title": "start fresh: the projects step waits for a fresher's second project",
+    "errors": []
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\06-build-by-chatting.png",
+    "title": "build it by chatting: Roman Urdu in, English lines out, cards for what was added",
+    "errors": []
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\07-gap-check-blocks-the-bug.png",
+    "title": "the bug: 100% on the old score, thin content → the gap check blocks and explains",
+    "errors": []
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\08-gap-check-passes.png",
+    "title": "a fresher with no work experience: every minimum + a full page → 100%, continue unlocked",
+    "errors": []
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\template-campus.png",
+    "title": "Campus (Fresher & Student, ATS-safe)"
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\template-harvard.png",
+    "title": "Harvard (ATS Pro, ATS-safe)"
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\template-dev_stack.png",
+    "title": "Dev Stack (Tech / IT, ATS-safe)"
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\template-clinical.png",
+    "title": "Clinical (Medical / Healthcare, ATS-safe)"
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\template-portfolio.png",
+    "title": "Portfolio (Design / Creative, design)"
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\template-executive_side.png",
+    "title": "Executive Side (Executive, design)"
+  }
+]

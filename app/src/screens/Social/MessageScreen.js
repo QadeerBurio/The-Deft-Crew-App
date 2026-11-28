@@ -113,7 +113,7 @@ const Avatar = ({ uri, name, size = 52, dim, online }) => (
 );
 
 // ─── Chat row ──────────────────────────────────────────────────
-const ChatItem = React.memo(({ item, currentUser, onOpen, onLongPress, isBlocked }) => {
+const ChatItem = React.memo(function ChatItem({ item, currentUser, onOpen, onLongPress, isBlocked }) {
   const other = otherOf(item, currentUser);
   const name = other?.name || 'User';
   const unread = isBlocked ? 0 : item.unreadCount || 0;
@@ -485,6 +485,8 @@ export default function MessagesScreen() {
         title={search ? 'no chats found.' : filter === 'unread' ? 'all caught up.' : 'no chats yet.'}
         line={search ? 'try a different name.' : filter === 'unread' ? 'no unread messages right now.' : 'find people from your campus and say hi.'}
         actionLabel={!search && filter === 'all' ? 'find people' : undefined}
+        centerAction
+        actionVariant="accent"
         onAction={!search && filter === 'all' ? () => navigation.navigate('Search') : undefined}
       />
     </View>

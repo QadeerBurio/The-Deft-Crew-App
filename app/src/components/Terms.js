@@ -1,8 +1,14 @@
 // app/src/components/Terms.js — Terms of Service (drawer). Wording unchanged; design system layout.
 import React from "react";
 import { DocScreen, DocHero, DocSection, DocCard, DocFooter } from "../ui/DocPage";
+import { SafetyContactLink, SafetyPolicyLink } from "./SafetyReport";
 
 const terms = [
+  {
+    icon: "shield-lock-outline",
+    title: "Child safety",
+    content: "tdc prohibits child sexual abuse and exploitation, including grooming, sextortion, trafficking for sexual exploitation, and creating, soliciting or sharing child sexual abuse material.",
+  },
   {
     icon: "account-check-outline",
     title: "Student Eligibility",
@@ -39,11 +45,13 @@ export default function TermsScreen() {
   return (
     <DocScreen title="Terms of Service">
       <DocHero
-        kicker="Updated March 2026"
+        kicker="Updated November 2026"
         title="The Rules"
         line="By using tdc, you agree to these terms. Here's the short version."
       />
       <DocSection title="Terms & Conditions" />
+      <SafetyPolicyLink />
+      <SafetyContactLink />
       {terms.map((t) => (
         <DocCard key={t.title} icon={t.icon} title={t.title} body={t.content} />
       ))}

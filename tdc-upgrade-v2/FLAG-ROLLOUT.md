@@ -33,15 +33,24 @@ invite link the app builds is the store link (with the code in the text), never 
 **Never in a switch** (each stays a separate decision): confessionsVoting (owner: off), accountStatusEnforce,
 socketTokenRequired, adminRbacEnforce, adminSessionsV1, referralVerifyGate.
 
-How:
-1. Test accounts: admin → features → "Launch: all v2 features" → force on per account. Check the RELEASE-1…6 manual tests
-   and the r9 flows (invite signup, crew, apply, resume start → PDF, confessions, inbox, goals, next action).
-2. Everyone: admin → features → "Launch: all v2 features" → **default for all students: on** (or Railway
-   `FLAG_LAUNCH_V2=on`). Employers and brands are not affected.
-3. A single feature misbehaving: force it off (admin, per account) or kill it (Railway `FLAG_<NAME>=off`): the switch never
-   overrides that. Everything off: the default back to off / remove the variable.
+**r10 (owner, 25 Nov 2026): `launchV2` is ON BY DEFAULT for every student, in code** (a student role default, like
+loyaltyV2): every student gets the 38 flags without any admin setting; employers and brands never do. `launchLinks`
+and the never-included flags stay off.
 
-**Confession safety starts in OBSERVE mode** (the built-in default since r9): every confession is checked after saving,
+Switching off (each beats the default):
+1. One feature for one account: admin → the account → features → force it off.
+2. All 38 for one account: force "Launch: all v2 features" off for that account.
+3. All 38 for every student: admin → features → "Launch: all v2 features" → default for all students: **off**
+   (per-account "on" still works then, for test accounts).
+4. One feature for everyone: Railway `FLAG_<NAME>=off` (the kill switch); everything: `FLAG_LAUNCH_V2=off`.
+
+**Which admin portal:** use the portal on Vercel (`https://tdc-admin-portal.vercel.app/admin`) for the feature switches
+until gettdc.pk's DNS moves to Vercel. The owner reported that the old portal on gettdc.pk/admin (Hostinger) doesn't
+show the new flags. Developer's check (25 Nov 2026, 19:3x): both addresses then served the same build
+(`main.bd360a46.js`), and the features list comes from the server, so if gettdc.pk/admin looks older, it is probably a
+cached copy: hard-refresh (Ctrl+Shift+R) or use the Vercel address.
+
+**Confession safety starts in OBSERVE mode** (the built-in default since r9; it stays observe until the owner switches it): every confession is checked after saving,
 nothing is held or blocked, "would have acted" is logged. **After 3 days**, review admin → Safety → "observed" (false
 positives, the word list) with the developer, then switch Safety → settings → mode to **enforce**. A saved setting
 always wins over the default.

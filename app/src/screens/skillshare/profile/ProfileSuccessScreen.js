@@ -112,10 +112,13 @@ export default function ProfileSuccessScreen({ navigation }) {
         </Animated.View>
 
         <Text style={styles.title}>Your Professional{'\n'}Profile is Ready!</Text>
-        <View style={styles.strengthRow}>
-          <Text style={styles.strengthText}>Profile Strength: {profile?.profileStrength ?? 100}%</Text>
-          <Ionicons name="flash" size={16} color={BRAND_DARK} />
-        </View>
+        {/* resume full fix: the real value only; nothing (never "100%") when the server didn't send one */}
+        {typeof profile?.profileStrength === 'number' && Number.isFinite(profile.profileStrength) ? (
+          <View style={styles.strengthRow}>
+            <Text style={styles.strengthText}>Profile Strength: {Math.max(0, Math.min(100, Math.round(profile.profileStrength)))}%</Text>
+            <Ionicons name="flash" size={16} color={BRAND_DARK} />
+          </View>
+        ) : null}
 
         <View style={styles.previewCard}>
           {profile?.photoUrl ? (

@@ -1,6 +1,5 @@
 // app/src/screens/Social/confessionApi.js
-// The confession screen's server address, feed cache, change checks and image upload (moved verbatim from
-// ConfessionScreen.js, P4-6 split-only).
+// The confession screen's server address, change checks and image upload.
 import { SERVER_ORIGIN } from "../../config/server";
 import { fetchWithTimeout } from "../../config/timeouts";
 
@@ -9,10 +8,6 @@ export const API_URL = `${SERVER_ORIGIN}/api/social`;
 // One poll while the confessions are on screen. It also refreshes the open comments sheet
 // (was: the whole feed every 8 s, plus the whole feed again every 6 s for open comments).
 export const CONFESSIONS_POLL_INTERVAL = 20000;
-
-// Last list per tab, kept for the whole app session, so switching tabs or
-// coming back to the screen shows posts instantly (no skeleton).
-export const feedCache = { all: null, campus: null };
 
 // ============ HELPERS ============
 export const confessionsChanged = (oldList, newList) => {

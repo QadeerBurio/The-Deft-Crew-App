@@ -4,6 +4,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Linking } from "react-native"
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from "@expo/vector-icons";
 import { DocScreen, DocHero, DocSection, DocFooter } from "../ui/DocPage";
 import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
+import { SafetyLinks } from "./SafetyReport";
 
 // the support contacts (also used by the university dropdown: "can't find your university? contact support")
 export const SUPPORT_WHATSAPP = "https://wa.me/923249287649";
@@ -31,6 +32,7 @@ export default function ContactUs() {
     <DocScreen title="help & support">
       <DocHero title="get in touch" line="Our team at tdc is ready to assist you with any student offer queries." />
 
+      <SafetyLinks />
       <DocSection title="contact methods" />
       <View style={s.list}>
         {contacts.map((c, i) => (
