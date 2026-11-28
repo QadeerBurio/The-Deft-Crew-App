@@ -1,7 +1,7 @@
 // tests/shots/stubs.js — what the screenshot build puts in place of native-only modules (the screens themselves are the
 // real app code, rendered with react-native-web). Everything here is fake and local: no network, no storage.
 import React, { createContext } from "react";
-import { View, Text } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 
 // ---------- navigation: the route and the calls ----------
 export const nav = { calls: [], navigate: (...a) => nav.calls.push(a), replace: (...a) => nav.calls.push(a), goBack: () => {}, dispatch: () => {}, setParams: () => {}, addListener: () => () => {} };
@@ -26,13 +26,23 @@ export const KeyboardAwareScrollView = ({ children, style, contentContainerStyle
 export const KeyboardProvider = ({ children }) => children;
 
 // ---------- the page meter's WebView: reports the measurement Chrome made of the same resume beforehand ----------
-export const WebView = ({ onMessage, injectedJavaScript, style }) => {
+export const WebView = ({ onMessage, injectedJavaScript, style, source }) => {
   React.useEffect(() => {
     if (!onMessage || !/tdc-page/.test(injectedJavaScript || "")) return undefined;
     const p = window.__scene?.page;
     const t = setTimeout(() => p && onMessage({ nativeEvent: { data: JSON.stringify({ type: "tdc-page", ...p }) } }), 30);
     return () => clearTimeout(t);
   }, [onMessage, injectedJavaScript]);
+  const st = StyleSheet.flatten(style) || {};
+  // a template card: the real resume HTML, scaled into the card (the page meter's hidden one shows nothing)
+  if (source?.html && !/tdc-page/.test(injectedJavaScript || "") && st.width) {
+    const k = st.width / 794;
+    return (
+      <View style={[style, { overflow: "hidden", backgroundColor: "#fff" }]}>
+        {React.createElement("iframe", { srcDoc: source.html.replace("<style>", "<style>@media screen { html { background: #fff !important; } body { padding: 0 !important; } .page { box-shadow: none !important; margin: 0 !important; } }"), title: "resume", style: { width: 794, height: 1123, border: 0, transform: `scale(${k})`, transformOrigin: "0 0", pointerEvents: "none" } })}
+      </View>
+    );
+  }
   return <View style={[style, { backgroundColor: "#fff" }]} />;
 };
 

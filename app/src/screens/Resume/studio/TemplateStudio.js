@@ -6,8 +6,12 @@
 // Resume full fix: 50 templates in 12 collections (one tab each), "recommended for you" from the field, the experience
 // level and the target role, how full the page is in the selected template (measured on the real render), and the gap
 // check first for a resume made or edited with it (content minimums; the page is checked again before finishing).
+// Owner (29 Nov): the gap check never blocks templates. Two tabs: "templates" (always open: all 50, collections,
+// recommended, colours / fonts, the live preview with the page meter) and "missing (N)" (the checklist; "ready ✓" at
+// 0). With items missing, a banner on the templates tab ("18 things missing · your resume fills 51% of the page") opens
+// the missing tab. Blocking stays only on finish / download / share / apply (missing/MissingBlock.js).
 import React, { useContext, useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Modal, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -25,7 +29,10 @@ import CustomiseSheet from './CustomiseSheet';
 import useFlag from '../../../hooks/useFlag';
 import { templateOutcomes, hiddenTemplates } from '../../../resume/finishApi';
 import PageFillMeter from '../../../components/PageFillMeter';
-import { gated, strengthOf } from '../../../resume/strength';
+import { strengthOf } from '../../../resume/strength';
+import { trackOf } from '../../../utils/resumeRules';
+import { finishShown } from '../../../resume/finishMoment';
+import MissingList from '../missing/MissingList';
 
 const W = Dimensions.get('window').width;
 const CARD_W = Math.floor((W - 16 * 2 - 12) / 2);
@@ -70,14 +77,22 @@ export default function TemplateStudio() {
     if (e && e.layoutMeasurement.height + e.contentOffset.y >= e.contentSize.height - CARD_H * 2) setPreviews((n) => n + GALLERY_STEP);
   };
   const recs = useMemo(() => recommend(resume || {}, list), [resume, list]);
-  // resume full fix: a gated resume shows the gap check before choosing (content minimums only: the page depends on
-  // the template and is checked again before finishing)
+  // owner (29 Nov): never blocked here. The "missing" tab and the banner say what is left; the page is the selected
+  // template's, measured live
   const v2 = useFlag('resumeV2') === true;
-  useEffect(() => {
-    if (!v2 || !resume || !gated(resume) || route.params?.checked) return;
-    const content = strengthOf(resume, { fill: 1, pages: 1 }).gaps.filter((g) => g.section !== 'page');
-    if (content.length) navigation.replace('ResumeGapCheck', { resumeId: resume._id, next: 'template' });
-  }, [v2, resume?._id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const finishOn = useFlag('resumeFinish') === true;
+  const [pane, setPane] = useState(route.params?.tab === 'missing' ? 'missing' : 'templates');
+  useEffect(() => { if (route.params?.tab === 'missing') setPane('missing'); }, [route.params?.tab]);
+  const [page, setPage] = useState(null);
+  useEffect(() => { setPage(null); }, [selected]);
+  const report = useMemo(() => (v2 && resume ? strengthOf(resume, page) : null), [v2, resume, page]);
+  const missingCount = report ? report.gaps.length : 0;
+  const track = trackOf(resume || {});
+  const waive = useAction(async (_c, g) => {
+    const waived = [...new Set([...(resume?.settings?.waived || []), g.key])];
+    await updateResume(resume._id, { settings: { waived } });
+    navigation.navigate('ResumeCoachChat', { resumeId: resume._id, topic: g.key, alt: true });
+  }, { errorTitle: 'not saved', fallback: 'please try again.' });
   // P3d (resumeOutcomeStats): the real interview rate, only for templates the server says have enough data (>= 30
   // applications and >= 10 interviews); nothing at all for the rest
   const statsOn = useFlag('resumeOutcomeStats') === true;
@@ -98,6 +113,8 @@ export default function TemplateStudio() {
     const badge = list.find((t) => t.id === id)?.ats;
     funnel('template_selected', { refId: id });
     if (badge) funnel(`resume_ats_badge_${badge}`, { refId: id });
+    // the finish moment once the resume is ready (nothing missing); otherwise the preview, where download waits
+    if (v2 && finishOn && report && !report.gaps.length && !(await finishShown(resume._id))) { navigation.navigate('ResumeFinish', { resumeId: resume._id }); return; }
     navigation.navigate('ResumeView', { resumeId: resume._id });
   }, { errorTitle: 'template not saved', fallback: 'please try again.' });
 
@@ -143,7 +160,31 @@ export default function TemplateStudio() {
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
       <ScreenHeader title="templates" />
+      {v2 ? (
+        <View style={s.panes} accessibilityRole="tablist">
+          {[['templates', 'templates'], ['missing', missingCount ? `missing (${missingCount})` : 'ready ✓']].map(([id, label]) => (
+            <Pressable key={id} onPress={() => setPane(id)} style={[s.paneBtn, pane === id && s.paneOn]} accessibilityRole="tab" accessibilityState={{ selected: pane === id }} accessibilityLabel={label} testID={`pane-${id}`}>
+              <Text style={[s.paneText, pane === id && s.paneTextOn]} maxFontSizeMultiplier={M}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {v2 && pane === 'missing' ? (
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24 }} testID="pane-missing-body">
+          <PageFillMeter resume={resume} templateId={selected} save={selected === applied} onPage={setPage} compact style={{ marginBottom: 12 }} />
+          <MissingList report={report} track={track}
+            onHelp={(key) => navigation.navigate('ResumeCoachChat', { resumeId: resume._id, topic: key })}
+            onWaive={(g) => waive.run(g)}
+            onFit={() => navigation.navigate('ResumeGapCheck', { resumeId: resume._id, next: 'builder' })} />
+        </ScrollView>
+      ) : (
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }} scrollEventThrottle={200} onScroll={nearEnd}>
+        {v2 && missingCount > 0 ? (
+          <Pressable onPress={() => setPane('missing')} style={s.banner} accessibilityRole="button" testID="missing-banner" accessibilityLabel={`${missingCount} things missing. open the missing list`}>
+            <Text style={s.bannerText} maxFontSizeMultiplier={M}>{`${missingCount} ${missingCount === 1 ? 'thing' : 'things'} missing · ${page ? (page.pages > 1 ? `your resume runs onto ${page.pages} pages` : `your resume fills ${Math.round(page.fill * 100)}% of the page`) : 'measuring your page…'}`}</Text>
+            <Text style={s.bannerLink} maxFontSizeMultiplier={M}>{"see what's missing ›"}</Text>
+          </Pressable>
+        ) : null}
         <Text style={s.h} maxFontSizeMultiplier={M}>recommended for you</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.recRow}>
           {recs.map((r) => {
@@ -160,11 +201,12 @@ export default function TemplateStudio() {
           {TABS.filter(([id]) => id === 'all' || list.some((t) => t.collection === id)).map(([id, label]) => <Chip key={id} label={label} selected={tab === id} onPress={() => setTab(id)} />)}
           <Chip label="ATS-safe only" selected={atsOnly} onPress={() => setAtsOnly((v) => !v)} />
         </ScrollView>
-        {v2 && <PageFillMeter resume={resume} templateId={selected} save={false} compact style={{ marginHorizontal: 16, marginTop: 4 }} />}
+        {v2 && <PageFillMeter resume={resume} templateId={selected} save={selected === applied} onPage={setPage} compact style={{ marginHorizontal: 16, marginTop: 4 }} />}
         <Text style={s.note} maxFontSizeMultiplier={M}>every card is your own resume. switching template never changes your text. long-press two to compare.</Text>
         <View style={s.grid}>{shown.map((t, i) => card(t, CARD_W - 16, CARD_H, i < previews))}</View>
         {!shown.length && <Text style={s.muted} maxFontSizeMultiplier={M}>no template matches these filters.</Text>}
       </ScrollView>
+      )}
       <View style={s.footer}>
         <Button title="customise" variant="secondary" full={false} onPress={() => setCustomising(true)} accessibilityLabel="customise colours, fonts and sections" />
         <View style={{ flex: 1 }}><Button title="use this template" variant="accent" onPress={() => apply.run(selected)} loading={apply.running} /></View>
@@ -196,6 +238,14 @@ export default function TemplateStudio() {
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: T.paper },
+  panes: { flexDirection: 'row', marginHorizontal: 16, marginTop: 4, marginBottom: 6, backgroundColor: T.card, borderRadius: 12, borderWidth: 1, borderColor: T.line, padding: 4 },
+  paneBtn: { flex: 1, minHeight: 44, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  paneOn: { backgroundColor: T.ink },
+  paneText: { fontFamily: F.bodySemi, fontSize: 14, color: T.ink },
+  paneTextOn: { color: T.white },
+  banner: { marginHorizontal: 16, marginBottom: 10, padding: 12, borderRadius: 12, backgroundColor: '#FFF8E6', borderWidth: 1, borderColor: '#B7791F' },
+  bannerText: { fontFamily: F.bodySemi, fontSize: 14, color: '#8A5A00' },
+  bannerLink: { fontFamily: F.bodyBold, fontSize: 13, color: T.ink, marginTop: 4 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   muted: { fontFamily: F.body, fontSize: 14, color: T.textMuted, textAlign: 'center', padding: 16 },
   h: { fontFamily: F.bodyBold, fontSize: 15, color: T.ink, paddingHorizontal: 16, marginTop: 4, marginBottom: 8 },

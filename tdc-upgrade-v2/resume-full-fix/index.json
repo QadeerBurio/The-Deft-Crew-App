@@ -1,5 +1,20 @@
 [
   {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\09-templates-tab-with-banner.png",
+    "title": "the template step: templates always open, 'missing (18)' tab, the banner",
+    "errors": []
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\10-missing-tab-grouped.png",
+    "title": "the missing tab: grouped by section, one card per entry, 'see example' once",
+    "errors": []
+  },
+  {
+    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\11-download-blocked.png",
+    "title": "download waits: the top item named, 'see what's missing' opens the tab",
+    "errors": []
+  },
+  {
     "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\01-start-four-ways.png",
     "title": "the four ways to start (Resume → create resume)",
     "errors": []
@@ -17,11 +32,6 @@
   {
     "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\04-profile-what-tdc-knows.png",
     "title": "build from my tdc profile → what tdc already knows, then the gap check",
-    "errors": []
-  },
-  {
-    "file": "E:\\Development\\Test\\_wt\\rb-app\\tdc-upgrade-v2\\resume-full-fix\\05-start-fresh-step-waits.png",
-    "title": "start fresh: the projects step waits for a fresher's second project",
     "errors": []
   },
   {

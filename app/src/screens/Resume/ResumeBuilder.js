@@ -41,8 +41,7 @@ import { FLAGS } from '../../api/upgradeFlags';
 import { finishShown } from '../../resume/finishMoment'; // P3d
 // resume full fix (resumeV2): the page measured on the real render, and the gap check on every step
 import PageFillMeter from '../../components/PageFillMeter';
-import { gated as isGated } from '../../resume/strength';
-import { gapsFor, trackOf } from '../../utils/resumeRules';
+import { trackOf } from '../../utils/resumeRules';
 import { EXTRA_STEPS, stepOrder, nextStep, prevStep, stepIdFor, pageEstimate, fitLine, KEY_TO_ID } from '../../resume/resumeV2';
 import ActivitiesStep from './steps/ActivitiesStep';
 import AwardsStep from './steps/AwardsStep';
@@ -737,15 +736,7 @@ const ResumeBuilderScreen = () => {
   const addHandlers = useRef({});
   const optionalStep = (s) => s !== lastStep && ((s >= 2 && s <= 6) || (v2 && s >= 8));
 
-  // resume full fix (resumeV2): a resume made or edited with the gap check waits for this step's minimums before moving
-  // on ("add 1 more project to continue"); help me write this / I really don't have this sit right there
-  const STEP_KEY = { 1: 'personal', 2: 'education', 3: 'experience', 4: 'projects', 6: 'summary', 7: 'skills' };
-  const [block, setBlock] = useState(null); // { gaps } for the active step
-  useEffect(() => { setBlock(null); }, [activeStep]);
-  const gateOn = v2 && (isNew || isGated(currentResume));
-  const stepBlockers = () => (gateOn && STEP_KEY[activeStep] ? gapsFor(buildLiveResume(), STEP_KEY[activeStep]) : []);
-  // blocked: the step stays, and what is typed is still saved (never lost)
-  const blocked = () => { const g = stepBlockers(); if (g.length) { setBlock({ gaps: g }); funnel('resume_step_blocked', { refId: g[0].key }); saveCurrentStep().catch(() => {}); return true; } return false; };
+  // owner (29 Nov): moving between steps is never blocked; what is still missing is on the template step's "missing" tab
 
   // Continue: an item typed but not added is added first (never lost, never blocks)
   const handleNextStep = () => {
@@ -753,15 +744,14 @@ const ResumeBuilderScreen = () => {
     // the new steps (8–11) add what is typed themselves (nothing typed: nothing happens)
     const add = (item && { education: 2, experience: 3, project: 4, certification: 5 }[item] === activeStep && addHandlers.current[activeStep]) || (activeStep >= 8 && addHandlers.current[activeStep]);
     if (add) {
-      Promise.resolve(add({ quiet: true })).finally(() => { if (!blocked()) goToStep((prev) => nextStep(order, prev)); });
+      Promise.resolve(add({ quiet: true })).finally(() => goToStep((prev) => nextStep(order, prev)));
       return;
     }
-    if (blocked()) return;
     goToStep((prev) => nextStep(order, prev));
   };
   // skip for now: optional sections never block; what is typed stays on the phone for later (a required minimum of a
   // gated resume can't be skipped: the same block as continue)
-  const handleSkipStep = () => { if (blocked()) return; goToStep((prev) => nextStep(order, prev)); };
+  const handleSkipStep = () => goToStep((prev) => nextStep(order, prev));
 
   // Finish: only now are missing required fields shown (name, email or phone, one of education/experience/projects)
   const finishProblems = () => requiredForFinish(buildLiveResume());
@@ -775,10 +765,10 @@ const ResumeBuilderScreen = () => {
     if (!resume?._id) return;
     if (personalUnsaved()) await savePersonalInfo().catch(() => {});
     if (summaryUnsaved()) await saveTargetSummary().catch(() => {});
-    // resume full fix (resumeV2): the gap check first (blocks a gated resume until it passes; advice for older ones)
+    // owner (29 Nov): straight to the template step (templates always open; "missing (N)" lists what's left; finish,
+    // download and share wait there for the required items)
     if (v2) {
-      const finishTo = finishFlag && !(await finishShown(resume._id)) ? 'ResumeFinish' : 'ResumeView';
-      navigation.navigate('ResumeGapCheck', { resumeId: resume._id, next: 'finish', finishTo });
+      navigation.navigate('ResumeTemplate', { resumeId: resume._id });
       return;
     }
     // P3d (resumeV2 + resumeFinish): the first finish of a resume celebrates it; afterwards the preview, as before
@@ -928,7 +918,7 @@ const ResumeBuilderScreen = () => {
   accessibilityState={{ busy: moveStep.running || finish.running }}
   onPress={() => {
     if (activeStep === lastStep && v2) {
-      if (!blocked()) handleFinish(); // resume full fix: the gap check replaces "ready to send?" (it includes it)
+      handleFinish(); // owner (29 Nov): to the template step, never stopped here
     } else if (activeStep === lastStep && coachOn) {
       openReady(); // P3-4b "ready to send?": advice, then the same finish
     } else if (activeStep === lastStep) {
@@ -1108,24 +1098,10 @@ const ResumeBuilderScreen = () => {
           {activeStep === 11 && <LanguagesStep resume={currentResume} io={stepIo} registerAdd={(fn) => { addHandlers.current[11] = fn; }} />}
         </View>
 
-        {/* resume full fix: what this step still needs (a gated resume), with help right there */}
-        {block && block.gaps.length > 0 && (
-          <View style={{ backgroundColor: T.card, borderRadius: 14, borderWidth: 1, borderColor: '#B7791F', padding: 12, marginTop: 12 }} testID="step-block" accessibilityLiveRegion="polite">
-            <Text style={{ fontFamily: F.bodyBold, fontSize: 15, color: T.ink }}>{block.gaps[0].text.replace(/ to continue$/, '')} to continue</Text>
-            {!!block.gaps[0].why && <Text style={{ fontFamily: F.body, fontSize: 13, color: T.textMuted, marginTop: 4 }}>why: {block.gaps[0].why}</Text>}
-            {!!block.gaps[0].example?.[trackOf(buildLiveResume())] && <Text style={{ fontFamily: F.body, fontSize: 13, color: T.ink, marginTop: 4 }}>example: {block.gaps[0].example[trackOf(buildLiveResume())]}</Text>}
-            {block.gaps.length > 1 && <Text style={{ fontFamily: F.body, fontSize: 12.5, color: T.textMuted, marginTop: 4 }}>{`and ${block.gaps.length - 1} more on this step: ${block.gaps.slice(1, 3).map((g) => g.text).join('; ')}`}</Text>}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              {coachOn && <TouchableOpacity onPress={() => ensureResume().then((r) => r?._id && navigation.navigate('ResumeCoachChat', { resumeId: r._id, topic: block.gaps[0].key }))} style={styles.continueButton} accessibilityRole="button" accessibilityLabel={`help me write this: ${block.gaps[0].text}`}><Text style={styles.continueButtonText}>help me write this</Text></TouchableOpacity>}
-              {coachOn && block.gaps[0].waivable && <TouchableOpacity onPress={() => ensureResume().then(async (r) => { if (!r?._id) return; await updateResume(r._id, { settings: { waived: [...new Set([...(r.settings?.waived || []), block.gaps[0].key])] } }); navigation.navigate('ResumeCoachChat', { resumeId: r._id, topic: block.gaps[0].key, alt: true }); }).catch(() => {})} style={styles.skipLink} accessibilityRole="button" accessibilityLabel={`I really don't have this: ${block.gaps[0].text}`}><Text style={styles.skipLinkText}>{"I really don't have this"}</Text></TouchableOpacity>}
-            </View>
-          </View>
-        )}
-
         {/* Bottom Stepper Navigation buttons (pinned above the keyboard with the coach: see below) */}
         {!coachOn && footerEl}
 
-        {optionalStep(activeStep) && !(block && block.gaps.length) && (
+        {optionalStep(activeStep) && (
           <TouchableOpacity onPress={handleSkipStep} disabled={moveStep.running} style={styles.skipLink} accessibilityRole="button" accessibilityLabel="skip for now">
             <Text style={styles.skipLinkText}>skip for now</Text>
           </TouchableOpacity>

@@ -190,8 +190,8 @@ global.__DEV__ = false;
   await type(m, "e.g. John Doe", "Hina Ali");
   await tap(m, "Continue", 60);
   ok(server.created[0]?.settings?.track === "fresher" && server.created[0]?.settings?.gate === true, "…and is created with its track, and the gap check (what was typed is saved)", JSON.stringify(server.created[0]));
-  // resume full fix: a new resume's step waits for its minimums, with the reason and an example right there
-  ok(H.find(m.tree, (n) => n.props?.testID === "step-block") && /add your phone number to continue/.test(text(m)) && /why: Pakistani recruiters/.test(text(m)) && /example: \+92/.test(text(m)) && /step 1 of 11/.test(text(m)), "continue without phone / city (the email comes from the account): the step waits ('add your phone number to continue'), with why and an example", text(m).slice(text(m).indexOf("to continue") - 120, text(m).indexOf("to continue") + 200));
+  // owner (29 Nov): moving between steps is never blocked (what's missing is on the template step's "missing" tab)
+  ok(!H.find(m.tree, (n) => n.props?.testID === "step-block") && /step 2 of 11/.test(text(m)), "continue without phone / city: it moves on (editing is never blocked)", text(m).slice(0, 120));
   m.unmount();
   server.list = server.list.filter((x) => x._id === "r1"); // under the 2-resume limit
   picked.file = { uri: "file:///cv.pdf", name: "cv.pdf", mimeType: "application/pdf" };
@@ -211,9 +211,9 @@ global.__DEV__ = false;
   ok(/fix everything/.test(text(m)) && /build it by chatting/.test(text(m)), "…the coach bar (fix everything, build it by chatting)");
   for (let i = 0; i < 10; i++) await tap(m, "Continue", 30);
   await tap(m, "Finish & Preview", 60);
-  // resume full fix: finish → the gap check (it includes "ready to send?" and the measured page), then the same finish
-  const gc = nav.calls.find((c) => c[0] === "navigate" && c[1] === "ResumeGapCheck");
-  ok(gc && gc[2].resumeId === "r1" && gc[2].next === "finish" && gc[2].finishTo === "ResumeView" && !nav.calls.some((c) => c[1] === "ResumeView"), "finish → the gap check first (page included), then the same finish as before (the preview)", JSON.stringify(nav.calls));
+  // owner (29 Nov): finish → straight to the template step (templates always open; download waits there)
+  const gc = nav.calls.find((c) => c[0] === "navigate" && c[1] === "ResumeTemplate");
+  ok(gc && gc[2].resumeId === "r1" && !nav.calls.some((c) => c[1] === "ResumeGapCheck" || c[1] === "ResumeView"), "finish → the template step, never stopped at the gap check", JSON.stringify(nav.calls));
   m.unmount();
   coachOn = false;
 

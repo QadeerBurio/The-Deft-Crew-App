@@ -30,6 +30,7 @@ import { TIMEOUT } from "../../config/timeouts";
 import useFlag from "../../hooks/useFlag";
 import { ResumeContext } from "../../context/ResumeContext";
 import { resumeName } from "../../utils/resumeRules";
+import MissingBlock, { blockFor } from "../Resume/missing/MissingBlock";
 import { funnel } from "../../analytics/funnel";
 
 export const REQUIRED = { fullName: "Full name", email: "Email", phone: "Phone", coverLetter: "Cover letter" };
@@ -73,6 +74,7 @@ export default function JobApplicationForm({ navigation, route }) {
   const { resumes: myResumes = [] } = useContext(ResumeContext) || {};
   const tdcResumes = v2 ? (Array.isArray(myResumes) ? myResumes : []).filter((r) => r && r._id) : [];
   const [resume, setResume] = useState({ kind: "file", file: null });
+  const [missingBlock, setMissingBlock] = useState(null);
   const [sending, setSending] = useState(false);
   const [progress, setProgress] = useState(0);
   const [serverError, setServerError] = useState(null);
@@ -121,6 +123,12 @@ export default function JobApplicationForm({ navigation, route }) {
     const found = validate(form, resume);
     setErrors(found);
     if (Object.keys(found).length) { setServerError("Fix the fields marked below."); return; }
+    // owner (29 Nov): a tdc resume made or edited with the gap check goes out once its required items are done
+    if (v2 && resume.kind === "tdc") {
+      const r = tdcResumes.find((x) => x._id === resume.resumeId);
+      const b = blockFor(r);
+      if (b) { setMissingBlock({ report: b, resume: r }); return; }
+    }
     sendingRef.current = true;
     setSending(true); setServerError(null); setProgress(0);
     let applicationId = null;
@@ -277,6 +285,7 @@ export default function JobApplicationForm({ navigation, route }) {
           style={{ marginTop: 18 }}
         />
       </KeyboardAwareScrollView>
+      <MissingBlock block={missingBlock?.report} action="apply" resume={missingBlock?.resume} navigation={navigation} onClose={() => setMissingBlock(null)} />
     </SafeAreaView>
   );
 }

@@ -21,7 +21,7 @@ import { resumeName } from '../../utils/resumeRules';
 import { TEMPLATES, canonicalTemplate } from '../../services/templateService';
 import useFlag from '../../hooks/useFlag';
 import PageFillMeter from '../../components/PageFillMeter';
-import { gated, strengthOf } from '../../resume/strength';
+import MissingBlock, { blockFor } from './missing/MissingBlock';
 import { makeResumePdf, saveResumePdf, shareResumePdf, openSavedPdf, nativePdfView, canSaveToFilesDialog, resumeHtml, resumeHtmlAsync } from '../../utils/resumeFiles';
 import { color as T, font as F, MAX_FONT_SCALE as M } from '../../theme/tokens';
 
@@ -135,12 +135,16 @@ const ResumeViewScreen = () => {
   // resume full fix (resumeV2): a resume made or edited with the gap check downloads / shares once it passes (the gap
   // check opens first); an older finished resume keeps download and share (the checklist is advice for it)
   const v2 = useFlag('resumeV2') === true;
-  const mustCheck = () => v2 && resume && gated(resume) && !route.params?.checked && strengthOf(resume).gaps.length > 0;
-  const handleSave = () => { if (!requireAccount()) return; if (mustCheck()) { navigation.navigate('ResumeGapCheck', { resumeId: resume._id, next: 'download' }); return; } job.run('save'); };
-  const handleShare = () => { if (!requireAccount()) return; if (mustCheck()) { navigation.navigate('ResumeGapCheck', { resumeId: resume._id, next: 'download' }); return; } job.run('share'); };
+  // owner (29 Nov): the one place it waits: a sheet naming the top item, "see what's missing" opens the template step's
+  // missing tab; the page is the one measured here (live)
+  const [livePage, setLivePage] = useState(null);
+  const [block, setBlock] = useState(null); // { report, action }
+  const waitFor = (action) => { const b = v2 ? blockFor(resume, livePage) : null; if (b) setBlock({ report: b, action }); return !!b; };
+  const handleSave = () => { if (!requireAccount()) return; if (waitFor('download')) return; job.run('save'); };
+  const handleShare = () => { if (!requireAccount()) return; if (waitFor('share')) return; job.run('share'); };
   // back from a passed gap check with "download my resume": the download starts once (no second tap)
   const autoDone = useRef(false);
-  useEffect(() => { if (route.params?.autoDownload && resume && loadState === 'ready' && !autoDone.current) { autoDone.current = true; job.run('save'); } }, [resume, loadState]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (route.params?.autoDownload && resume && loadState === 'ready' && !autoDone.current) { autoDone.current = true; handleSave(); } }, [resume, loadState]); // eslint-disable-line react-hooks/exhaustive-deps
   const goEdit = (t) => (t.screen ? navigation.navigate(t.screen, { resumeId: resume._id }) : navigation.navigate('ResumeBuilder', { resumeId: resume._id, step: t.step }));
 
   if (loadState === 'error' && !resume) {
@@ -221,7 +225,8 @@ const ResumeViewScreen = () => {
         </View>
       </View>
       {pages > 2 ? <Text style={styles.tip} maxFontSizeMultiplier={M}>tip: employers prefer 1–2 pages. try the Compact template.</Text> : null}
-      {v2 && resume?._id && !String(resume._id).startsWith('guest_') ? <PageFillMeter resume={resume} compact style={{ marginHorizontal: 16, marginBottom: 8 }} /> : null}
+      {v2 && resume?._id && !String(resume._id).startsWith('guest_') ? <PageFillMeter resume={resume} compact onPage={setLivePage} style={{ marginHorizontal: 16, marginBottom: 8 }} /> : null}
+      <MissingBlock block={block?.report} action={block?.action} resume={resume} navigation={navigation} onClose={() => setBlock(null)} />
 
       <View style={styles.viewerWrap}>{viewer}</View>
 
