@@ -4,6 +4,9 @@ import NetInfo from '@react-native-community/netinfo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import aiService from '../services/aiService';
 import { metaEvents } from '../analytics/metaEvents';
+// feat/app-growth: an AI chat reply is counted once a day, anonymously (app/src/analytics/appUsage.js). Loaded only when
+// a reply arrives, so this file's imports stay as they were; a problem there never reaches the chat.
+const reportAiChatUsed = () => { try { require('../analytics/appUsage').reportAiChatUsed().catch(() => {}); } catch { /* counting is best effort: the chat never waits on it or fails because of it */ } };
 import { Alert } from 'react-native';
 import { plainError } from '../utils/plainError';
 import { isTimeout, TOO_LONG } from '../config/timeouts';
@@ -201,7 +204,7 @@ export const ChatProvider = ({ children }) => {
       activeStreamRef.current = null;
 
       // the server returned a reply: once per Karachi day
-      if (!streamFailed && accumulatedReply.trim()) metaEvents.aiChatUsed();
+      if (!streamFailed && accumulatedReply.trim()) { metaEvents.aiChatUsed(); reportAiChatUsed(); } // feat/app-growth: once a day, anonymous
 
       try {
         const suggsRes = await aiService.getSuggestions(activeSessionId);

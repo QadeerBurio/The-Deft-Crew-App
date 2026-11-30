@@ -2,6 +2,7 @@
 // FIXED: Push registration, cold-start deep link, external deep link, in-app sounds
 
 import MetaEventsHost from "./app/src/analytics/MetaConsent"; // Meta App Events consent + switch
+import { startAppUsage } from "./app/src/analytics/appUsage"; // feat/app-growth: anonymous install / open counts
 
 import { installSafeConsole } from "./app/src/lib/safeConsole";
 
@@ -365,6 +366,8 @@ function ExternalDeepLink() {
 // feature flags: asked on app open and whenever the app comes back to the foreground (at most once a minute)
 function FlagWatch() {
   useEffect(() => watchFlags(AppState, APP_VERSION), []);
+  // feat/app-growth: anonymous install / open counts (random install id, platform, app version; app/src/analytics/appUsage.js)
+  useEffect(() => startAppUsage(AppState), []);
   return null;
 }
 
