@@ -23,11 +23,14 @@ import { useStableCallback } from '../../hooks/useStableCallback';
 import PostCard, { PostCardSkeleton } from "./PostCard";
 import ConfessionScreen from './ConfessionScreen';
 import { SERVER_ORIGIN } from "../../config/server";
+import { fetchSocialUnread } from "../../notifications/socialNotifications";
 
 const { width, height } = Dimensions.get('window');
 const API_URL = `${SERVER_ORIGIN}/api/social`;
 
 const FEED_POLL_INTERVAL = 15000;
+// the bell's dot: social unread only (fix/social-notifications), checked on focus and every 30 s while open
+const SOCIAL_UNREAD_MS = 30000;
 
 // Skeleton Feed for loading state
 const FeedSkeleton = () => (
@@ -59,7 +62,7 @@ const postsChanged = (oldPosts, newPosts) => {
 };
 
 export default function FeedScreen({ navigation }) {
-  const { user, isGuest, unreadCount, updateUnreadCount, token } = useContext(AuthContext);
+  const { user, isGuest, updateUnreadCount, token } = useContext(AuthContext);
   const { requireAccount } = useGuestGate();
 
   const [activeTab, setActiveTab] = useState("Feed");
@@ -93,6 +96,7 @@ export default function FeedScreen({ navigation }) {
   // false until the screen is really on screen (useFocusEffect below). It started as true, so a
   // Feed mounted in the background polled every 15 s before Social was ever opened.
   const isScreenFocusedRef = useRef(false);
+  const [socialUnread, setSocialUnread] = useState(0);
   const isFocused = useIsFocused();
   const lastFeedFetchRef = useRef(0);
 
@@ -330,8 +334,22 @@ export default function FeedScreen({ navigation }) {
       showGuestAlert('view notifications');
       return;
     }
-    navigation.navigate("Notifications");
+    // the social list (not the main notification centre, which "Notifications" is with the unifiedInbox flag)
+    navigation.navigate("SocialNotifications");
   };
+
+  // the bell's dot: social notifications only (not deals, jobs or loyalty: those are on the home bell)
+  useFocusEffect(
+    useCallback(() => {
+      if (isGuest || !token) { setSocialUnread(0); return undefined; }
+      const config = { headers: { Authorization: `Bearer ${token}` } };
+      let live = true;
+      const check = () => fetchSocialUnread(axios, API_URL, config).then((n) => { if (live) setSocialUnread(n); });
+      check();
+      const timer = setInterval(() => { if (AppState.currentState === "active") check(); }, SOCIAL_UNREAD_MS);
+      return () => { live = false; clearInterval(timer); };
+    }, [isGuest, token])
+  );
 
   const handleTabSwitch = (tab) => {
     setActiveTab(tab);
@@ -554,11 +572,11 @@ export default function FeedScreen({ navigation }) {
               <HeaderIconButton
                 dark={dark}
                 onPress={handleNotifications}
-                label={!isGuest && unreadCount > 0 ? "notifications, new" : "notifications"}
+                label={!isGuest && socialUnread > 0 ? "notifications, new" : "notifications"}
               >
                 <View style={styles.badgeContainer}>
                   <Ionicons name="notifications-outline" size={19} color={dark ? T.white : T.ink} />
-                  {!isGuest && unreadCount > 0 && <View style={styles.redBadge} />}
+                  {!isGuest && socialUnread > 0 && <View style={styles.redBadge} />}
                 </View>
               </HeaderIconButton>
             }
