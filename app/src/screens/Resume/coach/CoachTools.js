@@ -69,7 +69,7 @@ export function CoachSkills({ resume, programme, targetRole, io }) {
       )}
       {!!out?.soft?.length && (
         <>
-          <Text style={s.h} maxFontSizeMultiplier={MAX_FONT_SCALE}>soft skills you've shown</Text>
+          <Text style={s.h} maxFontSizeMultiplier={MAX_FONT_SCALE}>soft skills you&apos;ve shown</Text>
           {out.soft.map((x) => (
             <View key={x.skill} style={s.softRow}>
               <Chip label={added.includes(x.skill) ? `${x.skill} ✓` : x.skill} selected={added.includes(x.skill)} onPress={() => add(x.skill, "Soft")} />
@@ -97,7 +97,7 @@ export function applyFit(resume, changes) {
   return patch;
 }
 
-export function CoachBar({ resume, io, onChat }) {
+export function CoachBar({ resume, io, onChat, chatLoading }) {
   const [sheet, setSheet] = useState(null); // { kind: "fix" | "fit", changes, patch? }
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
@@ -134,7 +134,7 @@ export function CoachBar({ resume, io, onChat }) {
       <View style={s.row}>
         <Button title="fix everything" variant="secondary" size="small" full={false} onPress={fixAll} loading={busy === "fix"} disabled={!!busy} accessibilityLabel="fix everything: preview the tidy-ups" />
         {!est.fits && <Button title="fit on one page" variant="secondary" size="small" full={false} onPress={fit} loading={busy === "fit"} disabled={!!busy} />}
-        {onChat && <Button title="build it by chatting" variant="ghost" size="small" full={false} onPress={onChat} />}
+        {onChat && <Button title="build it by chatting" variant="ghost" size="small" full={false} onPress={onChat} loading={chatLoading} />}
       </View>
       {!!msg && <Text style={s.note} accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE}>{msg}</Text>}
       <Sheet visible={!!sheet} onClose={() => setSheet(null)} title={sheet?.kind === "fit" ? "fit on one page" : "fix everything"}>

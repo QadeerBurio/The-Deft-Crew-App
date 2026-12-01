@@ -21,6 +21,7 @@ export const MaterialIcons = Ionicons; export const MaterialCommunityIcons = Ion
 export const SafeAreaView = ({ children, style }) => <View style={[{ flex: 1 }, style]}>{children}</View>;
 export const SafeAreaProvider = ({ children }) => children;
 export const useSafeAreaInsets = () => ({ top: 0, bottom: 0, left: 0, right: 0 });
+export const KeyboardAvoidingView = ({ children, style }) => <View style={style}>{children}</View>;
 export const KeyboardStickyView = ({ children }) => <View>{children}</View>;
 export const KeyboardAwareScrollView = ({ children, style, contentContainerStyle }) => <View style={[style, { overflow: "scroll" }]}><View style={contentContainerStyle}>{children}</View></View>;
 export const KeyboardProvider = ({ children }) => children;

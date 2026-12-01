@@ -7,7 +7,7 @@
 //   item counts once that is added (utils/resumeRules ALTERNATIVES), never by the waiver alone.
 //   the page: measured on the real render (PageFillMeter); under 85%: exactly what to add and how much; over one page:
 //   "fit on one page" (tighter spacing first, shown before it is used; facts are never removed silently).
-//   params: { resumeId, next: 'template' | 'finish' | 'download' | 'builder' }. Before a template the page isn't checked
+//   params: { resumeId, next: 'template' | 'finish' | 'download' | 'builder' | 'preview' }. Before a template the page isn't checked
 //   yet (it depends on the template); before finish / download it is. A resume made before the gap check (no
 //   settings.gate) gets the list as advice: "continue" always works for it.
 // Owner (29 Nov): it blocks only in front of finish / download; from the builder, the import review or the chat it is
@@ -45,7 +45,7 @@ export function blockLine(gaps, advisory) {
 /** the button's label (short: it fits on a phone); blocked: "continue", disabled, with blockLine above it */
 export function continueLabel(gaps, next, advisory) {
   if (gaps.length && !advisory && (next === 'finish' || next === 'download')) return 'continue'; // only where it blocks
-  return { template: 'choose a template', finish: 'finish my resume', download: 'download my resume', builder: 'back to the builder' }[next] || 'continue';
+  return { template: 'choose a template', finish: 'finish my resume', download: 'download my resume', builder: 'back to the builder', preview: 'back to preview' }[next] || 'continue';
 }
 
 export default function ResumeGapCheck() {
@@ -77,7 +77,8 @@ export default function ResumeGapCheck() {
 
   const go = () => {
     funnel('resume_gap_check_passed', { refId: next });
-    if (next === 'template') navigation.replace('ResumeTemplate', { resumeId, checked: true });
+    if (next === 'preview') navigation.goBack();
+    else if (next === 'template') navigation.replace('ResumeTemplate', { resumeId, checked: true });
     else if (next === 'builder') navigation.replace('ResumeBuilder', { resumeId });
     else if (next === 'download') navigation.replace('ResumeView', { resumeId, checked: true, autoDownload: true });
     else navigation.replace(route.params?.finishTo === 'ResumeView' ? 'ResumeView' : 'ResumeFinish', { resumeId, checked: true });
@@ -103,7 +104,7 @@ export default function ResumeGapCheck() {
         {withPage && <PageFillMeter resume={resume} onPage={setPage} style={{ marginBottom: 12 }} />}
 
         <MissingList report={report} track={track} advisory={advisory} withPage={withPage}
-          onHelp={(key) => navigation.navigate('ResumeCoachChat', { resumeId, topic: key })}
+          onHelp={(key, gap) => navigation.navigate('ResumeCoachChat', { resumeId, topic: key, entryId: gap.entryId, issue: gap.text })}
           onWaive={(g) => waive.run(g)}
           onFit={() => setFitting({ step: 0, page: null })} />
 

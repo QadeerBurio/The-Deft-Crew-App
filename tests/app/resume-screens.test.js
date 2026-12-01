@@ -16,6 +16,7 @@ global.__DEV__ = false;
     const alerts = [];
     const { rn } = H.makeRN({ Platform: { OS, select: (o) => o[OS] ?? o.default }, Alert: { alert: (title, text, buttons) => alerts.push({ title, text, buttons }) } });
     const state = { getFails: true, gate: null, makes: 0, saves: 0, shares: 0, opened: 0, puts: 0, saveResult: null };
+    let coachEnabled = false;
     const ResumeContext = { _default: {} };
     const nav = { calls: [], goBack() {}, navigate: (...a) => nav.calls.push(a) };
     const load = H.loader({
@@ -38,7 +39,7 @@ global.__DEV__ = false;
       "../../ui/ScreenHeader": { __esModule: true, default: (p) => ({ type: "Header", props: { title: p.title, children: null } }) },
       "../../components/ResumeStrength": { __esModule: true, default: () => null },
       // resume full fix: the flag and the page meter (flag off here: download / share exactly as before)
-      "../../hooks/useFlag": { __esModule: true, default: () => false },
+      "../../hooks/useFlag": { __esModule: true, default: (flag) => coachEnabled && ["resumeV2", "resumeCoach"].includes(flag) },
       "../../components/PageFillMeter": { __esModule: true, default: () => null },
     });
     contexts.set(ResumeContext, { resumes: [], loadResume: () => null, updateResume: async () => { state.puts++; throw new Error("counter down"); } });
@@ -57,6 +58,16 @@ global.__DEV__ = false;
     const viewer = H.find(m.tree, (n) => n.type === "WebView");
     if (OS === "ios") ok(viewer?.props.source?.uri === "file:///cache/Sana%20Khan%20Resume.pdf", "iPhone: the preview is the PDF file itself (pinch zoom in WKWebView)", JSON.stringify(viewer?.props.source));
     else ok(viewer?.props.source?.html === "<html>same html</html>" && viewer.props.setBuiltInZoomControls, "Android without the PDF module: the same HTML as the PDF, with zoom", JSON.stringify(viewer?.props));
+
+    ok(!H.byLabel(m.tree, "build by chatting"), "preview hides chat when the coach is disabled");
+    coachEnabled = true;
+    m.rerender();
+    H.byLabel(m.tree, "build by chatting").props.onPress();
+    ok(nav.calls.some(([screen, params]) => screen === "ResumeCoachChat" && params.resumeId === "r9"), "the preview Chat option opens the existing resume's conversation");
+    coachEnabled = false;
+    m.rerender();
+    H.byLabel(m.tree, "see what is missing").props.onPress();
+    ok(nav.calls.some(([screen, params]) => screen === "ResumeGapCheck" && params.resumeId === "r9" && params.next === "preview"), "the preview's Missing action opens the checklist for this resume");
 
     console.log("   edit goes back to any section");
     H.byLabel(m.tree, "edit experience").props.onPress();

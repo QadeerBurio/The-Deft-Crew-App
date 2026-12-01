@@ -29,7 +29,7 @@ function cardsOf(gaps, track, seenKinds) {
   const byId = new Map();
   for (const g of gaps) {
     const sec = sectionOf(g);
-    const id = g.entry ? `${sec}:entry:${g.entry}` : `${sec}:${g.key}:${g.text}`;
+    const id = g.entry ? `${sec}:entry:${g.entryId || g.entry}` : `${sec}:${g.key}:${g.text}`;
     if (!byId.has(id)) byId.set(id, { id, section: sec, entry: g.entry || null, gaps: [] });
     byId.get(id).gaps.push(g);
   }

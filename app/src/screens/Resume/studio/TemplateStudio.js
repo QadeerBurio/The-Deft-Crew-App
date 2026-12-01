@@ -173,7 +173,7 @@ export default function TemplateStudio() {
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24 }} testID="pane-missing-body">
           <PageFillMeter resume={resume} templateId={selected} save={selected === applied} onPage={setPage} compact style={{ marginBottom: 12 }} />
           <MissingList report={report} track={track}
-            onHelp={(key) => navigation.navigate('ResumeCoachChat', { resumeId: resume._id, topic: key })}
+            onHelp={(key, gap) => navigation.navigate('ResumeCoachChat', { resumeId: resume._id, topic: key, entryId: gap.entryId, issue: gap.text })}
             onWaive={(g) => waive.run(g)}
             onFit={() => navigation.navigate('ResumeGapCheck', { resumeId: resume._id, next: 'builder' })} />
         </ScrollView>

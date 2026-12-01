@@ -30,7 +30,7 @@ export function withGate(changes, latest) {
 
 export const saveLayout = async (resumeId, m) => data(await client().post(`/resume/${resumeId}/layout`, m, { timeout: 15000 }));
 export const profileFacts = async () => data(await client().get("/resume/profile-facts", { timeout: 15000 }));
-export const chatStart = async (resumeId, { topic, alt } = {}) => data(await client().get(`/resume/ai/chat/${resumeId}`, { params: { ...(topic ? { topic } : {}), ...(alt ? { alt: 1 } : {}) }, timeout: 45000 }));
+export const chatStart = async (resumeId, { topic, entryId, alt } = {}) => data(await client().get(`/resume/ai/chat/${resumeId}`, { params: { ...(topic ? { topic } : {}), ...(entryId ? { entryId } : {}), ...(alt ? { alt: 1 } : {}) }, timeout: 45000 }));
 export const chatSay = async (resumeId, text) => data(await client().post(`/resume/ai/chat/${resumeId}`, { text }, { timeout: 60000 }));
 export const chatKeep = async (resumeId, body) => data(await client().post(`/resume/ai/chat/${resumeId}/keep`, body, { timeout: 30000 }));
 export const chatNext = async (resumeId) => data(await client().post(`/resume/ai/chat/${resumeId}/next`, {}, { timeout: 60000 }));

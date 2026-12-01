@@ -24,7 +24,7 @@ const STUBS = path.join(__dirname, "stubs.js").replace(/\\/g, "/");
 const MODS = {
   "@expo/vector-icons": "export { Ionicons, MaterialIcons, MaterialCommunityIcons, FontAwesome, Feather } from 'STUBS';",
   "react-native-safe-area-context": "export { SafeAreaView, SafeAreaProvider, useSafeAreaInsets } from 'STUBS';",
-  "react-native-keyboard-controller": "export { KeyboardStickyView, KeyboardAwareScrollView, KeyboardProvider } from 'STUBS';",
+  "react-native-keyboard-controller": "export { KeyboardAvoidingView, KeyboardStickyView, KeyboardAwareScrollView, KeyboardProvider } from 'STUBS';",
   "react-native-webview": "export { WebView } from 'STUBS'; export { WebView as default } from 'STUBS';",
   "@react-navigation/native": "export { useNavigation, useRoute, usePreventRemove, useFocusEffect, useIsFocused, NavigationContainer } from 'STUBS';",
   "@react-native-async-storage/async-storage": "export { AsyncStorage as default } from 'STUBS';",

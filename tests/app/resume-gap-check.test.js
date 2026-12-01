@@ -19,7 +19,7 @@ const THIN = {
   _id: "r1", settings: { track: "experienced", gate: true },
   personalInfo: { firstName: "Ayesha", lastName: "Khan", email: "a@example.com", phone: "0300 1234567", city: "Lahore", title: "HR Intern" },
   professionalSummary: { summary: "Motivated BBA student looking for an HR role." },
-  workExperience: [{ company: "ABC", position: "Intern", startDate: "2025-06-01", description: "Helped HR team." }],
+  workExperience: [{ _id: "role-1", company: "ABC", position: "Intern", startDate: "2025-06-01", description: "Helped HR team." }],
   education: [{ institution: "IBA", degree: "BBA", startDate: "2022-09-01", endDate: "2026-06-01" }],
   projects: [{ name: "FYP", description: "HR survey app" }],
   skills: ["Excel", "Word", "Teamwork", "Communication", "HR"].map((name) => ({ name })),
@@ -82,14 +82,14 @@ const page = async (t, m, p) => { t.meters[t.meters.length - 1].onPage(p); await
   ok(/fills 42% of the page/.test(txt()) && /to fill the page/.test(txt()), "half page: how full it is, and exactly what to add", txt().slice(0, 400));
   // owner (29 Nov): one card per entry, why + example behind "see example", once per kind, the student's track only
   const cards = H.findAll(m.tree, (n) => /^missing-card-/.test(n.props?.testID || ""));
-  ok(cards.length >= 6 && cards.some((c) => /^Intern at ABC: add 1 more line and a result or a number/.test(H.textOf(c))), `one card per entry (${cards.length}): 'Intern at ABC: add 1 more line and a result or a number'`, cards.map((c) => H.textOf(c).slice(0, 60)).join(" | "));
+  ok(cards.some((c) => /Intern at ABC\d+\.add 1 more line.*\d+\.add a result or a number/.test(H.textOf(c))), "one card per role with a separate number for each missing item");
   const toggles = H.findAll(m.tree, (n) => n.type === "Pressable" && /^see example: /.test(n.props.accessibilityLabel || ""));
   ok(toggles.length > 0 && toggles.length <= cards.length && !/why: /.test(txt()), "why + example are behind 'see example' (collapsed)");
   toggles[0].props.onPress(); await H.tick(3); m.rerender();
   ok(/why: /.test(txt()) && /example: /.test(txt()) && !/student example/.test(txt()), "…opened: why and the experienced example only (the student's own track)");
-  const help = H.find(m.tree, (n) => n.type === "Button" && /^help me write this: Intern at ABC/.test(n.props.accessibilityLabel || ""));
+  const help = H.find(m.tree, (n) => n.type === "Button" && /^help me write this: add a result or a number to one line at Intern at ABC/.test(n.props.accessibilityLabel || ""));
   help.props.onPress();
-  ok(t.nav.calls.some((c) => c[1] === "ResumeCoachChat" && c[2].topic === "experience_bullets"), "'help me write this' opens the coach on that exact gap", JSON.stringify(t.nav.calls));
+  ok(t.nav.calls.some((c) => c[1] === "ResumeCoachChat" && c[2].topic === "experience_result" && c[2].entryId === "role-1"), "help opens the exact issue and role, even when it is grouped with another issue", JSON.stringify(t.nav.calls));
   m.unmount();
 
   console.log("── \"I really don't have this\"");

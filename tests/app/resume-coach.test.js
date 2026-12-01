@@ -67,9 +67,13 @@ const chatApi = (url, body) => {
   if (/\/next$/.test(url)) return { ...cs.reply([cs.say("one thing left: add 1 more project to continue.")]), done: true };
   return null;
 };
+let pendingAnswer;
 const api = {
-  get: async (url) => { posts.push({ url, get: true }); const r = chatApi(url, undefined); return { data: { data: r } }; },
+  get: async (url, config) => { posts.push({ url, get: true, params: config?.params }); const r = config?.params?.topic === "experience_dates"
+    ? chatServer.reply([chatServer.say("when did you start and finish that role?")])
+    : chatApi(url, undefined); return { data: { data: r } }; },
   post: async (url, body) => {
+    if (url === "/resume/ai/chat/c1" && pendingAnswer) await pendingAnswer;
     posts.push({ url, body: body instanceof Object && !(body.append) ? clone(body) : "form" });
     if (/^\/resume\/ai\/chat\//.test(url)) return { data: { data: chatApi(url, body) } };
     if (url === "/resume/ai/coach") return { data: { data: ai[body.action](body.facts) } };
@@ -92,7 +96,7 @@ function env({ coach = true, speak = false, user = { name: "Hina Ali", email: "h
     "@expo/vector-icons": { Ionicons: "Icon" },
     "@react-native-async-storage/async-storage": { __esModule: true, default: AsyncStorage },
     "react-native-safe-area-context": { SafeAreaView: "SafeAreaView", useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) },
-    "react-native-keyboard-controller": { KeyboardStickyView: "KeyboardStickyView", KeyboardAwareScrollView: "KeyboardAwareScrollView" },
+    "react-native-keyboard-controller": { KeyboardAvoidingView: "KeyboardAvoidingView", KeyboardStickyView: "KeyboardStickyView", KeyboardAwareScrollView: "KeyboardAwareScrollView" },
     "@react-navigation/native": { useNavigation: () => nav, useRoute: () => env.route },
     "../api/api": { __esModule: true, default: api },
     "../analytics/funnel": { funnel: (n, m) => funnels.push([n, m]) },
@@ -204,6 +208,10 @@ const typeInto = async (m, label, v) => { const i = H.find(m.tree, (n) => n.type
   m = e.mount(e.React.createElement(HT2.default, { onText: (t) => { heard = t; } }));
   ok(H.textOf(m.tree).includes(HT2.PRIVACY_LINE) && HT2.PRIVACY_LINE === "your voice is turned into text and not kept.", "on: the one-line privacy note");
   const talk = H.find(m.tree, (n) => n.props?.accessibilityLabel === "hold to talk: answer by speaking");
+  const starting = talk.props.onPressIn();
+  await talk.props.onPressOut();
+  await starting;
+  ok(e.recorded.started === 0 && !heard, "releasing during microphone startup leaves no recording running");
   await talk.props.onPressIn(); await H.tick(1100);
   await talk.props.onPressOut(); await H.tick(30); m.rerender();
   ok(heard === "i ran the welcome week" && e.recorded.deleted.includes("file:///rec.m4a"), "hold, talk, let go: the text comes back and the recording is deleted from the phone");
@@ -236,7 +244,26 @@ const typeInto = async (m, label, v) => { const i = H.find(m.tree, (n) => n.type
   const answer = async (t) => { typed += t.length; await typeInto(m, "your answer", t); await press(m, "send", 60); taps++; };
   const tap = async (label) => { await press(m, label, 40); taps++; };
   ok(H.textOf(m.tree).includes("what are you studying, and where?") && posts.some((x) => x.get && x.url === "/resume/ai/chat/c1"), "chat: the first question comes from the server (the interview and its state live there)");
+  const transcript = H.find(m.tree, (n) => n.props?.testID === "resume-chat-transcript");
+  const footer = H.find(m.tree, (n) => n.props?.testID === "resume-chat-footer");
+  ok(transcript && footer && H.textOf(transcript).includes("what are you studying") && H.find(footer, (n) => n.type === "TextInput" && n.props.accessibilityLabel === "your answer"), "the conversation scrolls independently of the bottom composer");
+  transcript.props.onScroll({ nativeEvent: { contentSize: { height: 900 }, contentOffset: { y: 100 }, layoutMeasurement: { height: 300 } } });
+  m.rerender();
+  ok(H.textOf(m.tree).includes("latest"), "scrolling back offers a shortcut to the latest answer");
+  await press(m, "latest", 15);
+  ok(!H.textOf(m.tree).includes("latest"), "the latest shortcut restores automatic following");
+  let rejectAnswer;
+  pendingAnswer = new Promise((_, reject) => { rejectAnswer = reject; });
+  await typeInto(m, "your answer", "BBA at IBA");
+  await press(m, "send", 5);
+  const draftValue = () => H.find(m.tree, (n) => n.type === "TextInput" && n.props.accessibilityLabel === "your answer")?.props.value;
+  ok(draftValue() === "", "send clears the answer before the server replies");
+  rejectAnswer(new Error("connection lost"));
+  pendingAnswer = null;
+  await H.tick(10); m.rerender();
+  ok(draftValue() === "BBA at IBA", "failed send restores the draft");
   await answer("BBA at IBA");
+  ok(draftValue() === "", "after sending, the next answer starts empty");
   ok(H.find(m.tree, (n) => n.props?.testID === "chat-card-education") && /added to education ✓/.test(H.textOf(m.tree)) && /BBA, IBA/.test(H.textOf(m.tree)), "each saved item shows as a card ('added to education ✓')");
   ok(/when did you start/.test(H.textOf(m.tree)), "…then the server's next question (one at a time)");
   await tap("skip this question");
@@ -266,6 +293,12 @@ const typeInto = async (m, label, v) => { const i = H.find(m.tree, (n) => n.type
   const nextRes = await (async () => { const d = await api.post("/resume/ai/chat/c1/next", {}); return d.data.data; })();
   ok(nextRes.done && /one thing left/.test(nextRes.messages[0].text), "at the end the gap check keeps asking ('one thing left: …')");
   ok(funnels.some(([n]) => n === "resume_coach_chat"), "chat mode is counted");
+  m.unmount();
+  env.route = { params: { resumeId: "c1", topic: "experience_dates", entryId: "w1", issue: "add dates to Intern at Example" } };
+  m = e.mount(e.React.createElement(ProviderWith, null, e.React.createElement(Chat.default)));
+  await H.tick(30); m.rerender();
+  ok(posts.some((p) => p.get && p.params?.topic === "experience_dates" && p.params?.entryId === "w1"), "the tapped issue and entry are sent to the coach");
+  ok(/Help me with this missing item: add dates to Intern at Example/.test(H.textOf(m.tree)) && /when did you start and finish that role/.test(H.textOf(m.tree)), "the missing-item prompt and coach question show together");
   m.unmount();
   r = { ...Provider.last, activities: [{ organisation: "Marketing Society", role: "events lead", bullets: ["Organised the welcome week", "Managed the society's Instagram"] }], projects: [{ name: "Cafe business plan", description: "Researched prices for Cafe business plan" }], targetJob: { jobTitle: "marketing internship" } };
   // then the builder's two done-for-you buttons: write my summary (keep one), suggest my skills (tap 5)

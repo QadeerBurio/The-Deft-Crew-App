@@ -20,6 +20,7 @@ import useAction from '../../hooks/useAction';
 import { resumeName } from '../../utils/resumeRules';
 import { TEMPLATES, canonicalTemplate } from '../../services/templateService';
 import useFlag from '../../hooks/useFlag';
+import { COACH_FLAG } from '../../resume/coach';
 import PageFillMeter from '../../components/PageFillMeter';
 import MissingBlock, { blockFor } from './missing/MissingBlock';
 import { makeResumePdf, saveResumePdf, shareResumePdf, openSavedPdf, nativePdfView, canSaveToFilesDialog, resumeHtml, resumeHtmlAsync } from '../../utils/resumeFiles';
@@ -28,6 +29,7 @@ import { color as T, font as F, MAX_FONT_SCALE as M } from '../../theme/tokens';
 export const EDIT_TARGETS = [
   { label: 'contact', step: 1 }, { label: 'education', step: 2 }, { label: 'experience', step: 3 }, { label: 'projects', step: 4 },
   { label: 'certificates', step: 5 }, { label: 'summary', step: 6 }, { label: 'skills', step: 7 }, { label: 'template', screen: 'ResumeTemplate' },
+  { label: 'missing', screen: 'ResumeGapCheck', params: { next: 'preview' } },
 ];
 
 const ResumeViewScreen = () => {
@@ -135,6 +137,7 @@ const ResumeViewScreen = () => {
   // resume full fix (resumeV2): a resume made or edited with the gap check downloads / shares once it passes (the gap
   // check opens first); an older finished resume keeps download and share (the checklist is advice for it)
   const v2 = useFlag('resumeV2') === true;
+  const coachEnabled = useFlag(COACH_FLAG) === true;
   // owner (29 Nov): the one place it waits: a sheet naming the top item, "see what's missing" opens the template step's
   // missing tab; the page is the one measured here (live)
   const [livePage, setLivePage] = useState(null);
@@ -145,7 +148,7 @@ const ResumeViewScreen = () => {
   // back from a passed gap check with "download my resume": the download starts once (no second tap)
   const autoDone = useRef(false);
   useEffect(() => { if (route.params?.autoDownload && resume && loadState === 'ready' && !autoDone.current) { autoDone.current = true; handleSave(); } }, [resume, loadState]); // eslint-disable-line react-hooks/exhaustive-deps
-  const goEdit = (t) => (t.screen ? navigation.navigate(t.screen, { resumeId: resume._id }) : navigation.navigate('ResumeBuilder', { resumeId: resume._id, step: t.step }));
+  const goEdit = (t) => (t.screen ? navigation.navigate(t.screen, { resumeId: resume._id, ...t.params }) : navigation.navigate('ResumeBuilder', { resumeId: resume._id, step: t.step }));
 
   if (loadState === 'error' && !resume) {
     return (
@@ -153,7 +156,7 @@ const ResumeViewScreen = () => {
         <StatusBar barStyle="light-content" backgroundColor={T.ink} />
         <ScreenHeader dark title="preview" onBack={() => navigation.goBack()} />
         <View style={styles.center}>
-          <Text style={styles.centerText} accessibilityRole="alert">couldn't open this resume. please check your connection.</Text>
+          <Text style={styles.centerText} accessibilityRole="alert">couldn&apos;t open this resume. please check your connection.</Text>
           <TouchableOpacity onPress={() => setAttempt((n) => n + 1)} style={[styles.btn, styles.btnPrimary, { marginTop: 16, paddingHorizontal: 18 }]} accessibilityRole="button" accessibilityLabel="try again">
             <Text style={styles.btnPrimaryText}>try again</Text>
           </TouchableOpacity>
@@ -232,8 +235,14 @@ const ResumeViewScreen = () => {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.edits} style={styles.editsBar}>
         <Text style={styles.editsLabel} maxFontSizeMultiplier={M}>edit</Text>
+        {v2 && coachEnabled && !guestMode && !String(resume._id).startsWith('guest_') && (
+          <TouchableOpacity onPress={() => navigation.navigate('ResumeCoachChat', { resumeId: resume._id })} style={[styles.chip, styles.chatChip]} accessibilityRole="button" accessibilityLabel="build by chatting">
+            <Ionicons name="chatbubble-outline" size={16} color={T.ink} />
+            <Text style={[styles.chipText, styles.chatChipText]} maxFontSizeMultiplier={M}>Build by chatting</Text>
+          </TouchableOpacity>
+        )}
         {EDIT_TARGETS.map((t) => (
-          <TouchableOpacity key={t.label} onPress={() => goEdit(t)} style={styles.chip} accessibilityRole="button" accessibilityLabel={`edit ${t.label}`}>
+          <TouchableOpacity key={t.label} onPress={() => goEdit(t)} style={styles.chip} accessibilityRole="button" accessibilityLabel={t.label === 'missing' ? 'see what is missing' : `edit ${t.label}`}>
             <Text style={styles.chipText} maxFontSizeMultiplier={M}>{t.label}</Text>
           </TouchableOpacity>
         ))}
@@ -250,7 +259,7 @@ const ResumeViewScreen = () => {
         </TouchableOpacity>
       </View>
       {Platform.OS === 'ios' && !canSaveToFilesDialog() ? (
-        <Text style={styles.hint} maxFontSizeMultiplier={M}>Save to Files opens the share list: pick "Save to Files".</Text>
+        <Text style={styles.hint} maxFontSizeMultiplier={M}>Save to Files opens the share list: pick &quot;Save to Files&quot;.</Text>
       ) : null}
     </SafeAreaView>
   );
@@ -271,6 +280,8 @@ const styles = StyleSheet.create({
   edits: { alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, gap: 8 },
   editsLabel: { color: T.onInkMuted, fontFamily: F.bodySemi, fontSize: 12, marginRight: 2 },
   chip: { borderWidth: 1, borderColor: T.inkLine, borderRadius: 999, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
+  chatChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: T.yellow, borderColor: T.yellow, minHeight: 44 },
+  chatChipText: { color: T.ink, fontFamily: F.bodyBold },
   chipText: { color: T.white, fontFamily: F.bodySemi, fontSize: 13 },
   actions: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10 },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 14, minHeight: 50 },

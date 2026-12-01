@@ -6,7 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import Button from "../../../ui/Button";
 import { color as T, font as F, MAX_FONT_SCALE } from "../../../theme/tokens";
 
-export default function SuggestionList({ items = [], onKeep, keepLabel = "keep", single = false }) {
+export default function SuggestionList({ items = [], onKeep, keepLabel = "keep", single = false, disabled = false }) {
   const [lines, setLines] = useState(items);
   const [editing, setEditing] = useState(-1);
   const [kept, setKept] = useState([]);
@@ -14,10 +14,10 @@ export default function SuggestionList({ items = [], onKeep, keepLabel = "keep",
   const sig = items.join("\u0001");
   useEffect(() => { setLines(items); setKept([]); setEditing(-1); }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
   const remove = (i) => setLines((l) => l.filter((_, j) => j !== i));
-  const keep = (i) => {
+  const keep = async (i) => {
     const t = lines[i];
-    if (!t) return;
-    onKeep?.(single ? t : [t]);
+    if (!t || disabled) return;
+    if ((await onKeep?.(single ? t : [t])) === false) return;
     setKept((k) => [...k, t]);
     remove(i);
   };
@@ -32,13 +32,13 @@ export default function SuggestionList({ items = [], onKeep, keepLabel = "keep",
             <Text style={s.text} maxFontSizeMultiplier={MAX_FONT_SCALE}>{t}</Text>
           )}
           <View style={s.row}>
-            <Pressable onPress={() => keep(i)} style={s.btn} accessibilityRole="button" accessibilityLabel={`${keepLabel}: ${t}`}><Ionicons name="checkmark" size={18} color={T.success} /><Text style={[s.btnText, { color: T.success }]}>{keepLabel}</Text></Pressable>
-            <Pressable onPress={() => setEditing(editing === i ? -1 : i)} style={s.btn} accessibilityRole="button" accessibilityLabel={`edit: ${t}`}><Ionicons name="create-outline" size={18} color={T.ink} /><Text style={s.btnText}>edit</Text></Pressable>
-            <Pressable onPress={() => remove(i)} style={s.btn} accessibilityRole="button" accessibilityLabel={`remove: ${t}`}><Ionicons name="close" size={18} color={T.danger} /><Text style={[s.btnText, { color: T.danger }]}>remove</Text></Pressable>
+            <Pressable disabled={disabled} onPress={() => keep(i)} style={s.btn} accessibilityRole="button" accessibilityLabel={`${keepLabel}: ${t}`}><Ionicons name="checkmark" size={18} color={T.success} /><Text style={[s.btnText, { color: T.success }]}>{keepLabel}</Text></Pressable>
+            <Pressable disabled={disabled} onPress={() => setEditing(editing === i ? -1 : i)} style={s.btn} accessibilityRole="button" accessibilityLabel={`edit: ${t}`}><Ionicons name="create-outline" size={18} color={T.ink} /><Text style={s.btnText}>edit</Text></Pressable>
+            <Pressable disabled={disabled} onPress={() => remove(i)} style={s.btn} accessibilityRole="button" accessibilityLabel={`remove: ${t}`}><Ionicons name="close" size={18} color={T.danger} /><Text style={[s.btnText, { color: T.danger }]}>remove</Text></Pressable>
           </View>
         </View>
       ))}
-      {!single && lines.length > 1 && <Button title="keep all" variant="secondary" size="small" full={false} onPress={() => { onKeep?.(lines); setKept((k) => [...k, ...lines]); setLines([]); }} />}
+      {!single && lines.length > 1 && <Button title="keep all" variant="secondary" size="small" full={false} disabled={disabled} onPress={async () => { if ((await onKeep?.(lines)) === false) return; setKept((k) => [...k, ...lines]); setLines([]); }} />}
     </View>
   );
 }
@@ -48,7 +48,7 @@ const s = StyleSheet.create({
   item: { borderWidth: 1, borderColor: T.line, borderRadius: 14, padding: 10, marginBottom: 8, backgroundColor: T.card },
   text: { fontFamily: F.body, fontSize: 14.5, color: T.ink, lineHeight: 20 },
   input: { fontFamily: F.body, fontSize: 14.5, color: T.ink, minHeight: 44, borderWidth: 1, borderColor: T.ink, borderRadius: 10, padding: 8 },
-  row: { flexDirection: "row", gap: 4, marginTop: 6 },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 6 },
   btn: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44, paddingHorizontal: 8 },
   btnText: { fontFamily: F.bodySemi, fontSize: 13, color: T.ink },
   done: { fontFamily: F.bodyMedium, fontSize: 13, color: T.success, marginVertical: 6 },

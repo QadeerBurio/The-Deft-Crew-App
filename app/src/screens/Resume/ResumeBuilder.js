@@ -154,6 +154,7 @@ const ResumeBuilderScreen = () => {
   const aiProj = useAction(async (_c, task) => task(), runner("AI couldn't help right now"));
   const aiSummary = useAction(async (_c, task) => task(), runner("AI couldn't write a summary"));
   const aiSkills = useAction(async (_c, task) => task(), runner("AI couldn't suggest skills"));
+  const openChat = useAction(async (_c, task) => task(), runner("couldn't open the resume coach"));
   const finish = useAction(async (_c, task) => task(), runner('not saved'));
 
   // Step state: 1 to 7
@@ -1032,7 +1033,11 @@ const ResumeBuilderScreen = () => {
           })()}
           <ResumeStrength resume={buildLiveResume()} compact style={{ marginBottom: 12 }} onGoTo={(s, _key, stepKey) => goToStep(stepIdFor(s, stepKey, v2))} />
           {coachOn && <StepTip step={activeStep} programme={programme} />}
-          {coachOn && <CoachBar resume={currentResume ? buildLiveResume() : null} io={stepIo} onChat={() => navigation.navigate('ResumeCoachChat', currentResume?._id ? { resumeId: currentResume._id } : { track: newTrack || 'fresher' })} />}
+          {coachOn && <CoachBar resume={currentResume ? buildLiveResume() : null} io={stepIo} chatLoading={openChat.running} onChat={() => openChat.run(async () => {
+            if (guestMode) return requireAccount();
+            const draft = await ensureResume();
+            if (draft?._id) navigation.navigate('ResumeCoachChat', { resumeId: draft._id });
+          })} />}
           {problems.length > 0 && (
             <View style={styles.problemBox} accessibilityRole="alert" testID="finish-problems">
               <Text style={styles.problemTitle}>to finish, please add:</Text>

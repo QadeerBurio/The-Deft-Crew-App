@@ -58,11 +58,13 @@ global.__DEV__ = false;
   let route = { params: {} };
   const AuthContext = { _default: { user: { name: "Sana Khan", email: "sana@example.test" }, token: "tok", isGuest: false } };
   const picked = { file: null };
+  let coachEnabled = false;
   // AsyncStorage on the phone (drafts, saves waiting for a connection)
   const store = new Map();
   const storage = { getItem: async (k) => (store.has(k) ? store.get(k) : null), setItem: async (k, v) => { store.set(k, String(v)); }, removeItem: async (k) => { store.delete(k); } };
   const load = H.loader({
     react: React, "react-native": rn,
+    "../../hooks/useFlag": { __esModule: true, default: (flag) => coachEnabled && ["resumeV2", "resumeCoach"].includes(flag) },
     "@expo/vector-icons": { Ionicons: "Icon" },
     "react-native-keyboard-controller": { KeyboardAwareScrollView: "KeyboardAwareScrollView" },
     "react-native-safe-area-context": { SafeAreaView: "SafeAreaView", useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }) },
@@ -283,5 +285,16 @@ global.__DEV__ = false;
   ok(!/items\.filter\(\(_, i\) => i !== index\)/.test(src) && !/updated\[editing\w+Index\]/.test(src), "no position-based edits or deletes");
   ok(!/onBlur=\{savePersonalInfo\}/.test(src) && (src.match(/onBlur=\{savePersonalQuietly\}/g) || []).length === 8, "field blur saves in the background (errors logged, never unhandled)");
   ok(/usePreventRemove\(leaveUnsaved/.test(src), "header back, iOS swipe and Android back go through the unsaved-changes check");
+  console.log("-- chat from a fresh builder");
+  coachEnabled = true;
+  server.list = [];
+  server.count = null;
+  server.creates = 0;
+  m = await open({ track: "fresher" });
+  await tap(m, "build it by chatting", 35);
+  const chat = nav.calls.find((c) => c[1] === "ResumeCoachChat");
+  ok(server.creates === 1 && !!chat?.[2]?.resumeId && chat[2].resumeId === server.list[0]?._id && server.list[0].settings.track === "fresher", "opening chat saves the fresh resume and passes its ID");
+  m.unmount();
+
   done();
 })().catch((e) => { console.error("CRASH", e); process.exit(1); });
