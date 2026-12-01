@@ -44,7 +44,6 @@ import { perfMark } from "../lib/perf";
 import { hydrateQuery, writeHomeCache, pruneHomeCache } from "../lib/homeCache";
 import { navigateAnywhere } from "../navigation/routes";
 import CrewDailyCard from "../crew/CrewDailyCard";
-import CityCheckCard from "./home/CityCheckCard"; // P5b (flag cityCheck)
 import NextActionCard from "./home/NextActionCard"; // P5c (flag homeNextAction)
 import GoalsSheet from "./home/GoalsSheet"; // P5c (flag onboardingGoals)
 
@@ -449,8 +448,6 @@ export default function Home({ navigation }) {
             />
           </FadeInView>
 
-          {/* P5b (cityCheck, off): "is your city right?" once, right above the deals that use it */}
-          {signedIn && <CityCheckCard />}
 
           {/* near me / top discounts (guests: top discounts from public data) */}
           <View

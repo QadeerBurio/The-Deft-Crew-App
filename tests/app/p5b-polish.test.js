@@ -81,7 +81,7 @@ global.__DEV__ = false;
   m.unmount(); account.isGuest = false;
 
   const home = H.read("app/src/screens/Home.js");
-  ok(/import CityCheckCard from "\.\/home\/CityCheckCard";/.test(home) && /\{signedIn && <CityCheckCard \/>\}/.test(home), "Home shows it to signed-in students, above near me");
+  ok(!home.includes("CityCheckCard") && home.includes("<HomeNearMe"), "Home keeps nearby location without the city confirmation prompt");
   const signup = H.read("app/src/screens/SignupScreen.js");
   ok(/import \{ CITIES \} from "\.\/pkCities";/.test(signup) && /export const CITIES = \[/.test(H.read("app/src/screens/pkCities.js")), "the city list is shared with signup (moved unchanged)");
 
