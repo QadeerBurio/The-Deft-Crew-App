@@ -977,17 +977,7 @@ function CustomHeader({ navigation }) {
           {!searchVisible && (
             <>
               {/* P5-6 (flag headerSearch, off): the header's brand search (owner: add the button) */}
-              {headerSearchOn && (
-                <TouchableOpacity
-                  onPress={toggleSearch}
-                  style={styles.headerCircleBtn}
-                  hitSlop={4}
-                  accessibilityRole="button"
-                  accessibilityLabel="search brands"
-                >
-                  <Ionicons name="search-outline" size={19} color={T.ink} />
-                </TouchableOpacity>
-              )}
+              
               {!isGuest && (
                 <StreakChip onPress={() => setStreakSheetVisible(true)} />
               )}

@@ -11,7 +11,8 @@
 //                point at whoever shared it
 // The sheet has a visible close button and closes with Android back.
 import React, { useRef, useState } from "react";
-import { View, Text, Modal, TouchableOpacity, ActivityIndicator, Platform } from "react-native";
+import { View, Text, Modal, TouchableOpacity, ActivityIndicator, Platform, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ViewShot from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
 import QRCode from "react-native-qrcode-svg";
@@ -21,7 +22,6 @@ import { inviteLink } from "../growth/inviteLinks";
 import useFlag from "../hooks/useFlag";
 
 const W = 300; // preview width; captured at 1080 × 1350 (4:5)
-const H = 375;
 
 function lines(variant, data) {
   switch (variant) {
@@ -33,30 +33,31 @@ function lines(variant, data) {
   }
 }
 
-export function ShareCardView({ variant = "invite", code, data, links = false }) {
+export function ShareCardView({ variant = "invite", code, data, links = false, width = W }) {
+  const scale = width / W;
   const own = variant === "confession" && /^https:\/\//.test(String(data?.url || ""));
   // r9: the QR is gettdc.pk/i/<code> only with launchLinks on; otherwise the store page (works today)
   const link = own ? String(data.url) : inviteLink(code, "direct", { links, os: Platform.OS });
   if (own) code = null;
   const t = lines(variant, data);
   return (
-    <View style={{ width: W, height: H, backgroundColor: T.ink, borderRadius: 24, padding: 22, justifyContent: "space-between" }} collapsable={false}>
+    <View style={{ width, height: width * 1.25, backgroundColor: T.ink, borderRadius: 24 * scale, padding: 22 * scale, justifyContent: "space-between" }} collapsable={false}>
       <View style={{ alignSelf: "flex-start", backgroundColor: T.yellow, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 }}>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: F.headingBold, fontSize: 16, color: T.ink }}>tdc</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: F.headingBold, fontSize: 16 * scale, color: T.ink }}>tdc</Text>
       </View>
       <View>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: F.headingBold, fontSize: t.quote ? 18 : 26, lineHeight: t.quote ? 24 : 30, color: T.white }} numberOfLines={t.quote ? 8 : 3}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: F.headingBold, fontSize: (t.quote ? 18 : 26) * scale, lineHeight: (t.quote ? 24 : 30) * scale, color: T.white }} numberOfLines={t.quote ? 8 : 3}>
           {t.quote ? `“${t.big}”` : t.big}
         </Text>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: F.body, fontSize: 14, color: T.onInkMuted, marginTop: 8 }}>{t.small}</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: F.body, fontSize: 14 * scale, color: T.onInkMuted, marginTop: 8 * scale }}>{t.small}</Text>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <View style={{ flex: 1, paddingRight: 12 }}>
-          {!!code && <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: F.bodyBold, fontSize: 15, color: T.yellow, letterSpacing: 1 }}>code {String(code).toUpperCase()}</Text>}
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: F.body, fontSize: 11, color: T.onInkMuted, marginTop: 2 }} numberOfLines={1}>{link.replace(/^https:\/\//, "").replace(/\?.*$/, "")}</Text>
+          {!!code && <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: F.bodyBold, fontSize: 15 * scale, color: T.yellow, letterSpacing: 1 }}>code {String(code).toUpperCase()}</Text>}
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: F.body, fontSize: 11 * scale, color: T.onInkMuted, marginTop: 2 }} numberOfLines={1}>{link.replace(/^https:\/\//, "").replace(/\?.*$/, "")}</Text>
         </View>
         <View style={{ backgroundColor: T.white, padding: 6, borderRadius: 10 }}>
-          <QRCode value={link} size={64} color={T.ink} backgroundColor={T.white} ecl="M" />
+          <QRCode value={link} size={64 * scale} color={T.ink} backgroundColor={T.white} ecl="M" />
         </View>
       </View>
     </View>
@@ -65,41 +66,72 @@ export function ShareCardView({ variant = "invite", code, data, links = false })
 
 export default function ShareCardSheet({ visible, onClose, variant = "invite", code, data, onShared }) {
   const links = useFlag("launchLinks") === true;
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const previewWidth = Math.max(1, Math.min(W, width - insets.left - insets.right - 40, Math.max(180, (height - insets.top - insets.bottom - 180) / 1.25)));
   const shot = useRef(null);
+  const sharing = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const close = () => {
+    if (sharing.current) return;
+    setError("");
+    onClose();
+  };
   const share = async () => {
+    if (sharing.current) return;
+    sharing.current = true;
     setBusy(true); setError("");
     try {
-      const uri = await shot.current.capture();
-      if (!(await Sharing.isAvailableAsync())) throw new Error("sharing unavailable");
-      await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: "share", UTI: "public.png" });
+      if (!(await Sharing.isAvailableAsync())) {
+        setError("Image sharing is unavailable on this device.");
+        return;
+      }
+      const uri = await shot.current?.capture();
+      if (!uri) throw new Error("Image capture did not produce a file.");
+      await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: "Share image", UTI: "public.png" });
       onShared?.(variant);
-    } catch (e) {
-      setError("couldn't share the card. try again.");
+    } catch {
+      setError("Couldn’t share the image. Please try again.");
     } finally {
+      sharing.current = false;
       setBusy(false);
     }
   };
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: T.overlay, justifyContent: "flex-end" }}>
-        <View style={{ backgroundColor: T.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 34, alignItems: "center" }}>
-          <View style={{ alignSelf: "stretch", flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: F.headingBold, fontSize: 18, color: T.ink }}>share as image</Text>
-            <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="close" hitSlop={12} style={{ minWidth: 44, minHeight: 44, alignItems: "flex-end", justifyContent: "center" }}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
+      <View style={[styles.overlay, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
+        <View style={[styles.sheet, { paddingBottom: Math.max(16, insets.bottom) }]}>
+          <View style={styles.header}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.title}>Share as an image</Text>
+            <TouchableOpacity onPress={close} disabled={busy} accessibilityRole="button" accessibilityLabel="close" style={styles.close}>
               <Ionicons name="close" size={22} color={T.ink} />
             </TouchableOpacity>
           </View>
-          <ViewShot ref={shot} options={{ format: "png", quality: 1, width: 1080, height: 1350 }}>
-            <ShareCardView variant={variant} code={code} data={data} links={links} />
-          </ViewShot>
-          {!!error && <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: F.body, fontSize: 13, color: T.textMuted, marginTop: 10 }}>{error}</Text>}
-          <TouchableOpacity onPress={share} disabled={busy} accessibilityRole="button" accessibilityLabel="share the card" style={{ alignSelf: "stretch", minHeight: 48, borderRadius: 24, backgroundColor: T.ink, alignItems: "center", justifyContent: "center", marginTop: 16 }}>
-            {busy ? <ActivityIndicator color={T.yellow} /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={{ fontFamily: F.bodyBold, fontSize: 15, color: T.yellow }}>share</Text>}
+          <ScrollView style={styles.previewScroll} contentContainerStyle={styles.preview}>
+            <ViewShot ref={shot} options={{ format: "png", quality: 1, width: 1080, height: 1350 }}>
+              <ShareCardView variant={variant} code={code} data={data} links={links} width={previewWidth} />
+            </ViewShot>
+          </ScrollView>
+          {!!error && <Text accessibilityRole="alert" maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.error}>{error}</Text>}
+          <TouchableOpacity onPress={share} disabled={busy} accessibilityRole="button" accessibilityLabel="share the card" accessibilityState={{ disabled: busy, busy }} style={styles.share}>
+            {busy ? <ActivityIndicator color={T.ink} /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.shareText}>Share image</Text>}
           </TouchableOpacity>
         </View>
       </View>
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: T.overlay, justifyContent: "flex-end" },
+  sheet: { flexShrink: 1, maxHeight: "100%", backgroundColor: T.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 12 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  title: { flexShrink: 1, marginRight: 12, fontFamily: F.headingBold, fontSize: 20, color: T.ink },
+  close: { width: 44, height: 44, borderRadius: 22, backgroundColor: T.sand, alignItems: "center", justifyContent: "center" },
+  previewScroll: { flexGrow: 0, flexShrink: 1 },
+  preview: { alignItems: "center" },
+  error: { fontFamily: F.body, fontSize: 13, color: T.danger, marginTop: 10 },
+  share: { minHeight: 48, borderRadius: 24, backgroundColor: T.yellow, alignItems: "center", justifyContent: "center", marginTop: 16, paddingHorizontal: 16 },
+  shareText: { fontFamily: F.bodyBold, fontSize: 15, color: T.ink },
+});

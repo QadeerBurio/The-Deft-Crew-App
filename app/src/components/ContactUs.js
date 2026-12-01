@@ -32,7 +32,7 @@ export default function ContactUs() {
     <DocScreen title="help & support">
       <DocHero title="get in touch" line="Our team at tdc is ready to assist you with any student offer queries." />
 
-      <SafetyLinks />
+      <View style={s.safetySection}><SafetyLinks cards /></View>
       <DocSection title="contact methods" />
       <View style={s.list}>
         {contacts.map((c, i) => (
@@ -76,6 +76,7 @@ export default function ContactUs() {
 }
 
 const s = StyleSheet.create({
+  safetySection: { marginTop: 16 },
   list: { borderRadius: 22, backgroundColor: T.card, borderWidth: 1, borderColor: T.line, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 12, minHeight: 64 },
   rowLine: { borderTopWidth: 1, borderTopColor: T.lineSoft },

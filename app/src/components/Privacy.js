@@ -3,6 +3,7 @@ import React from "react";
 import { Linking, TouchableOpacity, View, Text, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { DocScreen, DocHero, DocSection, DocCard, DocFooter } from "../ui/DocPage";
+import { SafetyLinkCards } from "./SafetyReport";
 import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 
 export const PRIVACY_URL = "https://gettdc.pk/privacy";
@@ -56,6 +57,9 @@ export default function PrivacyScreen() {
   return (
     <DocScreen title="Privacy Center">
       <DocHero kicker="TRUST & SAFETY" title="Your Privacy Matters" line="Your data is encrypted and stays private." />
+
+      <DocSection title="Child safety" />
+      <SafetyLinkCards />
 
       <DocSection title="Data Handling" />
       {privacyPoints.map((p) => (

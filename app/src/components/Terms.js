@@ -1,7 +1,7 @@
 // app/src/components/Terms.js — Terms of Service (drawer). Wording unchanged; design system layout.
 import React from "react";
 import { DocScreen, DocHero, DocSection, DocCard, DocFooter } from "../ui/DocPage";
-import { SafetyContactLink, SafetyPolicyLink } from "./SafetyReport";
+import { SafetyLinkCards } from "./SafetyReport";
 
 const terms = [
   {
@@ -50,8 +50,7 @@ export default function TermsScreen() {
         line="By using tdc, you agree to these terms. Here's the short version."
       />
       <DocSection title="Terms & Conditions" />
-      <SafetyPolicyLink />
-      <SafetyContactLink />
+      <SafetyLinkCards />
       {terms.map((t) => (
         <DocCard key={t.title} icon={t.icon} title={t.title} body={t.content} />
       ))}

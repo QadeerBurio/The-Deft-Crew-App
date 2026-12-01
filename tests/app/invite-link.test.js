@@ -107,11 +107,11 @@ const asMock = { "@react-native-async-storage/async-storage": { __esModule: true
   console.log("── ui/ShareCard.js");
   {
     const { React, mount } = H.makeReact();
-    const { rn } = H.makeRN({ ActivityIndicator: "ActivityIndicator" });
-    const shared = []; let captured = 0;
+    const { rn } = H.makeRN({ ActivityIndicator: "ActivityIndicator", useWindowDimensions: () => ({ width: 290, height: 540 }) });
+    const shared = []; let captured = 0; let available = false;
     const ViewShot = React.forwardRef(function ViewShot(p, ref) { if (ref && typeof ref === "object") ref.current = { capture: async () => { captured++; return "file:///card.png"; } }; return React.createElement("ViewShot", { options: p.options }, p.children); });
     let linksOn = false; // r9: launchLinks
-    const load = H.loader({ "/hooks/useFlag": { __esModule: true, default: (n) => (n === "launchLinks" ? linksOn : null) }, react: React, "react-native": rn, "react-native-view-shot": { __esModule: true, default: ViewShot }, "expo-sharing": { isAvailableAsync: async () => true, shareAsync: async (u, o) => shared.push({ u, o }) }, "react-native-qrcode-svg": { __esModule: true, default: function QRCode(p) { return React.createElement("QRCode", p); } }, "@expo/vector-icons": { Ionicons: "Icon" }, ...asMock });
+    const load = H.loader({ "/hooks/useFlag": { __esModule: true, default: (n) => (n === "launchLinks" ? linksOn : null) }, react: React, "react-native": rn, "react-native-safe-area-context": { useSafeAreaInsets: () => ({ top: 20, bottom: 16, left: 0, right: 0 }) }, "react-native-view-shot": { __esModule: true, default: ViewShot }, "expo-sharing": { isAvailableAsync: async () => available, shareAsync: async (u, o) => shared.push({ u, o }) }, "react-native-qrcode-svg": { __esModule: true, default: function QRCode(p) { return React.createElement("QRCode", p); } }, "@expo/vector-icons": { Ionicons: "Icon" }, ...asMock });
     const SC = load(path.join(H.SRC, "ui/ShareCard.js"));
     const done2 = [];
     const m = mount(React.createElement(SC.default, { visible: true, onClose() {}, variant: "invite", code: "aisha1", onShared: (v) => done2.push(v) }));
@@ -125,7 +125,12 @@ const asMock = { "@react-native-async-storage/async-storage": { __esModule: true
     ok(H.find(mOn.tree, (x) => x.type === "QRCode")?.props.value === "https://gettdc.pk/i/AISHA1?c=direct", "…launchLinks on: a QR of the gettdc.pk invite link");
     mOn.unmount(); linksOn = false;
     ok(shot && shot.props.options.width === 1080 && shot.props.options.height === 1350, "captured at 1080 × 1350");
+    ok(qr.props.size < 64, "image preview scales down on a narrow screen");
     await H.byLabel(m.tree, "share the card").props.onPress(); await tick();
+    ok(captured === 0 && H.textOf(m.tree).includes("Image sharing is unavailable"), "unavailable image sharing explains the problem without capturing");
+    available = true;
+    const share = H.byLabel(m.tree, "share the card").props.onPress;
+    await Promise.all([share(), share()]); await tick();
     ok(captured === 1 && shared[0]?.u === "file:///card.png" && shared[0].o.mimeType === "image/png" && done2[0] === "invite", "share: capture → expo-sharing (png) → onShared('invite')");
     const c = mount(React.createElement(SC.ShareCardView, { variant: "confession", code: "AISHA1", data: { text: "the canteen chai is elite", handle: "@ziddi-project-343" } }));
     ok(H.textOf(c.tree).includes("the canteen chai is elite") && !H.textOf(c.tree).includes("ziddi") && H.textOf(c.tree).includes("sent from tdc confessions"), "confession card: the text only, never a handle");
@@ -146,6 +151,7 @@ const asMock = { "@react-native-async-storage/async-storage": { __esModule: true
   ok(/if \(growth && referralCode\) return inviteLink\(referralCode, 'direct', linkOpts\);/.test(pts) && /const msg = growth && referralCode \? inviteMessage\(referralCode, 'direct', linkOpts\) :\s*`join the crew\./.test(pts), "…share link and text change only with growthV2 (today's text kept)");
   ok(/const linksOn = useFlag\('launchLinks'\) === true;/.test(pts) && /\{ links: linksOn, os: Platform\.OS \}/.test(pts) && /inviteMessage\(referralCode, 'wa', linkOpts\)/.test(pts), "Points (r9): every invite link and text passes launchLinks (gettdc.pk/i/ only when on)");
   ok(/\{growth && \(\s*<TouchableOpacity onPress=\{onShareWhatsApp\}/.test(pts) && /\{growth && <ReferralLeaderboard/.test(pts) && /\{cardsOn && !!referralCode && \(\s*<ShareCardSheet/.test(pts), "…WhatsApp button and leaderboard only with growthV2; the share card only with shareCards");
+  ok(/Linking\.openURL\(url\)\.catch\(\(\) => Share\.share\(/.test(pts), "a failed WhatsApp open falls back to native sharing");
   ok(/'friend joins: \+50 pts\. friend sorts first card: \+100 more\.'/.test(pts), "…flag off: today's code hint unchanged");
   ok(/\? 'your friend gets 100 points and you get 150 when they join and verify their email\.'/.test(pts) && !/you both get 100 points/.test(pts), "…growthV2 code hint: the owner's reward line (friend 100, you 150, after the e-mail is verified)");
   // P1 follow-up: the App Store link is country-neutral for everyone (it was the Brazil store page)

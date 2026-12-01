@@ -153,12 +153,14 @@ export const styles = StyleSheet.create({
     borderWidth: 1, borderColor: T.line,
   },
   codeHint: { fontSize: 12, color: T.textMuted, fontFamily: F.bodyMedium, marginTop: 10, lineHeight: 17 },
-  shareBtn: { marginTop: 14, borderRadius: 14, overflow: 'hidden' },
-  shareGradient: {
-    flexDirection: 'row', paddingVertical: 14,
+  shareActions: { marginTop: 14, gap: 8 },
+  shareBtn: {
+    minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.sand,
+    flexDirection: 'row', paddingHorizontal: 14, paddingVertical: 12,
     alignItems: 'center', justifyContent: 'center', gap: 8,
   },
-  shareText: { color: T.ink, fontFamily: F.bodyBold, fontSize: 14 },
+  sharePrimary: { backgroundColor: T.yellow, borderColor: T.yellow },
+  shareText: { flexShrink: 1, textAlign: 'center', color: T.ink, fontFamily: F.bodyBold, fontSize: 14 },
 
   // Sections
   section: { paddingHorizontal: 16, marginTop: 22 },

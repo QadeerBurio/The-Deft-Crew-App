@@ -41,62 +41,51 @@ const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
                       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const formatDate = (value) => {
-  if (value === null || value === undefined || value === '') return ''; // hidden, not "TBD"
+  const input = String(value ?? '').trim();
+  if (!input) return '';
 
-  // If it's already a formatted string (contains letters), return as-is
-  if (typeof value === 'string' && /[a-zA-Z]/.test(value)) {
-    return value;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(input);
+  if (iso) {
+    const [, year, month, day] = iso;
+    const date = new Date(`${year}-${month}-${day}T00:00:00Z`);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== iso[0].slice(0, 10)) {
+      return '';
+    }
+    return `${Number(day)} ${MONTHS_SHORT[Number(month) - 1]} ${year}`;
   }
 
-  const numValue = typeof value === 'number' ? value : parseFloat(value);
-  if (!isNaN(numValue) && isFinite(numValue)) {
-    // 1️⃣ Unix timestamp in MILLISECONDS (e.g. 1767225600000 for 2026)
-    //    Range: ~2001 to ~2286
-    if (numValue > 1000000000000 && numValue < 10000000000000) {
-      const d = new Date(numValue);
-      if (!isNaN(d.getTime())) {
-        return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
-      }
+  let date;
+  if (/^\d+(?:\.\d+)?$/.test(input)) {
+    const number = Number(input);
+    if (/^(19|20|21)\d{2}$/.test(input)) return input;
+    if (number >= 1e12 && number < 1e13) {
+      date = new Date(number);
+    } else if (number >= 1e9 && number < 1e10) {
+      date = new Date(number * 1000);
+    } else if (number >= 1 && number <= 2958465) {
+      date = new Date(Date.UTC(1899, 11, 30) + Math.floor(number) * 86400000);
     }
-    // 2️⃣ Unix timestamp in SECONDS (e.g. 1767225600 for 2026)
-    //    Range: ~2001 to ~2286
-    if (numValue > 1000000000 && numValue < 10000000000) {
-      const d = new Date(numValue * 1000);
-      if (!isNaN(d.getTime())) {
-        return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
-      }
-    }
-    // 3️⃣ Excel serial date — ONLY if in the valid Excel range (1 to 2958465)
-    //    Excel epoch: 30 Dec 1899
-    //    2958465 = 31 Dec 9999
-    if (numValue >= 1 && numValue <= 2958465) {
-      const excelEpoch = Date.UTC(1899, 11, 30);
-      const msPerDay = 24 * 60 * 60 * 1000;
-      const dateObj = new Date(excelEpoch + Math.floor(numValue) * msPerDay);
-      if (!isNaN(dateObj.getTime())) {
-        const day = dateObj.getUTCDate();
-        const month = MONTHS_SHORT[dateObj.getUTCMonth()];
-        const year = dateObj.getUTCFullYear();
-        return `${day} ${month} ${year}`;
-      }
-    }
-    // 4️⃣ Year-only value (e.g. 2026)
-    if (numValue >= 1900 && numValue <= 2100 && Number.isInteger(numValue)) {
-      return `${numValue}`;
-    }
+  } else if (/[a-z]/i.test(input)) {
+    return input;
+  } else {
+    date = new Date(input);
+    if (Number.isNaN(date.getTime())) return '';
+    return `${date.getDate()} ${MONTHS_SHORT[date.getMonth()]} ${date.getFullYear()}`;
   }
 
-  // 5️⃣ Try native Date parsing for strings like "2026-01-15"
-  if (typeof value === 'string') {
-    const d = new Date(value);
-    if (!isNaN(d.getTime())) {
-      return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
-    }
-    if (value.length <= 20) return value;
-  }
-
-  return ''; // unreadable date: hidden, not "TBD"
+  if (!date || Number.isNaN(date.getTime())) return '';
+  return `${date.getUTCDate()} ${MONTHS_SHORT[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 };
+
+const getApplicationDates = (program) => [
+  { label: 'application opens', value: formatDate(program?.appStart) },
+  { label: 'application deadline', value: formatDate(program?.deadline), deadline: true },
+  {
+    label: 'scholarship deadline',
+    value: program?.scholarship?.active === false ? '' : formatDate(program?.scholarship?.deadline),
+    deadline: true,
+  },
+].filter(({ value }) => value);
 
 const ExchangeScreen = ({ navigation }) => {
   const { token, isGuest, logout, user } = useContext(AuthContext);
@@ -350,8 +339,7 @@ const ExchangeScreen = ({ navigation }) => {
     const scaleAnim = useRef(new Animated.Value(0.97)).current;
     const opacityAnim = useRef(new Animated.Value(0)).current;
 
-    const hasAppStart = !!formatDate(item.appStart);
-    const hasDeadline = !!formatDate(item.deadline);
+    const dates = getApplicationDates(item);
     const meta = [item.location, item.duration].filter(Boolean).join(' · ');
 
     useEffect(() => {
@@ -403,20 +391,14 @@ const ExchangeScreen = ({ navigation }) => {
             )}
           </View>
 
-          {(hasAppStart || hasDeadline) && (
+          {dates.length > 0 && (
             <View style={EX.dates}>
-              {hasAppStart && (
-                <View style={{ flex: 1 }}>
-                  <Text style={EX.dateLabel}>opens</Text>
-                  <Text style={EX.dateValue}>{formatDate(item.appStart).toLowerCase()}</Text>
+              {dates.map(({ label, value, deadline }) => (
+                <View key={label} style={EX.dateEntry}>
+                  <Text style={[EX.dateLabel, deadline && { color: T.danger }]}>{label}</Text>
+                  <Text style={[EX.dateValue, deadline && { color: T.danger }]}>{value.toLowerCase()}</Text>
                 </View>
-              )}
-              {hasDeadline && (
-                <View style={{ flex: 1 }}>
-                  <Text style={[EX.dateLabel, { color: T.danger }]}>deadline</Text>
-                  <Text style={[EX.dateValue, { color: T.danger }]}>{formatDate(item.deadline).toLowerCase()}</Text>
-                </View>
-              )}
+              ))}
             </View>
           )}
 
@@ -440,6 +422,8 @@ const ExchangeScreen = ({ navigation }) => {
     handleViewDetails(program);
     return true;
   }, !loading);
+
+  const selectedDates = getApplicationDates(selectedProgram);
 
   if (error) {
     return (
@@ -659,24 +643,16 @@ const ExchangeScreen = ({ navigation }) => {
                     <Text style={styles.emptyTextSmall}>no specific requirements listed.</Text>
                   )}
 
-                  {(!!formatDate(selectedProgram.appStart) || !!formatDate(selectedProgram.deadline)) && (
+                  {selectedDates.length > 0 && (
                     <View style={styles.modalDateInfo}>
-                      {!!formatDate(selectedProgram.appStart) && (
-                        <View style={styles.modalDateBox}>
-                          <Text style={styles.modalDateLabel}>application opens</Text>
-                          <Text style={styles.modalDateValue}>
-                            {formatDate(selectedProgram.appStart).toLowerCase()}
+                      {selectedDates.map(({ label, value, deadline }) => (
+                        <View key={label} style={styles.modalDateBox}>
+                          <Text style={[styles.modalDateLabel, deadline && { color: T.danger }]}>{label}</Text>
+                          <Text style={[styles.modalDateValue, deadline && { color: T.danger }]}>
+                            {value.toLowerCase()}
                           </Text>
                         </View>
-                      )}
-                      {!!formatDate(selectedProgram.deadline) && (
-                        <View style={styles.modalDateBox}>
-                          <Text style={[styles.modalDateLabel, { color: T.danger }]}>deadline</Text>
-                          <Text style={[styles.modalDateValue, { color: T.danger }]}>
-                            {formatDate(selectedProgram.deadline).toLowerCase()}
-                          </Text>
-                        </View>
-                      )}
+                      ))}
                     </View>
                   )}
                 </>
@@ -970,8 +946,8 @@ const styles = StyleSheet.create({
   },
   reqText: { fontSize: 14, color: T.ink, fontFamily: F.bodyMedium, flex: 1 },
   emptyTextSmall: { fontSize: 14, fontFamily: F.body, color: T.textFaint, paddingVertical: 12 },
-  modalDateInfo: { flexDirection: 'row', backgroundColor: T.sand, borderRadius: 14, padding: 16, marginTop: 20 },
-  modalDateBox: { flex: 1, alignItems: 'center' },
+  modalDateInfo: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, backgroundColor: T.sand, borderRadius: 14, padding: 16, marginTop: 20 },
+  modalDateBox: { flexGrow: 1, flexBasis: '45%' },
   modalDateDivider: { width: 1, backgroundColor: T.sand },
   modalDateLabel: { fontSize: 12, fontFamily: F.bodyBold, color: T.textMuted, marginBottom: 4 },
   modalDateValue: { fontSize: 15, fontFamily: F.bodyBold, color: T.ink },
@@ -1061,7 +1037,8 @@ const EX = StyleSheet.create({
   cardMeta: { fontFamily: F.body, fontSize: 12.5, color: T.textMuted, marginTop: 2 },
   degreePill: { height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: 'center' },
   degreeText: { fontFamily: F.bodyBold, fontSize: 12 },
-  dates: { flexDirection: 'row', gap: 12, marginTop: 14, padding: 12, borderRadius: 16, backgroundColor: T.sand },
+  dateEntry: { flexGrow: 1, flexBasis: '45%' },
+  dates: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 14, padding: 12, borderRadius: 16, backgroundColor: T.sand },
   dateLabel: { fontFamily: F.bodyBold, fontSize: 11.5, color: T.textMuted },
   dateValue: { fontFamily: F.bodyBold, fontSize: 14, color: T.ink, marginTop: 2 },
   cardFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: T.lineSoft },

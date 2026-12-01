@@ -44,6 +44,13 @@ export function SafetyContactLink({ card = false }) {
   </Pressable>;
 }
 
+export function SafetyLinkCards() {
+  return <View style={styles.cardLinks}>
+    <SafetyPolicyLink card />
+    <SafetyContactLink card />
+  </View>;
+}
+
 export function SafetyLinks({ cards = false }) {
   const [open, setOpen] = useState(false);
   return <View style={cards ? styles.cardLinks : undefined}>

@@ -263,6 +263,7 @@ const PointsScreen = () => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const headerFade = useRef(new Animated.Value(0)).current;
   const shareScale = useRef(new Animated.Value(1)).current;
+  const shareInFlight = useRef(false);
   const heroPulse = useRef(new Animated.Value(1)).current;
   const isMounted = useRef(true);
 
@@ -334,6 +335,8 @@ const PointsScreen = () => {
   }, [referralCode, growth, linkOpts]);
 
   const onShare = useCallback(async () => {
+    if (!referralCode || shareInFlight.current) return;
+    shareInFlight.current = true;
     Animated.sequence([
       Animated.timing(shareScale, { toValue: 0.95, duration: 60, useNativeDriver: true }),
       Animated.timing(shareScale, { toValue: 1, duration: 60, useNativeDriver: true }),
@@ -350,19 +353,23 @@ const PointsScreen = () => {
       await Share.share({ message: msg, title: 'The Deft Crew' });
     } catch (e) {
       if (e.message !== 'User did not share') Alert.alert('Error', plainError(e, "Couldn't open sharing. Please try again."));
+    } finally {
+      shareInFlight.current = false;
     }
   }, [referralCode, getShareLink, shareScale, growth, ambassadorV2]);
 
   // P1 (growthV2): WhatsApp first (most used in Pakistan); without WhatsApp, the normal share sheet
   const onShareWhatsApp = useCallback(async () => {
-    if (!referralCode) return;
+    if (!referralCode || shareInFlight.current) return;
+    shareInFlight.current = true;
     const text = inviteMessage(referralCode, 'wa', linkOpts);
     try {
       const url = `whatsapp://send?text=${encodeURIComponent(text)}`;
-      if (await Linking.canOpenURL(url)) await Linking.openURL(url);
-      else await Share.share({ message: text, title: 'The Deft Crew' });
+      await Linking.openURL(url).catch(() => Share.share({ message: text, title: 'The Deft Crew' }));
     } catch (e) {
-      Alert.alert('Error', plainError(e, "Couldn't open sharing. Please try again."));
+      if (e.message !== 'User did not share') Alert.alert('Error', plainError(e, "Couldn't open sharing. Please try again."));
+    } finally {
+      shareInFlight.current = false;
     }
   }, [referralCode, linkOpts]);
 
@@ -451,33 +458,27 @@ const PointsScreen = () => {
                   : 'friend joins: +50 pts. friend sorts first card: +100 more.'}
               </Text>
 
-              {growth && (
-                <TouchableOpacity onPress={onShareWhatsApp} style={[styles.shareBtn, { marginBottom: 8 }]} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="share on whatsapp">
-                  <LinearGradient colors={[T.yellow, T.yellow]} style={styles.shareGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
-                    <Ionicons name="logo-whatsapp" size={18} color={T.ink} />
-                    <Text style={styles.shareText}>share on whatsapp</Text>
-                  </LinearGradient>
-                </TouchableOpacity>
-              )}
+              {!!referralCode && <View style={styles.shareActions}>
+                {growth && (
+                  <TouchableOpacity onPress={onShareWhatsApp} style={[styles.shareBtn, styles.sharePrimary]} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="share on whatsapp">
+                      <Ionicons name="logo-whatsapp" size={18} color={T.ink} />
+                      <Text style={styles.shareText}>Share on WhatsApp</Text>
+                  </TouchableOpacity>
+                )}
 
-              <Animated.View style={{ transform: [{ scale: shareScale }] }}>
-                <TouchableOpacity onPress={onShare} style={styles.shareBtn} activeOpacity={0.85}>
-                  <LinearGradient
-                    colors={[T.yellow, T.yellow]}
-                    style={styles.shareGradient}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                  >
-                    <Ionicons name="share-social-outline" size={18} color={T.ink} />
-                    <Text style={styles.shareText}>{growth ? 'more ways to share' : 'share my code'}</Text>
-                  </LinearGradient>
-                </TouchableOpacity>
-              </Animated.View>
-              {cardsOn && !!referralCode && (
-                <TouchableOpacity onPress={() => setCardOpen(true)} accessibilityRole="button" accessibilityLabel="share as image" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
-                  <Text style={{ fontFamily: F.bodySemi, fontSize: 14, color: T.yellow, textDecorationLine: 'underline' }}>share as image</Text>
-                </TouchableOpacity>
-              )}
+                <Animated.View style={{ transform: [{ scale: shareScale }] }}>
+                  <TouchableOpacity onPress={onShare} style={[styles.shareBtn, !growth && styles.sharePrimary]} activeOpacity={0.85} accessibilityRole="button">
+                      <Ionicons name="share-social-outline" size={18} color={T.ink} />
+                      <Text style={styles.shareText}>{growth ? 'More ways to share' : 'Share my code'}</Text>
+                  </TouchableOpacity>
+                </Animated.View>
+                {cardsOn && (
+                  <TouchableOpacity onPress={() => { if (!shareInFlight.current) setCardOpen(true); }} accessibilityRole="button" accessibilityLabel="Share as an image" style={styles.shareBtn}>
+                    <Ionicons name="image-outline" size={18} color={T.ink} />
+                    <Text style={styles.shareText}>Share as an image</Text>
+                  </TouchableOpacity>
+                )}
+              </View>}
             </View>
 
             {/* ── P1-4: top inviters (growthV2) ── */}
