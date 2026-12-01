@@ -1,3 +1,5 @@
+import SkillshareHeader from './SkillshareHeader';
+import Skeleton from '../../ui/Skeleton';
 // screens/MyMatches.js
 import React, { useState, useEffect, useContext, useCallback, useRef, memo } from 'react';
 import {
@@ -6,7 +8,6 @@ import {
   StyleSheet,
   FlatList,
   TouchableOpacity,
-  ActivityIndicator,
   RefreshControl,
   StatusBar,
   Platform,
@@ -99,7 +100,7 @@ const MatchRow = memo(function MatchRow({ item, onPress }) {
 export default function MyMatches({ navigation }) {
   const { getCurrentUserId, isGuest, setIsGuest } = useContext(AuthContext);
   const insets = useSafeAreaInsets();
-  const currentUserId = getCurrentUserId();
+  const currentUserId = getCurrentUserId?.();
   const cached = currentUserId ? matchesCache.get(currentUserId) : null;
   const [matches, setMatches] = useState(cached || []);
   const [loading, setLoading] = useState(!cached);
@@ -110,10 +111,13 @@ export default function MyMatches({ navigation }) {
   const fetchingRef = useRef(false);
   const mountedRef = useRef(true);
 
-  useEffect(() => () => { mountedRef.current = false; }, []);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   const fetchMatches = useCallback(async () => {
-    const userId = getCurrentUserId();
+    const userId = getCurrentUserId?.();
     if (!userId || isGuest) {
       setLoading(false);
       setRefreshing(false);
@@ -197,24 +201,17 @@ export default function MyMatches({ navigation }) {
 
   if (isGuest) {
     return (
-      <SafeAreaView style={styles.centerContainer} edges={['top']}>
+      <SafeAreaView style={styles.container} edges={['top']}>
         <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-        <Ionicons name="chatbubbles-outline" size={56} color={T.textFaint} />
-        <Text style={styles.emptyTitle}>welcome back!</Text>
-        <Text style={styles.emptySubtext}>Login to view your chats and connect with others</Text>
-        <TouchableOpacity style={styles.loginButton} onPress={() => goToAuth(setIsGuest)}>
-          <Text style={styles.loginButtonText}>login</Text>
-        </TouchableOpacity>
-      </SafeAreaView>
-    );
-  }
-
-  if (loading && !refreshing && matches.length === 0) {
-    return (
-      <SafeAreaView style={styles.centerContainer} edges={['top']}>
-        <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-        <ActivityIndicator size="large" color={BRAND} />
-        <Text style={styles.loadingText}>loading your chats...</Text>
+        <SkillshareHeader active="MyMatches" navigation={navigation} onBack={goBack} />
+        <View style={styles.centerContainer}>
+          <Ionicons name="chatbubbles-outline" size={56} color={T.textFaint} />
+          <Text style={styles.emptyTitle}>welcome back!</Text>
+          <Text style={styles.emptySubtext}>Login to view your chats and connect with others</Text>
+          <TouchableOpacity style={styles.loginButton} onPress={() => goToAuth(setIsGuest)}>
+            <Text style={styles.loginButtonText}>login</Text>
+          </TouchableOpacity>
+        </View>
       </SafeAreaView>
     );
   }
@@ -223,10 +220,8 @@ export default function MyMatches({ navigation }) {
     <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
 
+      <SkillshareHeader active="MyMatches" navigation={navigation} onBack={goBack} />
       <View style={styles.header}>
-        <TouchableOpacity style={styles.headerBtn} onPress={goBack} hitSlop={10}>
-          <Ionicons name="chevron-back" size={22} color={INK} />
-        </TouchableOpacity>
         {searchVisible ? (
           <TextInput
             style={styles.headerSearchInput}
@@ -242,6 +237,8 @@ export default function MyMatches({ navigation }) {
 
         <TouchableOpacity
           style={styles.headerBtn}
+          accessibilityRole="button"
+          accessibilityLabel={searchVisible ? "Close chat search" : "Search chats"}
           onPress={() => {
             if (searchVisible) setSearchQuery('');
             setSearchVisible((v) => !v);
@@ -263,7 +260,11 @@ export default function MyMatches({ navigation }) {
         windowSize={9}
         removeClippedSubviews={Platform.OS === 'android'}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={BRAND} colors={[BRAND]} />}
-        ListEmptyComponent={
+        ListEmptyComponent={loading ? <Skeleton rows={4} height={72} /> : error ? (
+          <TouchableOpacity style={styles.emptyContainer} onPress={handleRefresh} accessibilityRole="button">
+            <Text style={styles.emptyTitle}>Couldn&apos;t load chats. Tap to retry.</Text>
+          </TouchableOpacity>
+        ) : (
           <View style={styles.emptyContainer}>
             <Ionicons name="chatbubbles-outline" size={56} color={T.textFaint} />
             <Text style={styles.emptyTitle}>{searchQuery ? 'No Results' : 'No Chats Yet'}</Text>
@@ -271,7 +272,7 @@ export default function MyMatches({ navigation }) {
               {searchQuery ? `No matches found for "${searchQuery}"` : 'Start exchanging or applying to jobs to connect with others'}
             </Text>
           </View>
-        }
+        )}
       />
     </SafeAreaView>
   );
@@ -280,7 +281,6 @@ export default function MyMatches({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: T.card },
   centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: T.card },
-  loadingText: { marginTop: 12, fontSize: 14, fontFamily: F.body, color: MUTED },
 
   header: {
     flexDirection: 'row',
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
     borderBottomColor: T.line,
   },
   headerBtn: { width: 32, alignItems: 'center' },
-  headerTitle: { fontSize: 18, fontFamily: F.headingBold, color: INK, flex: 1, textAlign: 'center' },
+  headerTitle: { fontSize: 18, fontFamily: F.headingBold, color: INK, flex: 1 },
   headerSearchInput: {
     flex: 1,
     fontSize: 15, fontFamily: F.body,

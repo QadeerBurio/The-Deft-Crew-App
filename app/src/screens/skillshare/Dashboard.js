@@ -1,3 +1,4 @@
+import SkillshareHeader from './SkillshareHeader';
 // screens/skillshare/Dashboard.js — "Home": shows only the current user's own listings
 import React, { useState, useCallback, useContext, useRef, useMemo, memo } from 'react';
 import {
@@ -15,7 +16,6 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { getMyListings } from '../../api/api';
-import { timeAgo } from '../../utils/time';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { AuthContext } from '../../context/AuthContext';
 import ListingCard from '../../components/ListingCard';
@@ -27,12 +27,6 @@ const INK = T.ink;
 const MUTED = T.textFaint;
 const BORDER = T.ink;
 
-const TYPE_META = {
-  barter: { label: 'EXCHANGE', icon: 'swap-horizontal-outline' },
-  paid: { label: 'PAID OFFER', icon: 'cash-outline' },
-  job: { label: 'HIRE POST', icon: 'briefcase-outline' },
-};
-
 const FILTERS = [
   { key: 'All', label: 'All' },
   { key: 'paid', label: 'Paid' },
@@ -41,14 +35,6 @@ const FILTERS = [
 ];
 
 const TABS = ['Open', 'Matched', 'Closed'];
-
-const NAV_ITEMS = [
-  { key: 'Home', label: 'Home', icon: 'home-outline', route: 'DashboardMain' },
-  { key: 'Explore', label: 'Explore', icon: 'search-outline', route: 'BrowseListings' },
-  { key: 'Post', label: 'Post', icon: 'add-circle-outline', route: 'SelectListingTypeScreen' },
-  { key: 'Chats', label: 'Chats', icon: 'chatbubble-ellipses-outline', route: 'MyMatches' },
-  { key: 'Profile', label: 'Profile', icon: 'person-outline', route: 'SkillProfile' },
-];
 
 const OWN_CTA = { barter: 'Manage Offers', paid: 'Manage Requests', job: 'Manage Applicants' };
 
@@ -73,7 +59,7 @@ export default function Dashboard({ navigation }) {
   const { getCurrentUserId } = useContext(AuthContext);
   const insets = useSafeAreaInsets();
   const cacheKey = String(getCurrentUserId?.() || 'anon');
-  const { fullName: myName, photoUrl: myPhoto } = useMyProfessionalProfile();
+  const { photoUrl: myPhoto } = useMyProfessionalProfile();
   const cached = MY_LISTINGS_CACHE[cacheKey];
   const [listings, setListings] = useState(cached || []);
   const [loading, setLoading] = useState(!cached);
@@ -146,10 +132,7 @@ export default function Dashboard({ navigation }) {
     });
   }, [listings, typeFilter, statusTab]);
 
-  const goTo = (route) => {
-    if (route === 'DashboardMain') return;
-    navigation.navigate(route);
-  };
+
 
   // dashboard is the root of the skillshare stack: back leaves skillshare
   const goBack = () => {
@@ -161,32 +144,7 @@ export default function Dashboard({ navigation }) {
     <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
 
-      <View style={styles.topHeader}>
-        <TouchableOpacity onPress={goBack} hitSlop={10}>
-          <Ionicons name="arrow-back" size={22} color={INK} />
-        </TouchableOpacity>
-
-        <Text style={styles.topHeaderTitle}>
-          skillsshare<Text style={{ color: BRAND }}>.</Text>
-        </Text>
-
-        <TouchableOpacity onPress={() => navigation.navigate('NotificationSkillshare')} hitSlop={10}>
-          <Ionicons name="notifications-outline" size={22} color={INK} />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.navRow}>
-        {NAV_ITEMS.map((item) => {
-          const active = item.key === 'Home';
-          return (
-            <TouchableOpacity key={item.key} style={styles.navItem} onPress={() => goTo(item.route)}>
-              <Ionicons name={item.icon} size={20} color={active ? INK : T.textMuted} />
-              <Text style={[styles.navItemText, active && styles.navItemTextActive]}>{item.label}</Text>
-              {active && <View style={styles.navUnderline} />}
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <SkillshareHeader active="DashboardMain" navigation={navigation} onBack={goBack} />
 
       {loading ? (
         <View style={styles.centerFill}>
@@ -304,20 +262,6 @@ export default function Dashboard({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: T.paper },
   centerFill: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  topHeader: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10,
-    backgroundColor: T.paper,
-  },
-  topHeaderTitle: { fontSize: 22, fontFamily: F.heading, color: INK },
-  navRow: {
-    flexDirection: 'row', backgroundColor: T.paper,
-    borderBottomWidth: 1, borderBottomColor: T.line, paddingBottom: 4,
-  },
-  navItem: { flex: 1, alignItems: 'center', paddingVertical: 8 },
-  navItemText: { fontSize: 11, color: T.textMuted, marginTop: 3, fontFamily: F.bodySemi },
-  navItemTextActive: { color: INK, fontFamily: F.bodyBold },
-  navUnderline: { marginTop: 4, height: 3, width: 24, backgroundColor: BRAND, borderRadius: 2 },
   listContent: { padding: 20, paddingTop: 16 },
   pageTitle: { fontSize: 26, fontFamily: F.heading, color: INK },
   pageSubtitle: { fontSize: 13, fontFamily: F.body, color: T.textMuted, marginTop: 4, marginBottom: 18, lineHeight: 18 },

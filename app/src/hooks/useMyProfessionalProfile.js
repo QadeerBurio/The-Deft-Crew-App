@@ -2,11 +2,12 @@
 import { useState, useEffect, useContext, useCallback } from 'react';
 import { getMyProfessionalProfile } from '../api/api';
 import { AuthContext } from '../context/AuthContext';
+import { savedProfilePhoto } from '../api/profilePhoto';
 
 // Fetches the logged-in user's own professional profile (name + photo)
 // so screens can show "You" + your professional avatar consistently.
 export default function useMyProfessionalProfile() {
-  const { isGuest } = useContext(AuthContext);
+  const { isGuest, user } = useContext(AuthContext);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -27,7 +28,7 @@ export default function useMyProfessionalProfile() {
   return {
     profile,
     loading,
-    photoUrl: profile?.photoUrl || null,
+    photoUrl: isGuest ? null : savedProfilePhoto(user, profile),
     fullName: profile?.fullName || null,
     refresh: load,
   };

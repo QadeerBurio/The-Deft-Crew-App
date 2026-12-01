@@ -352,7 +352,7 @@ export default function ProfileDetailsScreen({ navigation }) {
           activeOpacity={0.85}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-            navigation.navigate("EditProfileScreen", { profile });
+            navigation.navigate("EditProfileScreen");
           }}
         >
           <Ionicons name="create-outline" size={17} color={GOLD} />
@@ -379,7 +379,7 @@ const card = {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: T.paper },
-  scrollContent: { paddingHorizontal: 16, paddingBottom: 40 },
+  scrollContent: { paddingHorizontal: 16, paddingBottom: 24 },
 
   topBar: {
     flexDirection: "row",
@@ -401,7 +401,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 20, fontFamily: F.heading, color: DARK, letterSpacing: -0.3 },
 
   // hero
-  hero: { backgroundColor: DARK, borderRadius: 22, padding: 18, marginTop: 6 },
+  hero: { backgroundColor: DARK, borderRadius: 20, padding: 16, marginTop: 6 },
   heroTop: { flexDirection: "row", alignItems: "center" },
   avatarRing: {
     width: 76,
@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 11, color: MUTED, marginTop: 2, fontFamily: F.bodySemi },
 
   // cards
-  card: { ...card, padding: 16, marginTop: 14 },
+  card: { ...card, padding: 14, marginTop: 10 },
   sectionHeader: { flexDirection: "row", alignItems: "center" },
   sectionIcon: {
     width: 28,

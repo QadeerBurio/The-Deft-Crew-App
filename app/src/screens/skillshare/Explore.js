@@ -1,21 +1,21 @@
+import SkillshareHeader from './SkillshareHeader';
+import Skeleton from '../../ui/Skeleton';
 //backend/app/src/screens/skillshare/Explore.js
 import React, { useState, useEffect, useCallback, useContext, useRef, useMemo, memo } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity,
-  ActivityIndicator, RefreshControl, StatusBar, ScrollView, Image, Platform,
+  ActivityIndicator, RefreshControl, StatusBar, ScrollView, Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons, Feather } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { getListings } from '../../api/api';
 import { AuthContext } from '../../context/AuthContext';
 import { useGuestGate } from '../../guest/GuestGate';
 import ListingCard from '../../components/ListingCard';
 
 import { color as T, font as F } from "../../theme/tokens";
-import ScreenHeader, { HeaderIconButton } from "../../ui/ScreenHeader";
 const BRAND = T.yellow;
 const INK = T.ink;
-const MUTED = T.textMuted;
 
 const TYPE_FILTERS = [
   { key: 'All', label: 'All' },
@@ -25,14 +25,6 @@ const TYPE_FILTERS = [
 ];
 
 const POPULAR_SKILLS = ['Programming', 'Graphic Design', 'UI/UX', 'Tutoring', 'Writing', 'Marketing'];
-
-const NAV_ITEMS = [
-  { key: 'Home', label: 'Home', icon: 'home-outline', route: 'DashboardMain' },
-  { key: 'Explore', label: 'Explore', icon: 'search-outline', route: 'BrowseListings' },
-  { key: 'Post', label: 'Post', icon: 'add-circle-outline', route: 'SelectListingTypeScreen' },
-  { key: 'Chats', label: 'Chats', icon: 'chatbubble-ellipses-outline', route: 'MyMatches' },
-  { key: 'Profile', label: 'Profile', icon: 'person-outline', route: 'SkillProfile' },
-];
 
 // module-level cache: last result per user + filter + search, shown instantly on return
 const EXPLORE_CACHE = {};
@@ -62,12 +54,13 @@ export default function Explore({ navigation }) {
   const [initialLoading, setInitialLoading] = useState(!initialCache); // only true on very first load
   const [searching, setSearching] = useState(false);           // true during any refetch after that
   const [refreshing, setRefreshing] = useState(false);
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(!!initialCache);
+  const [loadError, setLoadError] = useState(false);
   const requestId = useRef(0);
 
   const fetchListings = useCallback(async (searchTerm) => {
     // only the latest request is allowed to update state (no out-of-order results)
     const myId = ++requestId.current;
+    setLoadError(false);
     const key = `${userKey}|${typeFilter}|${searchTerm || ''}`;
     try {
       const res = await getListings({ type: typeFilter, search: searchTerm, limit: 50 });
@@ -81,34 +74,35 @@ export default function Explore({ navigation }) {
     } catch (err) {
       console.error('Error fetching explore listings:', err);
       if (myId !== requestId.current) return;
-      setListings(EXPLORE_CACHE[key] || []);
+      setLoadError(true);
     } finally {
       if (myId === requestId.current) {
         setInitialLoading(false);
         setSearching(false);
         setRefreshing(false);
-        setHasLoadedOnce(true);
       }
     }
   }, [typeFilter, currentUserId, userKey]);
 
-  // Debounced fetch — refetches 400ms after typing stops or the type filter changes.
-  // Uses `searching` (not `initialLoading`) after the first load, so the search bar
-  // and FlatList never unmount mid-typing — keeping keyboard focus intact.
+  // Load the default feed immediately. Only typed searches wait for a pause.
   useEffect(() => {
-    const cachedNow = EXPLORE_CACHE[`${userKey}|${typeFilter}|${search.trim()}`];
+    const query = search.trim();
+    const cachedNow = EXPLORE_CACHE[`${userKey}|${typeFilter}|${query}`];
     if (cachedNow) setListings(cachedNow);
-    if (hasLoadedOnce) setSearching(true);
-    const timeout = setTimeout(() => {
-      fetchListings(search.trim());
-    }, 400);
-    return () => clearTimeout(timeout);
-  }, [search, typeFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+    const timeout = query ? setTimeout(() => fetchListings(query), 400) : null;
+    if (!query) fetchListings('');
+    setSearching(Boolean(query));
+    return () => {
+      clearTimeout(timeout);
+      requestId.current += 1;
+    };
+  }, [search, typeFilter, userKey, fetchListings]);
 
   const onRefresh = () => { setRefreshing(true); fetchListings(search.trim()); };
 
   const searchLower = search.trim().toLowerCase();
   const filtered = useMemo(() => listings.filter((l) => {
+    if (typeFilter !== 'All' && l.type?.toLowerCase() !== typeFilter.toLowerCase()) return false;
     if (!searchLower) return true;
     const haystack = [
       l.title,
@@ -118,7 +112,7 @@ export default function Explore({ navigation }) {
       l.ownerId?.name,
     ].filter(Boolean).join(' ').toLowerCase();
     return haystack.includes(searchLower);
-  }), [listings, searchLower]);
+  }), [listings, searchLower, typeFilter]);
 
   const recommended = filtered.slice(0, 5);
   const rest = filtered.slice(0, 20);
@@ -133,51 +127,18 @@ export default function Explore({ navigation }) {
     [openListing, proposeListing]
   );
 
-  const goTo = (route) => {
-    if (route === 'BrowseListings') return;
-    if (route === 'DashboardMain') {
-      // go back to the existing dashboard instead of stacking a second one
-      if (typeof navigation.popTo === 'function') navigation.popTo('DashboardMain');
-      else navigation.navigate('DashboardMain');
-      return;
-    }
-    navigation.replace(route);
-  };
+
 
   const goBack = () => {
     if (navigation.canGoBack()) navigation.goBack();
     else navigation.navigate('DashboardMain');
   };
 
-  // Only show the full-page spinner before the very first successful load —
-  // never again after that, so the search bar stays mounted while typing.
-  if (initialLoading) {
-    return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-        <View style={styles.centerFill}><ActivityIndicator size="large" color={BRAND} /></View>
-      </SafeAreaView>
-    );
-  }
-
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
 
-      <ScreenHeader title="skillsshare" onBack={goBack} right={<HeaderIconButton icon="notifications-outline" label="notifications" onPress={() => navigation.navigate('NotificationSkillshare')} />} />
-
-      <View style={styles.navRow}>
-        {NAV_ITEMS.map((item) => {
-          const active = item.key === 'Explore';
-          return (
-            <TouchableOpacity key={item.key} style={styles.navItem} onPress={() => goTo(item.route)}>
-              <Ionicons name={item.icon} size={20} color={active ? BRAND : T.textMuted} />
-              <Text style={[styles.navItemText, active && styles.navItemTextActive]}>{item.label}</Text>
-              {active && <View style={styles.navUnderline} />}
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <SkillshareHeader active="BrowseListings" navigation={navigation} onBack={goBack} />
 
       <FlatList
         data={rest}
@@ -264,7 +225,11 @@ export default function Explore({ navigation }) {
             </Text>
           </View>
         }
-        ListEmptyComponent={
+        ListEmptyComponent={initialLoading || searching ? <Skeleton rows={3} /> : loadError ? (
+          <TouchableOpacity style={styles.emptyState} onPress={onRefresh} accessibilityRole="button">
+            <Text style={styles.emptyText}>Couldn&apos;t load listings. Tap to retry.</Text>
+          </TouchableOpacity>
+        ) : (
           <View style={styles.emptyState}>
             <Ionicons name="search-outline" size={48} color={T.textFaint} />
             <Text style={styles.emptyText}>
@@ -278,7 +243,7 @@ export default function Explore({ navigation }) {
               </Text>
             )}
           </View>
-        }
+        )}
       />
     </SafeAreaView>
   );
@@ -286,18 +251,6 @@ export default function Explore({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: T.paper },
-  centerFill: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  topHeader: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10,
-    backgroundColor: T.card, borderBottomWidth: 1, borderBottomColor: T.line,
-  },
-  topHeaderTitle: { fontSize: 20, fontFamily: F.heading, color: INK },
-  navRow: { flexDirection: 'row', backgroundColor: T.card, borderBottomWidth: 1, borderBottomColor: T.line, paddingBottom: 4 },
-  navItem: { flex: 1, alignItems: 'center', paddingVertical: 8 },
-  navItemText: { fontSize: 11, color: T.textMuted, marginTop: 3, fontFamily: F.bodySemi },
-  navItemTextActive: { color: BRAND, fontFamily: F.bodyBold },
-  navUnderline: { marginTop: 4, height: 2, width: 24, backgroundColor: BRAND, borderRadius: 1 },
   listContent: { padding: 20, paddingTop: 16 },
   searchBar: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: T.card,

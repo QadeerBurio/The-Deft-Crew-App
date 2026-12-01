@@ -1,8 +1,9 @@
+import { savedProfilePhoto } from '../../../api/profilePhoto';
 // screens/skillshare/profile/ProfessionalProfileScreen.js
 import React, { useContext, useState, useCallback, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, StatusBar, RefreshControl, Alert,
+  StatusBar, RefreshControl, Alert,
 } from 'react-native';
 import RemoteImage from "../../../ui/RemoteImage";
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +16,8 @@ import { getMyListings, getMySkillOffers, getMyMatches } from '../../../api/api'
 import { goToAuth } from '../../../utils/goToAuth';
 
 import { color as T, font as F } from "../../../theme/tokens";
-import ScreenHeader, { HeaderIconButton } from "../../../ui/ScreenHeader";
+import SkillshareHeader from '../SkillshareHeader';
+import Skeleton from '../../../ui/Skeleton';
 // Last loaded data per user, so coming back shows it instantly.
 const profileCache = {};
 
@@ -26,36 +28,6 @@ const MUTED = T.textMuted;
 
 
   
-const NAV_ITEMS = [
-  { key: 'Home', label: 'Home', icon: 'home-outline', route: 'DashboardMain' },
-  { key: 'Explore', label: 'Explore', icon: 'search-outline', route: 'BrowseListings' },
-  { key: 'Post', label: 'Post', icon: 'add-circle-outline', route: 'SelectListingTypeScreen' },
-  { key: 'Chats', label: 'Chats', icon: 'chatbubble-ellipses-outline', route: 'MyMatches' },
-  { key: 'Profile', label: 'Profile', icon: 'person-outline', route: 'SkillProfile' },
-];
-
-
-function SkillShareHeader({ navigation, goTo }) {
-  return (
-    <>
-      <ScreenHeader title="skillsshare" onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('DashboardMain'))} right={<HeaderIconButton icon="notifications-outline" label="notifications" onPress={() => navigation.navigate('NotificationSkillshare')} />} />
-
-      <View style={styles.navRow}>
-        {NAV_ITEMS.map((item) => {
-          const active = item.key === 'Profile';
-          return (
-            <TouchableOpacity key={item.key} style={styles.navItem} onPress={() => goTo(item.route)}>
-              <Ionicons name={item.icon} size={20} color={active ? BRAND : T.textMuted} />
-              <Text style={[styles.navItemText, active && styles.navItemTextActive]}>{item.label}</Text>
-              {active && <View style={styles.navUnderline} />}
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-    </>
-  );
-}
-
 export default function ProfessionalProfileScreen({ navigation }) {
   const { user, isGuest, logout, setIsGuest } = useContext(AuthContext);
   const insets = useSafeAreaInsets();
@@ -69,9 +41,9 @@ export default function ProfessionalProfileScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const inFlightRef = useRef(false);
 
-  const goTo = (route) => {
-    if (route === 'SkillProfile') return;
-    navigation.navigate(route);
+  const goBack = () => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.navigate('DashboardMain');
   };
 
   const load = useCallback(async () => {
@@ -128,11 +100,21 @@ export default function ProfessionalProfileScreen({ navigation }) {
     ]);
   };
 
+  const bottomPadding = Math.max(insets.bottom, 12) + 8;
+  const logoutAction = (
+    <TouchableOpacity style={styles.logoutRow} onPress={handleLogout} accessibilityRole="button" accessibilityLabel="Log out">
+      <Feather name="log-out" size={19} color={T.danger} />
+      <Text style={styles.logoutText}>Log out</Text>
+      <Ionicons name="chevron-forward" size={18} color={T.danger} />
+    </TouchableOpacity>
+  );
+
   if (loading) {
     return (
-      <SafeAreaView style={styles.center} edges={['top']}>
+      <SafeAreaView style={styles.container} edges={['top']}>
         <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-        <ActivityIndicator size="large" color={BRAND} />
+        <SkillshareHeader active="SkillProfile" navigation={navigation} onBack={goBack} />
+        <Skeleton rows={3} style={styles.loading} />
       </SafeAreaView>
     );
   }
@@ -142,24 +124,25 @@ export default function ProfessionalProfileScreen({ navigation }) {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
         <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-        <SkillShareHeader navigation={navigation} goTo={goTo} />
-        <View style={styles.emptyWrap}>
-          <View style={styles.emptyIconCircle}>
-            <Ionicons name="person-outline" size={48} color={BRAND} />
+        <SkillshareHeader active="SkillProfile" navigation={navigation} onBack={goBack} />
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}>
+          <View style={styles.emptyWrap}>
+            <View style={styles.emptyIconCircle}>
+              <Ionicons name="person-outline" size={32} color={INK} />
+            </View>
+            <Text style={styles.emptyTitle}>Log in to Skillshare</Text>
+            <Text style={styles.emptySubtitle}>
+              Log in to build your profile, exchange skills, and find opportunities.
+            </Text>
+            <TouchableOpacity
+              style={styles.emptyButton}
+              onPress={() => goToAuth(setIsGuest)}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.emptyButtonText}>Log in</Text>
+            </TouchableOpacity>
           </View>
-          <Text style={styles.emptyTitle}>login required</Text>
-          <Text style={styles.emptySubtitle}>
-            Create an account or log in to build your professional profile and start
-            exchanging skills, offering paid services, or hiring on SkillShare.
-          </Text>
-          <TouchableOpacity
-            style={styles.emptyButton}
-            onPress={() => goToAuth(setIsGuest)}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.emptyButtonText}>login</Text>
-          </TouchableOpacity>
-        </View>
+        </ScrollView>
       </SafeAreaView>
     );
   }
@@ -171,61 +154,65 @@ export default function ProfessionalProfileScreen({ navigation }) {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
         <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-         <SkillShareHeader navigation={navigation} goTo={goTo} />
-        <View style={styles.emptyWrap}>
-          <View style={styles.emptyIconCircle}>
-            <Ionicons name="briefcase-outline" size={48} color={BRAND} />
-          </View>
-          <Text style={styles.emptyTitle}>
-            {started ? 'Finish Your Professional Profile' : 'No Professional Profile Yet'}
-          </Text>
-          <Text style={styles.emptySubtitle}>
-            {started
-              ? "You're partway through. Finish setting up your profile so other students can trust you before exchanging, buying, or hiring."
-              : 'Create your professional profile so other students can see your skills and trust you before exchanging services, buying, or hiring you.'}
-          </Text>
-          <TouchableOpacity
-            style={styles.emptyButton}
-            onPress={() => navigation.navigate('ProfileSetup', { step: started ? (profile?.lastCompletedStep || 1) : 1 })}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.emptyButtonText}>
-              {started ? 'Continue Your Professional Profile' : 'Create Your Professional Profile'}
+        <SkillshareHeader active="SkillProfile" navigation={navigation} onBack={goBack} />
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}>
+          <View style={styles.emptyWrap}>
+            <View style={styles.emptyIconCircle}>
+              <Ionicons name="briefcase-outline" size={32} color={INK} />
+            </View>
+            <Text style={styles.emptyTitle}>
+              {started ? 'Finish your profile' : 'Create your profile'}
             </Text>
-          </TouchableOpacity>
-        </View>
+            <Text style={styles.emptySubtitle}>
+              {started
+                ? "Pick up where you left off so other students can see what you offer."
+                : 'Show other students your skills and how you can work together.'}
+            </Text>
+            <TouchableOpacity
+              style={styles.emptyButton}
+              onPress={() => navigation.navigate('ProfileSetup', { step: started ? (profile?.lastCompletedStep || 1) : 1 })}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.emptyButtonText}>
+                {started ? 'Continue Your Professional Profile' : 'Create Your Professional Profile'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.accountFooter}>{logoutAction}</View>
+        </ScrollView>
       </SafeAreaView>
     );
   }
 
   // --- LOGGED IN, complete profile ---
+  const avatarUrl = savedProfilePhoto(user, profile);
   const initial = (profile?.fullName || user?.name || 'U').charAt(0).toUpperCase();
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-      <SkillShareHeader navigation={navigation} goTo={goTo} />
+      <SkillshareHeader active="SkillProfile" navigation={navigation} onBack={goBack} />
 
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom, 12) + 28 }]}
+        contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={BRAND} colors={[BRAND]} />}
       >
-        <TouchableOpacity style={styles.logoutFloating} onPress={handleLogout}>
-          <Feather name="log-out" size={18} color={MUTED} />
-        </TouchableOpacity>
-
-        <View style={styles.avatarWrap}>
-          {profile?.photoUrl ? (
-            <RemoteImage source={{ uri: profile.photoUrl }} style={styles.avatar} size="card" />
-          ) : (
-            <LinearGradient colors={[BRAND, BRAND_DARK]} style={styles.avatar}>
-              <Text style={styles.avatarText}>{initial}</Text>
-            </LinearGradient>
-          )}
+        <View style={styles.profileCard}>
+          <View style={styles.avatarWrap}>
+            {avatarUrl ? (
+              <RemoteImage source={{ uri: avatarUrl }} style={styles.avatar} size="card" />
+            ) : (
+              <LinearGradient colors={[BRAND, BRAND_DARK]} style={styles.avatar}>
+                <Text style={styles.avatarText}>{initial}</Text>
+              </LinearGradient>
+            )}
+          </View>
+          <View style={styles.identity}>
+            <Text style={styles.name}>{profile?.fullName || user?.name || 'Your Name'}</Text>
+            {!!profile?.headline && <Text style={styles.headline}>{profile.headline}</Text>}
+          </View>
         </View>
-        <Text style={styles.name}>{profile?.fullName || user?.name || 'Your Name'}</Text>
-        <Text style={styles.headline}>{profile?.headline || 'Add a professional headline'}</Text>
 
         <View style={styles.quickStatsRow}>
           <View style={styles.quickStat}>
@@ -303,11 +290,12 @@ export default function ProfessionalProfileScreen({ navigation }) {
 
         <TouchableOpacity
           style={styles.updateButton}
-          onPress={() => navigation.navigate('ProfileSetup', { step: 1 })}
+          onPress={() => navigation.navigate('ProfileSetup', { step: 1, editing: true })}
           activeOpacity={0.85}
         >
           <Text style={styles.updateButtonText}>update profile</Text>
         </TouchableOpacity>
+        <View style={styles.accountFooter}>{logoutAction}</View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -336,39 +324,28 @@ function Row({ label, value }) {
 
 const styles = StyleSheet.create({
 
-  topHeader: {
-  flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-  paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10,
-  backgroundColor: T.card, borderBottomWidth: 1, borderBottomColor: T.line,
-},
-topHeaderTitle: { fontSize: 20, fontFamily: F.heading, color: INK },
-navRow: {
-  flexDirection: 'row', backgroundColor: T.card,
-  borderBottomWidth: 1, borderBottomColor: T.line, paddingBottom: 4,
-},
-navItem: { flex: 1, alignItems: 'center', paddingVertical: 8 },
-navItemText: { fontSize: 11, color: T.textMuted, marginTop: 3, fontFamily: F.bodySemi },
-navItemTextActive: { color: BRAND, fontFamily: F.bodyBold },
-navUnderline: { marginTop: 4, height: 2, width: 24, backgroundColor: BRAND, borderRadius: 1 },
-
   container: { flex: 1, backgroundColor: T.paper },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: T.paper },
-  content: { padding: 20, alignItems: 'center', paddingBottom: 40 },
-  logoutFloating: { alignSelf: 'flex-end', padding: 8 },
-  emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
+  loading: { marginTop: 16 },
+  content: { flexGrow: 1, padding: 16, alignItems: 'center' },
+  accountFooter: { width: '100%', marginTop: 'auto', paddingTop: 16 },
+  logoutRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.card },
+  logoutText: { flex: 1, color: T.danger, fontFamily: F.bodyBold, fontSize: 14 },
+  emptyWrap: { width: '100%', alignItems: 'center', borderRadius: 18, borderWidth: 1, borderColor: T.line, backgroundColor: T.card, padding: 20 },
   emptyIconCircle: {
-    width: 88, height: 88, borderRadius: 44, backgroundColor: T.yellowSoft,
-    justifyContent: 'center', alignItems: 'center', marginBottom: 20,
+    width: 64, height: 64, borderRadius: 20, backgroundColor: T.yellowSoft,
+    justifyContent: 'center', alignItems: 'center', marginBottom: 12,
   },
   emptyTitle: { fontSize: 20, fontFamily: F.heading, color: INK, textAlign: 'center' },
   emptySubtitle: { fontSize: 14, fontFamily: F.body, color: MUTED, textAlign: 'center', marginTop: 8, marginBottom: 24, lineHeight: 20 },
   emptyButton: { backgroundColor: BRAND, borderRadius: 14, paddingVertical: 15, paddingHorizontal: 28 },
   emptyButtonText: { color: T.ink, fontFamily: F.bodyBold, fontSize: 15 },
-  avatarWrap: { marginTop: 0, marginBottom: 12 },
-  avatar: { width: 100, height: 100, borderRadius: 50, justifyContent: 'center', alignItems: 'center' },
-  avatarText: { fontSize: 36, fontFamily: F.heading, color: T.ink },
+  profileCard: { flexDirection: 'row', alignItems: 'center', gap: 14, width: '100%', backgroundColor: T.yellowSoft, borderRadius: 18, padding: 16, marginBottom: 12 },
+  identity: { flex: 1 },
+  avatarWrap: { flexShrink: 0 },
+  avatar: { width: 64, height: 64, borderRadius: 32, justifyContent: 'center', alignItems: 'center' },
+  avatarText: { fontSize: 26, fontFamily: F.heading, color: T.ink },
   name: { fontSize: 22, fontFamily: F.heading, color: INK },
-  headline: { fontSize: 14, fontFamily: F.body, color: MUTED, marginTop: 2, marginBottom: 16, textAlign: 'center' },
+  headline: { fontSize: 14, fontFamily: F.body, color: MUTED, marginTop: 4 },
   quickStatsRow: {
     flexDirection: 'row', width: '100%', backgroundColor: T.card, borderRadius: 16,
     borderWidth: 1, borderColor: T.line, paddingVertical: 14, marginBottom: 14, justifyContent: 'space-around',

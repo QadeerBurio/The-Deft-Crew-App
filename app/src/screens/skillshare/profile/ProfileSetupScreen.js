@@ -7,7 +7,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  Image,
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
@@ -26,6 +25,7 @@ import {
   saveProfessionalProfile,
   completeProfessionalProfile,
 } from '../../../api/profileApi';
+import { savedProfilePhoto, uploadProfilePhoto } from '../../../api/profilePhoto';
 
 import { color as T, font as F } from "../../../theme/tokens";
 const BRAND = T.yellow;
@@ -41,7 +41,8 @@ const CATEGORY_CHOICES = ['Programming', 'Graphic Design', 'Tutoring', 'Writing'
 const AVAILABILITY_OPTIONS = ['<10 hrs/week', '10-20 hrs/week', '20-30 hrs/week', '30+ hrs/week'];
 
 export default function ProfileSetupScreen({ navigation, route }) {
-  const { user, getUserName, getUserEmail } = useContext(AuthContext);
+  const { user, setUser, getUserName } = useContext(AuthContext);
+  const editing = route?.params?.editing === true;
   const startStep = route?.params?.step || 1;
   const insets = useSafeAreaInsets();
   const busyRef = useRef(false);
@@ -50,6 +51,9 @@ export default function ProfileSetupScreen({ navigation, route }) {
   const [step, setStep] = useState(startStep);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   // ---- Step 1 ----
   const [photoUrl, setPhotoUrl] = useState(null);
@@ -101,16 +105,16 @@ const addCustomService = () => {
     const hydrate = async () => {
       const defaultName = getUserName ? getUserName() : user?.name || user?.fullName || '';
       setFullName(defaultName || '');
-      // inside hydrate(), right after setting defaultName:
-const defaultUniversity = user?.university?.name || (typeof user?.university === 'string' ? user.university : '') || '';
-setUniversity(defaultUniversity);
-
-
-
+      const defaultUniversity = user?.university?.name || user?.universityName || '';
+      setUniversity(defaultUniversity);
+      setHeadline(user?.headline || '');
+      setBio(user?.bio || '');
+      setLoading(true);
+      setLoadFailed(false);
       try {
         const { profile } = await getMyProfessionalProfile();
         if (profile) {
-          setPhotoUrl(profile.photoUrl || user?.profileImage || null);
+          setPhotoUrl(savedProfilePhoto(user, profile));
           setFullName(profile.fullName || defaultName || '');
           setHeadline(profile.headline || '');
           setUniversity(profile.university || defaultUniversity || '');
@@ -124,20 +128,20 @@ setUniversity(defaultUniversity);
           setWorkMode(profile.workMode || 'both');
           setAvailabilityPerWeek(profile.availabilityPerWeek || '10-20 hrs/week');
         } else {
-          setPhotoUrl(user?.profileImage || null);
+          setPhotoUrl(savedProfilePhoto(user));
         }
-      } catch (err) {
-        // No profile yet — that's fine, fields stay autofilled from user only
-        setPhotoUrl(user?.profileImage || null);
+      } catch {
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
     };
     hydrate();
-  }, []);
+  }, [loadAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
  
   const pickPhoto = async () => {
+    if (uploadingPhoto || busyRef.current) return;
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
       Alert.alert('Permission needed', 'Allow photo library access to upload a profile picture.');
@@ -149,8 +153,14 @@ setUniversity(defaultUniversity);
       aspect: [1, 1],
       quality: 0.7,
     });
-    if (!result.canceled) {
-      setPhotoUrl(result.assets[0].uri);
+    if (result.canceled) return;
+    setUploadingPhoto(true);
+    try {
+      setPhotoUrl(await uploadProfilePhoto(result.assets[0]));
+    } catch {
+      Alert.alert('Could not upload photo', 'Please try again.');
+    } finally {
+      setUploadingPhoto(false);
     }
   };
 
@@ -195,12 +205,12 @@ setUniversity(defaultUniversity);
       startingRate: startingRate ? parseFloat(startingRate) : 0,
       workMode,
       availabilityPerWeek,
-      lastCompletedStep: step,
+      ...(!editing && { lastCompletedStep: step }),
     }),
     [
       photoUrl, fullName, headline, university, fieldOfStudy, bio, skills,
       portfolioLinks, interestedCategories, servicesProvided, startingRate,
-      workMode, availabilityPerWeek, step,
+      workMode, availabilityPerWeek, step, editing,
     ]
   );
 
@@ -213,9 +223,12 @@ setUniversity(defaultUniversity);
   const saveProgress = async (overrides = {}) => {
     try {
       setSaving(true);
-      await saveProfessionalProfile({ ...buildPayload(), ...overrides });
+      const { account } = await saveProfessionalProfile({ ...buildPayload(), ...overrides });
+      if (account) setUser((current) => ({ ...current, ...account }));
+      return true;
     } catch (err) {
-      console.error('Failed to save profile step:', err);
+      Alert.alert('Could not save profile', err.response?.data?.error || 'Please try again.');
+      return false;
     } finally {
       setSaving(false);
     }
@@ -226,21 +239,22 @@ setUniversity(defaultUniversity);
       Alert.alert('Almost there', step === 2 ? 'Add at least 3 skills to continue.' : 'Please fill this step.');
       return;
     }
-    if (busyRef.current) return;
+    if (busyRef.current || uploadingPhoto) return;
     busyRef.current = true;
     try {
-      await saveProgress();
+      if (!(await saveProgress())) return;
       if (step < TOTAL_STEPS) {
         setStep(step + 1);
         scrollRef.current?.scrollTo({ y: 0, animated: false });
       } else {
         try {
           setSaving(true);
-          await completeProfessionalProfile();
+          if (!editing) await completeProfessionalProfile();
           // Replace so the finished form can't be reached with back.
-          navigation.replace('ProfileSuccess');
+          if (editing && navigation.canGoBack()) navigation.goBack();
+          else navigation.replace('ProfileSuccess');
           return;
-        } catch (err) {
+        } catch {
           Alert.alert('Error', 'Could not complete your profile. Please try again.');
         } finally {
           setSaving(false);
@@ -252,7 +266,7 @@ setUniversity(defaultUniversity);
   };
 
   const handleBack = useCallback(() => {
-    if (busyRef.current) return;
+    if (busyRef.current || uploadingPhoto) return;
     if (step === 1) {
       if (navigation.canGoBack()) navigation.goBack();
       else navigation.navigate('DashboardMain');
@@ -260,7 +274,7 @@ setUniversity(defaultUniversity);
     }
     setStep((s) => Math.max(1, s - 1));
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [navigation, step]);
+  }, [navigation, step, uploadingPhoto]);
 
   // Android back button steps back through the form before leaving it.
   useFocusEffect(
@@ -274,11 +288,12 @@ setUniversity(defaultUniversity);
   );
 
   const handleSaveAndExit = async () => {
-    if (busyRef.current) return;
+    if (busyRef.current || uploadingPhoto) return;
     busyRef.current = true;
     try {
-      await saveProgress();
-      navigation.reset({ index: 0, routes: [{ name: 'DashboardMain' }] });
+      if (!(await saveProgress())) return;
+      if (editing && navigation.canGoBack()) navigation.goBack();
+      else navigation.reset({ index: 0, routes: [{ name: 'DashboardMain' }] });
     } finally {
       busyRef.current = false;
     }
@@ -289,6 +304,20 @@ setUniversity(defaultUniversity);
       <SafeAreaView style={styles.center} edges={['top']}>
         <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
         <ActivityIndicator size="large" color={BRAND} />
+      </SafeAreaView>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <SafeAreaView style={styles.center} edges={['top']}>
+        <Text style={styles.subtitle}>Could not load your profile.</Text>
+        <TouchableOpacity onPress={() => setLoadAttempt((attempt) => attempt + 1)} accessibilityRole="button">
+          <Text style={styles.brand}>Try again</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={handleBack} accessibilityRole="button">
+          <Text style={styles.saveExit}>Go back</Text>
+        </TouchableOpacity>
       </SafeAreaView>
     );
   }
@@ -307,7 +336,7 @@ setUniversity(defaultUniversity);
           <Text style={styles.brand}>skillshare</Text>
           <TouchableOpacity
             onPress={handleSaveAndExit}
-            disabled={saving}
+            disabled={saving || uploadingPhoto}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             <Text style={styles.saveExit}>Save &amp; Exit</Text>
@@ -393,14 +422,14 @@ setUniversity(defaultUniversity);
             <TouchableOpacity
               style={[styles.continueButton, saving && { opacity: 0.6 }]}
               onPress={handleNext}
-              disabled={saving}
+              disabled={saving || uploadingPhoto}
               activeOpacity={0.85}
             >
               {saving ? (
                 <ActivityIndicator color={T.white} />
               ) : (
                 <Text style={styles.continueText}>
-                  {step === TOTAL_STEPS ? 'Complete Profile' : 'Continue'}
+                  {step === TOTAL_STEPS ? (editing ? 'Save profile' : 'Complete Profile') : 'Continue'}
                 </Text>
               )}
               {step < TOTAL_STEPS && !saving && (
@@ -411,7 +440,7 @@ setUniversity(defaultUniversity);
               )}
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.backLink} onPress={handleBack} disabled={saving}>
+            <TouchableOpacity style={styles.backLink} onPress={handleBack} disabled={saving || uploadingPhoto}>
               <Text style={styles.backLinkText}>back</Text>
             </TouchableOpacity>
           </View>
@@ -581,7 +610,7 @@ function StepAvailability({
   return (
     <View>
       <Text style={styles.title}>availability & earning</Text>
-      <Text style={styles.subtitle}>Let's set up how and when you want to collaborate.</Text>
+      <Text style={styles.subtitle}>Let&apos;s set up how and when you want to collaborate.</Text>
 
       <Text style={styles.label}>services you provide</Text>
       <View style={styles.chipWrap}>
@@ -696,7 +725,7 @@ const styles = StyleSheet.create({
   },
   brand: { fontSize: 18, fontFamily: F.heading, color: INK },
   saveExit: { fontSize: 13, color: MUTED, fontFamily: F.bodyMedium },
-  scrollContent: { paddingHorizontal: 20, paddingBottom: 40 },
+  scrollContent: { paddingHorizontal: 16, paddingBottom: 24 },
   card: {
     backgroundColor: T.card,
     borderRadius: 20,

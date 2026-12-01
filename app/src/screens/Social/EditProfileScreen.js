@@ -15,12 +15,10 @@ import axios from "axios";
 import { color as T, font as F } from "../../theme/tokens";
 import { ScreenHeader } from "../../ui";
 import { SERVER_ORIGIN } from "../../config/server";
-import { fetchWithTimeout } from "../../config/timeouts";
+import { uploadProfilePhoto } from "../../api/profilePhoto";
 import UniversityPicker from "../../components/UniversityPicker";
 import { universitiesApi } from "../../api/universitiesApi";
 const API_URL = `${SERVER_ORIGIN}/api/social`; 
-const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/decaxpera/auto/upload";
-const UPLOAD_PRESET = "tdc_profiles";
 
 export default function EditProfileScreen({ navigation }) {
   const { user, token, setUser } = useContext(AuthContext);
@@ -70,7 +68,7 @@ export default function EditProfileScreen({ navigation }) {
       Animated.timing(headerFade, { toValue: 1, duration: 400, useNativeDriver: true }),
       Animated.spring(slideUpAnim, { toValue: 0, friction: 6, tension: 40, useNativeDriver: true }),
     ]).start();
-  }, [user]);
+  }, [user, fadeAnim, headerFade, slideUpAnim]);
 
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -87,27 +85,15 @@ export default function EditProfileScreen({ navigation }) {
     });
     
     if (!result.canceled) {
-      uploadImage(result.assets[0].uri);
+      uploadImage(result.assets[0]);
     }
   };
 
-  const uploadImage = async (uri) => {
+  const uploadImage = async (photo) => {
     setUploadingImage(true);
     try {
-      const data = new FormData();
-      data.append("file", {
-        uri: Platform.OS === "ios" ? uri.replace("file://", "") : uri,
-        name: `profile_${Date.now()}`,
-        type: "image/jpeg",
-      });
-      data.append("upload_preset", UPLOAD_PRESET);
-
-      const res = await fetchWithTimeout(CLOUDINARY_URL, { method: "POST", body: data });
-      const json = await res.json();
-      if (json.secure_url) {
-        setProfileImage(json.secure_url);
-      }
-    } catch (e) {
+      setProfileImage(await uploadProfilePhoto(photo));
+    } catch {
       Alert.alert("Upload Failed", "Could not upload image.");
     } finally {
       setUploadingImage(false);
@@ -115,6 +101,7 @@ export default function EditProfileScreen({ navigation }) {
   };
 
   const handleUpdate = async () => {
+    if (loading || uploadingImage) return;
     if (!name.trim()) {
       Alert.alert("Error", "Name is required.");
       return;
@@ -139,13 +126,13 @@ export default function EditProfileScreen({ navigation }) {
       if (isStudent && uni?.id && String(uni.id) !== String(oldUniId || "")) uniSaved = (await universitiesApi.setMine(uni.id))?.university || null;
       const response = await axios.put(
         `${API_URL}/profile/update`,
-        { name, headline, bio, school: isStudent && uni?.name ? uni.name : school, degree, rollNo },
+        { name, headline, bio, school: isStudent && uni?.name ? uni.name : school, degree, rollNo, ...(profileImage?.startsWith("https://") ? { profileImage } : {}) },
         { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }
       );
 
       if (response.data.user) {
         const withUni = uniSaved ? { university: { _id: uniSaved.id, name: uniSaved.name, shortName: uniSaved.shortName, city: uniSaved.city }, universityName: uniSaved.name } : {};
-        setUser({ ...response.data.user, ...withUni, profileImage: profileImage || response.data.user.profileImage });
+        setUser((current) => ({ ...current, ...response.data.user, ...withUni }));
         Alert.alert("Success", "Your profile has been updated!", [
           { text: "OK", onPress: () => navigation.goBack() }
         ]);
@@ -169,7 +156,7 @@ export default function EditProfileScreen({ navigation }) {
           onBack={() => navigation.goBack()}
           right={
         <Animated.View style={{ transform: [{ scale: saveScale }] }}>
-          <TouchableOpacity onPress={handleUpdate} disabled={loading} style={styles.saveBtn} accessibilityRole="button" accessibilityLabel="save profile">
+          <TouchableOpacity onPress={handleUpdate} disabled={loading || uploadingImage} style={styles.saveBtn} accessibilityRole="button" accessibilityLabel="save profile">
             <LinearGradient colors={[T.ink, T.ink]} style={styles.saveGradient}>
               {loading ? (
                 <ActivityIndicator size="small" color={T.white} />
@@ -184,7 +171,7 @@ export default function EditProfileScreen({ navigation }) {
       </Animated.View>
 
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }} keyboardShouldPersistTaps="handled">
           <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideUpAnim }] }}>
             
             {/* Profile Image Section */}
@@ -209,7 +196,9 @@ export default function EditProfileScreen({ navigation }) {
                   </LinearGradient>
                 </View>
               </TouchableOpacity>
-              <Text style={styles.changePhotoText}>tap to change photo</Text>
+              <TouchableOpacity onPress={pickImage} disabled={uploadingImage} accessibilityRole="button">
+                <Text style={styles.changePhotoText}>Change profile photo</Text>
+              </TouchableOpacity>
             </View>
 
             {/* Form */}
@@ -361,21 +350,21 @@ const styles = StyleSheet.create({
   saveBtnText: { color: T.white, fontSize: 14, fontFamily: F.bodyBold, letterSpacing: 0.5 },
   
   // Image Section
-  imageSection: { alignItems: 'center', marginVertical: 25 },
-  avatarRing: { width: 110, height: 110, borderRadius: 55, padding: 4, justifyContent: 'center', alignItems: 'center' },
-  avatar: { width: 100, height: 100, borderRadius: 50, borderWidth: 3, borderColor: T.white },
-  avatarPlaceholder: { width: 100, height: 100, borderRadius: 50, backgroundColor: T.overlay, justifyContent: 'center', alignItems: 'center' },
+  imageSection: { flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 16, marginTop: 12, marginBottom: 14, padding: 12, backgroundColor: T.yellowSoft, borderRadius: 18 },
+  avatarRing: { width: 68, height: 68, borderRadius: 34, padding: 4, justifyContent: 'center', alignItems: 'center' },
+  avatar: { width: 60, height: 60, borderRadius: 30, borderWidth: 3, borderColor: T.white },
+  avatarPlaceholder: { width: 60, height: 60, borderRadius: 30, backgroundColor: T.overlay, justifyContent: 'center', alignItems: 'center' },
   cameraBadge: { position: 'absolute', bottom: 0, right: 0, borderRadius: 12, overflow: 'hidden', borderWidth: 3, borderColor: T.white },
   cameraBadgeGradient: { width: 30, height: 30, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  changePhotoText: { color: T.ink, marginTop: 10, fontFamily: F.bodyBold, fontSize: 13 },
+  changePhotoText: { color: T.ink, fontFamily: F.bodyBold, fontSize: 13 },
   
   // Form
-  form: { paddingHorizontal: 16, paddingTop: 10 },
-  divider: { height: 1, backgroundColor: T.sand, marginVertical: 20 },
+  form: { paddingHorizontal: 16 },
+  divider: { height: 1, backgroundColor: T.sand, marginVertical: 12 },
   sectionLabel: { fontSize: 17, fontFamily: F.heading, color: T.ink, marginBottom: 14 },
   
   // Input
-  inputGroup: { marginBottom: 18 },
+  inputGroup: { marginBottom: 12 },
   label: { fontSize: 13, fontFamily: F.bodySemi, color: T.textMuted, marginBottom: 6 },
   requiredStar: { color: T.danger },
   inputWrapper: {

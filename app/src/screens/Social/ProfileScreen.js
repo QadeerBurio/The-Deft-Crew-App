@@ -51,7 +51,7 @@ const clearCache = (userId) => {
 };
 
 // ============ PostItem ============
-const PostItem = React.memo(({ item, index, isPublic, user, onLike, onComment, onShare, onOptions }) => {
+const PostItem = React.memo(function PostItem({ item, index, isPublic, user, onLike, onComment, onShare, onOptions }) {
   const likeScale = useRef(new Animated.Value(1)).current;
   const [showFullText, setShowFullText] = useState(false);
 
@@ -492,47 +492,46 @@ export default function ProfileScreen() {
 
       {/* Profile Header */}
       <View style={styles.headerSection}>
-        <View style={styles.headerRow}>
-          <View style={styles.avatarContainer}>
+        <View style={styles.profileCard}>
+          <View style={styles.headerRow}>
             <RemoteImage
-              source={{ uri: user?.profileImage || `https://ui-avatars.com/api/?name=${user?.name}&background=111111&color=f9c349&size=128` }}
+              source={{ uri: user?.profileImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'You')}&background=111111&color=f9c349&size=128` }}
               style={styles.avatar}
               size="card"
             />
-          </View>
-          <View style={styles.headerRight}>
-            <Text style={styles.name}>{user?.name || "you"}</Text>
-            <Text style={styles.handle}>@{user?.username || 'student'}</Text>
-            {user?.bio && <Text style={styles.bioText}>{user.bio}</Text>}
-            {!!(user?.university?.name || user?.education?.[0]?.school) && (
-              <Text style={styles.uniText}>
-                <Ionicons name="school-outline" size={14} color={T.textMuted} />
-                {" "}{user?.university?.name || user?.education?.[0]?.school}
-              </Text>
-            )}
-
-            <View style={styles.statsRow}>
-              <TouchableOpacity style={styles.statBox} onPress={handleViewConnections} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`${connectionCount} connections`}>
-                <Text style={styles.statNum}>{connectionCount}</Text>
-                <Text style={styles.statLab}>connections</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.statBox} onPress={() => setActiveTab("posts")} activeOpacity={0.7}>
-                <Text style={styles.statNum}>{userPosts.length}</Text>
-                <Text style={styles.statLab}>posts</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.statBox} onPress={() => setActiveTab("secrets")} activeOpacity={0.7}>
-                <Text style={styles.statNum}>{userConfessions.length}</Text>
-                <Text style={styles.statLab}>secrets</Text>
-              </TouchableOpacity>
+            <View style={styles.headerRight}>
+              <Text style={styles.name}>{user?.name || "you"}</Text>
+              <Text style={styles.handle}>@{user?.username || 'student'}</Text>
+              {!!user?.headline && <Text style={styles.headline}>{user.headline}</Text>}
+              {!!(user?.university?.name || user?.universityName || user?.education?.[0]?.school) && (
+                <View style={styles.uniRow}>
+                  <Ionicons name="school-outline" size={14} color={T.textMuted} />
+                  <Text style={styles.uniText}>{user?.university?.name || user?.universityName || user?.education?.[0]?.school}</Text>
+                </View>
+              )}
             </View>
+          </View>
+          {!!user?.bio && <Text style={styles.bioText}>{user.bio}</Text>}
 
-            <TouchableOpacity style={styles.editBtn} onPress={() => navigation.navigate("EditProfileScreen")} activeOpacity={0.8}>
-              <LinearGradient colors={[T.ink, T.ink]} style={styles.gradientBtn}>
-                <Ionicons name="create-outline" size={16} color={T.yellow} />
-                <Text style={styles.editBtnText}>edit profile</Text>
-              </LinearGradient>
+          <View style={styles.statsRow}>
+            <TouchableOpacity style={styles.statBox} onPress={handleViewConnections} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`${connectionCount} connections`}>
+              <Text style={styles.statNum}>{connectionCount}</Text>
+              <Text style={styles.statLab}>Connections</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.statBox, styles.statDivider]} onPress={() => setActiveTab("posts")} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`${userPosts.length} posts`}>
+              <Text style={styles.statNum}>{userPosts.length}</Text>
+              <Text style={styles.statLab}>Posts</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.statBox, styles.statDivider]} onPress={() => setActiveTab("secrets")} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={`${userConfessions.length} secrets`}>
+              <Text style={styles.statNum}>{userConfessions.length}</Text>
+              <Text style={styles.statLab}>Secrets</Text>
             </TouchableOpacity>
           </View>
+
+          <TouchableOpacity style={styles.editBtn} onPress={() => navigation.navigate("EditProfileScreen")} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Edit profile">
+            <Ionicons name="create-outline" size={17} color={T.ink} />
+            <Text style={styles.editBtnText}>Edit profile</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Tabs — Posts & Secrets only */}
@@ -769,25 +768,25 @@ const styles = StyleSheet.create({
 
   // Header
   headerSection: { backgroundColor: T.paper },
-  headerRow: { flexDirection: 'row', marginHorizontal: 16, marginTop: 4, padding: 16, borderRadius: 22, backgroundColor: T.card, borderWidth: 1, borderColor: T.line },
-  avatarContainer: { marginRight: 16 },
-  avatar: { width: 72, height: 72, borderRadius: 36, borderWidth: 3, borderColor: T.white },
+  profileCard: { marginHorizontal: 16, marginTop: 4, padding: 14, borderRadius: 20, backgroundColor: T.card, borderWidth: 1, borderColor: T.line },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 62, height: 62, borderRadius: 31, borderWidth: 2, borderColor: T.yellowSoft },
   headerRight: { flex: 1 },
   name: { fontSize: 20, fontFamily: F.headingBold, color: T.ink },
-  handle: { fontSize: 15, fontFamily: F.body, color: T.textMuted, marginTop: 1 },
-  bioText: { fontSize: 15, fontFamily: F.body, color: T.ink, marginTop: 8, lineHeight: 20 },
-  uniText: { fontSize: 14, fontFamily: F.body, color: T.textMuted, marginTop: 4 },
+  handle: { fontSize: 13, fontFamily: F.body, color: T.textMuted, marginTop: 2 },
+  headline: { fontSize: 13, fontFamily: F.bodySemi, color: T.ink, marginTop: 4 },
+  bioText: { fontSize: 14, fontFamily: F.body, color: T.ink, marginTop: 10, lineHeight: 20 },
+  uniRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
+  uniText: { flex: 1, fontSize: 13, fontFamily: F.body, color: T.textMuted },
 
-  // Stats
-  statsRow: { flexDirection: 'row', marginTop: 12, gap: 20 },
-  statBox: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  statsRow: { flexDirection: 'row', marginTop: 12, backgroundColor: T.paper, borderRadius: 14, paddingVertical: 5 },
+  statBox: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, gap: 2 },
+  statDivider: { borderLeftWidth: 1, borderLeftColor: T.line },
   statNum: { fontSize: 17, fontFamily: F.bodyBold, color: T.ink },
-  statLab: { fontSize: 14, fontFamily: F.body, color: T.textMuted },
+  statLab: { fontSize: 12, fontFamily: F.bodySemi, color: T.textMuted, textAlign: 'center' },
 
-  // Edit Button
-  editBtn: { marginTop: 12, alignSelf: 'flex-start' },
-  gradientBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, height: 40, borderRadius: 20 },
-  editBtnText: { color: T.yellow, fontFamily: F.bodyBold, fontSize: 14 },
+  editBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10, minHeight: 44, borderRadius: 14, backgroundColor: T.yellow },
+  editBtnText: { color: T.ink, fontFamily: F.bodyBold, fontSize: 14 },
 
   // Tabs
   tabWrapper: {
@@ -795,7 +794,7 @@ const styles = StyleSheet.create({
     gap: 4,
     padding: 4,
     marginHorizontal: 16,
-    marginTop: 14,
+    marginTop: 10,
     marginBottom: 8,
     borderRadius: 24,
     backgroundColor: T.sand,

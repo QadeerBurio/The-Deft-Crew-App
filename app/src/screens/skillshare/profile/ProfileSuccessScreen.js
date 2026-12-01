@@ -1,3 +1,4 @@
+import { savedProfilePhoto } from '../../../api/profilePhoto';
 // screens/skillshare/profile/ProfileSuccessScreen.js
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
@@ -96,6 +97,7 @@ export default function ProfileSuccessScreen({ navigation }) {
     );
   }
 
+  const avatarUrl = savedProfilePhoto(user, profile);
   const initial = (profile?.fullName || user?.name || 'U').charAt(0).toUpperCase();
   const topSkills = (profile?.skills || []).slice(0, 3).map((s) => s.name || s);
 
@@ -121,8 +123,8 @@ export default function ProfileSuccessScreen({ navigation }) {
         ) : null}
 
         <View style={styles.previewCard}>
-          {profile?.photoUrl ? (
-            <RemoteImage source={{ uri: profile.photoUrl }} style={styles.avatar} size="avatar" />
+          {avatarUrl ? (
+            <RemoteImage source={{ uri: avatarUrl }} style={styles.avatar} size="avatar" />
           ) : (
             <LinearGradient colors={[BRAND, BRAND_DARK]} style={styles.avatar}>
               <Text style={styles.avatarText}>{initial}</Text>

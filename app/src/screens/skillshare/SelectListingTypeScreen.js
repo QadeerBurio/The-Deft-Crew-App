@@ -1,17 +1,15 @@
+import SkillshareHeader from './SkillshareHeader';
 
 //backend/app/arc/screens/skillshare/SelectListingTypeScreen.js
 import React, { useState, useCallback, useContext, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, StatusBar, ScrollView, ActivityIndicator } from 'react-native';
-import RemoteImage from "../../ui/RemoteImage";
+import { View, Text, StyleSheet, TouchableOpacity, StatusBar, ScrollView } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { getMyListings } from '../../api/api';
 import { AuthContext } from '../../context/AuthContext';
-import useMyProfessionalProfile from '../../hooks/useMyProfessionalProfile';
 
 import { color as T, font as F } from "../../theme/tokens";
-import ScreenHeader from "../../ui/ScreenHeader";
 const BRAND = T.yellow;
 const INK = T.ink;
 const MUTED = T.textMuted;
@@ -20,14 +18,6 @@ const TYPES = [
   { key: 'barter', title: 'Exchange', desc: 'Offer a service and receive another service in return.', icon: 'swap-horizontal-outline', iconBg: T.sand },
   { key: 'paid', title: 'Paid Service', desc: 'Offer your skills and earn money.', icon: 'cash-outline', iconBg: BRAND, iconColor: T.white },
   { key: 'job', title: 'Hire', desc: 'Find a student for your project or task.', icon: 'people-outline', iconBg: T.sand },
-];
-
-const NAV_ITEMS = [
-  { key: 'Home', label: 'Home', icon: 'home-outline', route: 'DashboardMain' },
-  { key: 'Explore', label: 'Explore', icon: 'search-outline', route: 'BrowseListings' },
-  { key: 'Post', label: 'Post', icon: 'add-circle', route: 'SelectListingTypeScreen' },
-  { key: 'Chats', label: 'Chats', icon: 'chatbubble-ellipses-outline', route: 'MyMatches' },
-  { key: 'Profile', label: 'Profile', icon: 'person-outline', route: 'SkillProfile' },
 ];
 
 // module-level cache of post counts per user, shown instantly on return
@@ -40,7 +30,7 @@ export default function SelectListingTypeScreen({ navigation }) {
   const cached = COUNTS_CACHE[cacheKey];
   const [counts, setCounts] = useState(cached || { barter: 0, paid: 0, job: 0 });
   const [loading, setLoading] = useState(!cached);
-  const { fullName: myName, photoUrl: myPhoto } = useMyProfessionalProfile();
+  const [countsUnavailable, setCountsUnavailable] = useState(false);
   const inFlight = useRef(false);
 
   const load = useCallback(async () => {
@@ -57,7 +47,9 @@ export default function SelectListingTypeScreen({ navigation }) {
       };
       COUNTS_CACHE[cacheKey] = next;
       setCounts(next);
+      setCountsUnavailable(false);
     } catch (err) {
+      setCountsUnavailable(!COUNTS_CACHE[cacheKey]);
       console.error('Error loading post counts:', err);
     } finally {
       inFlight.current = false;
@@ -72,16 +64,7 @@ export default function SelectListingTypeScreen({ navigation }) {
     }, [load])
   );
 
-  const goTo = (route) => {
-    if (route === 'SelectListingTypeScreen') return;
-    if (route === 'DashboardMain') {
-      // return to the existing dashboard instead of stacking a second one
-      if (typeof navigation.popTo === 'function') navigation.popTo('DashboardMain');
-      else navigation.navigate('DashboardMain');
-      return;
-    }
-    navigation.navigate(route);
-  };
+
 
   const goBack = () => {
     if (navigation.canGoBack()) navigation.goBack();
@@ -98,36 +81,11 @@ export default function SelectListingTypeScreen({ navigation }) {
     <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
 
-      <ScreenHeader title="skillsshare" onBack={goBack} right={
-          <>
-            <TouchableOpacity onPress={() => navigation.navigate('SkillProfile')} hitSlop={10}>
-          {myPhoto ? (
-            <RemoteImage source={{ uri: myPhoto }} style={styles.headerAvatar} size="avatar" />
-          ) : (
-            <View style={[styles.headerAvatar, styles.headerAvatarFallback]}>
-              <Ionicons name="person" size={14} color={T.textFaint} />
-            </View>
-          )}
-        </TouchableOpacity>
-          </>
-        } />
-
-      <View style={styles.navRow}>
-        {NAV_ITEMS.map((item) => {
-          const active = item.key === 'Post';
-          return (
-            <TouchableOpacity key={item.key} style={styles.navItem} onPress={() => goTo(item.route)}>
-              <Ionicons name={item.icon} size={20} color={active ? BRAND : T.textMuted} />
-              <Text style={[styles.navItemText, active && styles.navItemTextActive]}>{item.label}</Text>
-              {active && <View style={styles.navUnderline} />}
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <SkillshareHeader active="SelectListingTypeScreen" navigation={navigation} onBack={goBack} />
 
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]}>
         <Text style={styles.pageTitle}>What do you want to post?</Text>
-        <Text style={styles.pageSubtitle}>Select the type of opportunity you're creating.</Text>
+        <Text style={styles.pageSubtitle}>Select the type of opportunity you&apos;re creating.</Text>
 
         {TYPES.map((t) => (
           <TouchableOpacity
@@ -148,29 +106,25 @@ export default function SelectListingTypeScreen({ navigation }) {
 
         <Text style={styles.sectionLabel}>my posts</Text>
 
-        {loading ? (
-          <ActivityIndicator color={BRAND} style={{ marginTop: 20 }} />
-        ) : (
-          MY_POSTS.map((p) => (
-            <TouchableOpacity
-              key={p.key}
-              style={styles.postRow}
-              activeOpacity={0.85}
-              onPress={() => navigation.navigate('MyPostsByType', { type: p.key, title: p.label })}
-            >
-              <View style={styles.postIconCircle}>
-                <Ionicons name={p.icon} size={18} color={INK} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.postLabel}>{p.label}</Text>
-                <Text style={styles.postCount}>
-                  {counts[p.key]} {p.unit}{counts[p.key] === 1 ? '' : 's'}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={T.textFaint} />
-            </TouchableOpacity>
-          ))
-        )}
+        {MY_POSTS.map((p) => (
+          <TouchableOpacity
+            key={p.key}
+            style={styles.postRow}
+            activeOpacity={0.85}
+            onPress={() => navigation.navigate('MyPostsByType', { type: p.key, title: p.label })}
+          >
+            <View style={styles.postIconCircle}>
+              <Ionicons name={p.icon} size={18} color={INK} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.postLabel}>{p.label}</Text>
+              <Text style={styles.postCount}>
+                {loading ? '\u2014' : countsUnavailable ? 'Count unavailable' : `${counts[p.key]} ${p.unit}${counts[p.key] === 1 ? '' : 's'}`}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={T.textFaint} />
+          </TouchableOpacity>
+          ))}
       </ScrollView>
     </SafeAreaView>
   );
@@ -178,17 +132,6 @@ export default function SelectListingTypeScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: T.paper },
-  topHeader: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 20, paddingTop: 8, paddingBottom: 10,
-    backgroundColor: T.card, borderBottomWidth: 1, borderBottomColor: T.line,
-  },
-  topHeaderTitle: { fontSize: 20, fontFamily: F.heading, color: INK },
-  navRow: { flexDirection: 'row', backgroundColor: T.card, borderBottomWidth: 1, borderBottomColor: T.line, paddingBottom: 4 },
-  navItem: { flex: 1, alignItems: 'center', paddingVertical: 8 },
-  navItemText: { fontSize: 11, color: T.textMuted, marginTop: 3, fontFamily: F.bodySemi },
-  navItemTextActive: { color: BRAND, fontFamily: F.bodyBold },
-  navUnderline: { marginTop: 4, height: 2, width: 24, backgroundColor: BRAND, borderRadius: 1 },
   content: { padding: 20 },
   pageTitle: { fontSize: 26, fontFamily: F.heading, color: INK },
   pageSubtitle: { fontSize: 14, fontFamily: F.body, color: T.textMuted, marginTop: 4, marginBottom: 20 },
@@ -207,6 +150,5 @@ const styles = StyleSheet.create({
   postIconCircle: { width: 38, height: 38, borderRadius: 19, backgroundColor: T.sand, justifyContent: 'center', alignItems: 'center' },
   postLabel: { fontSize: 15, fontFamily: F.bodyBold, color: INK },
   postCount: { fontSize: 12, fontFamily: F.body, color: MUTED, marginTop: 2 },
-  headerAvatar: { width: 28, height: 28, borderRadius: 14 },
 headerAvatarFallback: { backgroundColor: T.sand, justifyContent: 'center', alignItems: 'center' },
 });

@@ -1,3 +1,4 @@
+import Skeleton from '../../ui/Skeleton';
 // screens/SkillProfileScreen.js
 
 
@@ -9,7 +10,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   RefreshControl,
   Alert,
   StatusBar,
@@ -17,7 +17,7 @@ import {
 import RemoteImage from "../../ui/RemoteImage";
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
+import { Ionicons, Feather } from '@expo/vector-icons';
 import { LinearGradient } from "../../ui/FlatGradient"; // flat fills, no gradients (design system)
 import { AuthContext } from '../../context/AuthContext';
 import { 
@@ -30,7 +30,7 @@ import { timeAgo } from '../../utils/time';
 import { goToAuth } from '../../utils/goToAuth';
 
 import { color as T, font as F } from "../../theme/tokens";
-import ScreenHeader from "../../ui/ScreenHeader";
+import SkillshareHeader from './SkillshareHeader';
 // Last loaded stats + activity per user, so coming back is instant.
 const statsCache = {};
 
@@ -48,7 +48,7 @@ const capitalize = (v) => {
 };
 
 // Create a separate component for Activity Item
-const ActivityItem = React.memo(({ item, onPress }) => {
+const ActivityItem = React.memo(function ActivityItem({ item, onPress }) {
   const config = ICON_CONFIGS[item.type] || ICON_CONFIGS.default;
 
   return (
@@ -77,37 +77,11 @@ const ActivityItem = React.memo(({ item, onPress }) => {
   );
 });
 
-// Stat Card Component
-const StatCard = React.memo(({ number, label, icon, gradient, onPress }) => {
-  return (
-    <TouchableOpacity 
-      style={styles.statCardWrapper}
-      onPress={onPress}
-      activeOpacity={0.7}
-    >
-      <View>
-        <LinearGradient
-          colors={gradient}
-          style={styles.statCard}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-        >
-          <View style={styles.statIconContainer}>
-            <Ionicons name={icon} size={18} color={T.white} />
-          </View>
-          <Text style={styles.statNumber}>{number}</Text>
-          <Text style={styles.statLabel}>{label}</Text>
-        </LinearGradient>
-      </View>
-    </TouchableOpacity>
-  );
-});
-
 export default function SkillProfile({ navigation }) {
   const { getCurrentUserId, user, isGuest, logout, getUserName, getUserEmail, setIsGuest } = useContext(AuthContext);
   const insets = useSafeAreaInsets();
 
-  const userId = getCurrentUserId();
+  const userId = getCurrentUserId?.();
   const cached = userId && !isGuest ? statsCache[userId] : null;
 
   const [loading, setLoading] = useState(!cached);
@@ -142,12 +116,13 @@ export default function SkillProfile({ navigation }) {
     try {
       setError(null);
       
-      const [listingsRes, offersRes, matchesRes, inquiriesRes] = await Promise.all([
-        getMyListings(userId).catch(() => []),
-        getMySkillOffers().catch(() => ({ offers: [] })),
-        getMyMatches().catch(() => ({ matches: [] })),
-        getMyInquiries().catch(() => ({ inquiries: [] }))
+      const results = await Promise.allSettled([
+        getMyListings(), getMySkillOffers(), getMyMatches(), getMyInquiries(),
       ]);
+      if (results.every((result) => result.status === 'rejected') || (statsCache[userId] && results.some((result) => result.status === 'rejected'))) {
+        throw new Error('Could not refresh profile activity');
+      }
+      const [listingsRes, offersRes, matchesRes, inquiriesRes] = results.map((result) => result.value);
 
       const listings = Array.isArray(listingsRes) ? listingsRes : [];
       const offers = offersRes?.offers || [];
@@ -220,7 +195,9 @@ export default function SkillProfile({ navigation }) {
       activities.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
       const nextActivity = activities.slice(0, 15);
       setRecentActivity(nextActivity);
-      statsCache[userId] = { stats: nextStats, recentActivity: nextActivity };
+      if (results.every((result) => result.status === 'fulfilled')) {
+        statsCache[userId] = { stats: nextStats, recentActivity: nextActivity };
+      }
 
     } catch (err) {
       console.error('Error fetching profile data:', err);
@@ -285,46 +262,37 @@ export default function SkillProfile({ navigation }) {
     }
   }, [navigation]);
 
-  if (loading && !refreshing && !isGuest) {
-    return (
-      <SafeAreaView style={styles.centerContainer} edges={['top']}>
-        <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={T.yellow} />
-          <Text style={styles.loadingText}>loading profile...</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
   if (isGuest) {
     return (
-      <SafeAreaView style={styles.centerContainer} edges={['top']}>
+      <SafeAreaView style={styles.container} edges={['top']}>
         <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-        <View style={styles.guestContainer}>
-          <LinearGradient
-            colors={[T.yellowSoft, T.white]}
-            style={styles.guestCard}
-          >
-            <View style={styles.guestIconContainer}>
-              <Ionicons name="person-outline" size={64} color={T.yellow} />
-            </View>
-            <Text style={styles.emptyTitle}>guest mode</Text>
-            <Text style={styles.emptySubtext}>Login to see your skill profile</Text>
-            <TouchableOpacity
-              style={styles.loginButton}
-              onPress={() => goToAuth(setIsGuest)}
-              activeOpacity={0.8}
+        <SkillshareHeader active="SkillProfile" navigation={navigation} onBack={handleBack} />
+        <View style={styles.centerContainer}>
+          <View style={styles.guestContainer}>
+            <LinearGradient
+              colors={[T.yellowSoft, T.white]}
+              style={styles.guestCard}
             >
-              <LinearGradient
-                colors={[T.yellow, T.yellow]}
-                style={styles.loginGradient}
+              <View style={styles.guestIconContainer}>
+                <Ionicons name="person-outline" size={64} color={T.yellow} />
+              </View>
+              <Text style={styles.emptyTitle}>guest mode</Text>
+              <Text style={styles.emptySubtext}>Login to see your skill profile</Text>
+              <TouchableOpacity
+                style={styles.loginButton}
+                onPress={() => goToAuth(setIsGuest)}
+                activeOpacity={0.8}
               >
-                <Text style={styles.loginButtonText}>login</Text>
-                <Ionicons name="arrow-forward" size={20} color={T.white} />
-              </LinearGradient>
-            </TouchableOpacity>
-          </LinearGradient>
+                <LinearGradient
+                  colors={[T.yellow, T.yellow]}
+                  style={styles.loginGradient}
+                >
+                  <Text style={styles.loginButtonText}>login</Text>
+                  <Ionicons name="arrow-forward" size={20} color={T.white} />
+                </LinearGradient>
+              </TouchableOpacity>
+            </LinearGradient>
+          </View>
         </View>
       </SafeAreaView>
     );
@@ -334,18 +302,7 @@ export default function SkillProfile({ navigation }) {
     <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
 
-      {/* Modern Header */}
-      <ScreenHeader title="my stats" onBack={handleBack} right={
-          <>
-            <TouchableOpacity 
-          style={styles.headerActionButton}
-          onPress={handleLogout}
-          activeOpacity={0.7}
-        >
-          <Feather name="log-out" size={22} color={T.textMuted} />
-        </TouchableOpacity>
-          </>
-        } />
+      <SkillshareHeader active="SkillProfile" navigation={navigation} onBack={handleBack} />
 
       <ScrollView
         refreshControl={
@@ -392,22 +349,25 @@ export default function SkillProfile({ navigation }) {
                   <Text style={styles.userBadgeText}>skill swapper</Text>
                 </View>
               </View>
+              <TouchableOpacity style={styles.headerActionButton} onPress={handleLogout} accessibilityRole="button" accessibilityLabel="Log out">
+                <Feather name="log-out" size={20} color={T.textMuted} />
+              </TouchableOpacity>
             </View>
 
             {/* Quick Stats Row */}
             <View style={styles.quickStatsRow}>
               <View style={styles.quickStat}>
-                <Text style={styles.quickStatNumber}>{stats.listings}</Text>
+                <Text style={styles.quickStatNumber}>{loading || (error && !cached) ? "\u2014" : stats.listings}</Text>
                 <Text style={styles.quickStatLabel}>listings</Text>
               </View>
               <View style={styles.quickStatDivider} />
               <View style={styles.quickStat}>
-                <Text style={styles.quickStatNumber}>{stats.offers}</Text>
+                <Text style={styles.quickStatNumber}>{loading || (error && !cached) ? "\u2014" : stats.offers}</Text>
                 <Text style={styles.quickStatLabel}>offers</Text>
               </View>
               <View style={styles.quickStatDivider} />
               <View style={styles.quickStat}>
-                <Text style={styles.quickStatNumber}>{stats.matches}</Text>
+                <Text style={styles.quickStatNumber}>{loading || (error && !cached) ? "\u2014" : stats.matches}</Text>
                 <Text style={styles.quickStatLabel}>matches</Text>
               </View>
               <View style={styles.quickStatDivider} />
@@ -479,7 +439,11 @@ export default function SkillProfile({ navigation }) {
             )}
           </View>
 
-          {recentActivity.length > 0 ? (
+          {loading ? <Skeleton rows={3} height={68} /> : error && !recentActivity.length ? (
+            <TouchableOpacity style={styles.emptyActivity} onPress={handleRefresh} accessibilityRole="button">
+              <Text style={styles.emptyActivityText}>Couldn&apos;t load activity. Tap to retry.</Text>
+            </TouchableOpacity>
+          ) : recentActivity.length > 0 ? (
             <View style={styles.activityList}>
               {recentActivity.map((item) => (
                 <ActivityItem 
@@ -558,14 +522,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 20,
     backgroundColor: T.paper,
-  },
-  loadingContainer: {
-    alignItems: 'center',
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 16, fontFamily: F.body,
-    color: T.textMuted,
   },
   guestContainer: {
     width: '100%',
@@ -725,42 +681,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     marginTop: 16,
     gap: 8,
-  },
-  statCardWrapper: {
-    flex: 1,
-    minWidth: '22%',
-    maxWidth: '22%',
-  },
-  statCard: {
-    paddingVertical: 16,
-    paddingHorizontal: 8,
-    borderRadius: 14,
-    alignItems: 'center',
-    shadowColor: T.ink,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  statIconContainer: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  statNumber: {
-    fontSize: 20,
-    fontFamily: F.heading,
-    color: T.white,
-  },
-  statLabel: {
-    fontSize: 9,
-    color: 'rgba(255,255,255,0.8)',
-    marginTop: 2,
-    fontFamily: F.bodyMedium,
   },
   quickActions: {
     paddingHorizontal: 16,
