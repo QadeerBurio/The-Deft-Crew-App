@@ -1,5 +1,6 @@
 // app/src/context/ResumeContext.js
-import React, { createContext, useState, useContext, useEffect, useRef, useCallback } from 'react';
+import React, { createContext, useState, useContext, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useStableMethods } from '../hooks/useStableMethods';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert, Platform, AppState } from 'react-native';
 import resumeApi from '../api/resumeApi';
@@ -769,41 +770,48 @@ export default function ResumeProvider({ children }) {
   });
 
   // Update the return object with new methods
+  // fix/app-batch1: the value changes only with its data; the functions keep one identity (useStableMethods), so
+  // every resume screen no longer re-renders on each provider render
+  const methods = useStableMethods({
+    fetchResumes,
+    createResume,
+    updateResume,
+    deleteResume,
+    uploadResume,
+    saveMeasurement,
+    replaceResume, // resume full fix: the chat puts the server's copy of the resume in the list after each answer
+    optimizeResume,
+    checkResumeFit,
+    getRecommendedJobs,
+    getJobRecommendations,
+    getTopJobRecommendations,
+    getMyApplications,
+    updateTemplate,
+    getAnalytics,
+    loadResume,
+    setCurrentResume,
+    duplicateResume,
+    clearError: () => setError(null),
+    flushPendingSaves,
+  });
+  const value = useMemo(() => ({
+    resumes,
+    currentResume,
+    creationsUsed,
+    // true only while the first list loads and nothing is shown yet; background saves never set it
+    loading: !initialized || (!!pending.fetch && resumes.length === 0),
+    pending,
+    isPending,
+    uploadProgress,
+    error,
+    initialized,
+    pendingSync,
+    ...methods,
+  }), [resumes, currentResume, creationsUsed, initialized, pending, isPending, uploadProgress, error, pendingSync, methods]);
+
   return (
     <ResumeContext.Provider
-      value={{
-        resumes,
-        currentResume,
-        creationsUsed,
-        // true only while the first list loads and nothing is shown yet; background saves never set it
-        loading: !initialized || (!!pending.fetch && resumes.length === 0),
-        pending,
-        isPending,
-        uploadProgress,
-        error,
-        initialized,
-        fetchResumes,
-        createResume,
-        updateResume,
-        deleteResume,
-        uploadResume,
-        saveMeasurement,
-        replaceResume, // resume full fix: the chat puts the server's copy of the resume in the list after each answer
-        optimizeResume,
-        checkResumeFit,
-        getRecommendedJobs,
-        getJobRecommendations,
-        getTopJobRecommendations,
-        getMyApplications,
-        updateTemplate,
-        getAnalytics,
-        loadResume,
-        setCurrentResume,
-        duplicateResume,
-        clearError: () => setError(null),
-        pendingSync,
-        flushPendingSaves,
-      }}
+      value={value}
     >
       {children}
     </ResumeContext.Provider>

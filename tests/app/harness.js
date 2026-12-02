@@ -34,6 +34,8 @@ function makeReact() {
   const React = {
     createElement: (type, props, ...children) => ({ type, props: { ...(props || {}), children: children.length <= 1 ? children[0] : children } }),
     Fragment: "Fragment",
+    // a class component base (ui/ErrorBoundary is one; fix/app-batch1): enough to define one, not to render it here
+    Component: class Component { constructor(props) { this.props = props; this.state = {}; } setState(u) { this.state = { ...this.state, ...(typeof u === "function" ? u(this.state) : u) }; } },
     // a Provider hands its value to everything rendered after it (and keeps it on the tree as props.value)
     createContext: (dflt) => {
       const c = { _default: dflt };

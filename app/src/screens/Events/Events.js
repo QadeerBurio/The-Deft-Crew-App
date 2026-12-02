@@ -40,6 +40,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import axios from "axios";
+import { useQueryClient } from "@tanstack/react-query";
 import { useOpenFromParams } from "../../engagement/hooks/useOpenFromParams";
 import { AuthContext } from "../../context/AuthContext";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
@@ -82,6 +83,10 @@ const API_BASE = `${SERVER_ORIGIN}/api/events`;
 // Last loaded events, so opening Events again shows them at once. `at` = when they were
 // loaded: older than LIST_FRESH_MS (30 s) → refetched on focus; pull-to-refresh always.
 const eventsCache = { events: null, at: 0 };
+// fix/app-batch1: the feed goes through the app's React Query client (App.js), like Home: one request at a time
+// across mounts, kept fresh for LIST_FRESH_MS; a refresh (pull, a registration, live seat counts) always refetches.
+// No cache-buster / no-cache header any more: the server sends only an ETag, so nothing serves a stale copy.
+const EVENTS_FEED_KEY = ["events", "feed"];
 const SOCKET_URL = `${SERVER_ORIGIN}`;
 
 
@@ -108,6 +113,7 @@ const SOCKET_URL = `${SERVER_ORIGIN}`;
 // ─── Main Screen ──────────────────────────────────────────────────────────
 export default function EventsScreen() {
   const { token, user, isGuest } = useContext(AuthContext);
+  const queryClient = useQueryClient(); // the events feed (EVENTS_FEED_KEY)
   const { requireAccount } = useGuestGate();
   // saved events: this student's own device list (none for guests)
   const savedUserId = token && !isGuest ? user?._id || user?.id || null : null;
@@ -444,7 +450,14 @@ export default function EventsScreen() {
     const run = (async () => {
     try {
       if (!isInitial) setRefreshing(true);
-      const res = await axios.get(`${API_BASE}/feed`, { params: { _: Date.now() }, headers: { "Cache-Control": "no-cache" } });
+      // a refresh marks the cached feed stale first (works even if the phone's clock went back since it was cached)
+      if (!isInitial) await queryClient.invalidateQueries({ queryKey: EVENTS_FEED_KEY, refetchType: "none" });
+      const data = await queryClient.fetchQuery({
+        queryKey: EVENTS_FEED_KEY,
+        queryFn: ({ signal }) => axios.get(`${API_BASE}/feed`, { signal }).then((r) => r.data),
+        staleTime: LIST_FRESH_MS, // first load / back on the screen: the cached feed if fresh; a refresh: always new
+      });
+      const res = { data };
       const fetchedEvents = Array.isArray(res.data) ? res.data : res.data?.events || [];
       setEvents(fetchedEvents);
       eventsCache.events = fetchedEvents;

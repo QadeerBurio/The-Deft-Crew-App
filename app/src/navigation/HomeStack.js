@@ -1,4 +1,5 @@
 import React from "react";
+import { screenBoundary } from "../ui/ErrorBoundary"; // fix/app-batch1: a crash stays on its screen
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import Brands from "../screens/Brands"; 
 import SurpriseBoxesBase from "../screens/SurpriseBoxes";
@@ -25,7 +26,7 @@ const Stack = createNativeStackNavigator();
 
 export default function HomeStack() {
   return (
-    <Stack.Navigator 
+    <Stack.Navigator screenLayout={screenBoundary} 
       screenOptions={{ headerShown: false }}
       initialRouteName="HomeStackMain"
     >

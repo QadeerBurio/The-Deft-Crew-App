@@ -1,5 +1,6 @@
 // context/ChatContext.js
-import React, { createContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useStableMethods } from '../hooks/useStableMethods';
 import NetInfo from '@react-native-community/netinfo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import aiService from '../services/aiService';
@@ -279,24 +280,14 @@ export const ChatProvider = ({ children }) => {
     sendMessageFlow(lastUserQuery);
   };
 
+  // fix/app-batch1: the value changes only with its data; the functions keep one identity (useStableMethods)
+  const methods = useStableMethods({ loadSessions, loadSessionDetails, startNewSession, sendMessage: sendMessageFlow, deleteSession, regenerateLastResponse });
+  const value = useMemo(() => ({ sessions, activeSessionId, messages, suggestions, isLoading, historyLoading, isStreaming, isOnline, ...methods }),
+    [sessions, activeSessionId, messages, suggestions, isLoading, historyLoading, isStreaming, isOnline, methods]);
+
   return (
     <ChatContext.Provider
-      value={{
-        sessions,
-        activeSessionId,
-        messages,
-        suggestions,
-        isLoading,
-        historyLoading,
-        isStreaming,
-        isOnline,
-        loadSessions,
-        loadSessionDetails,
-        startNewSession,
-        sendMessage: sendMessageFlow,
-        deleteSession,
-        regenerateLastResponse,
-      }}
+      value={value}
     >
       {children}
     </ChatContext.Provider>

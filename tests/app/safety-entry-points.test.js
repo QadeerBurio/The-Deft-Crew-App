@@ -33,7 +33,7 @@ const src = (rel) => H.read(rel).replace(/\r\n/g, "\n");
   const ENTRY = [
     ["Help & Support", "app/src/screens/Social/HelpCenter.js", /import \{ SafetyLinks \} from "\.\.\/\.\.\/components\/SafetyReport"/, /<SafetyLinks \/>/],
     ["Privacy & Safety", "app/src/screens/Social/PrivacyAndSafety.js", /import \{ SafetyLinks \} from "\.\.\/\.\.\/components\/SafetyReport"/, /<SafetyLinks cards \/>/],
-    ["Contact us", "app/src/components/ContactUs.js", /import \{ SafetyLinks \} from "\.\/SafetyReport"/, /<SafetyLinks \/>/],
+    ["Contact us", "app/src/components/ContactUs.js", /import \{ SafetyLinks \} from "\.\/SafetyReport"/, /<SafetyLinks cards \/>/], // the card layout since 377e3e5
     ["a profile (report the account)", "app/src/screens/Social/UserProfile.js", /import ReportModal from "\.\/ReportModal"/, /<ReportModal visible=\{reportOpen\} contentType="User" contentId=\{targetId\}/],
     ["chat: the conversation", "app/src/screens/Social/ChatDetails.js", /import SafetyReport from "\.\.\/\.\.\/components\/SafetyReport"/, /label="report conversation"[\s\S]{0,120}targetType: "Conversation"/],
     ["chat: a received message", "app/src/screens/Social/ChatDetails.js", /<SafetyReport inline target=\{report\}/, /targetType: "Message", targetId: selectedMessage\._id, parentId: conversationId/],

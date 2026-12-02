@@ -6,6 +6,7 @@
 // Sign in / sign up screens are registered in both states, so for a guest they open
 // on top of the Drawer and the Drawer (with the guest's place in it) survives sign in.
 import React, { useContext } from "react";
+import { screenBoundary } from "../ui/ErrorBoundary"; // fix/app-batch1: a crash stays on its screen
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { AuthContext } from "../context/AuthContext";
 
@@ -30,7 +31,7 @@ export default function AppNavigator() {
   const { user, isGuest } = useContext(AuthContext);
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenLayout={screenBoundary} screenOptions={{ headerShown: false }}>
       {!user && !isGuest ? (
         // Nobody yet: splash (+ intro on first install), then guest Home
         <Stack.Screen name="Splash" component={Splash} />

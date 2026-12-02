@@ -1,5 +1,6 @@
 // Social.js (Tab Navigator) - WITH CENTER CREATE BUTTON
 import React, { useRef, useEffect, useState, useContext } from "react";
+import { screenBoundary } from "../../ui/ErrorBoundary"; // fix/app-batch1: a crash stays on its screen
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Platform, View, StyleSheet, Animated, TouchableOpacity, Dimensions, Text, StatusBar } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -363,7 +364,7 @@ export default function Social() {
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
       <View style={styles.content}>
-        <Tab.Navigator
+        <Tab.Navigator screenLayout={screenBoundary}
           initialRouteName="Feed"
           tabBar={(props) => <CustomTabBar {...props} />}
           screenOptions={{

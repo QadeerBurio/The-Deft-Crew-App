@@ -160,6 +160,10 @@ export const injectSessionErrorHandler = (handler) => {
 
 let isLoggingOut = false;
 
+// the requests whose 401 means "this session is over": GET /auth/me (and a token refresh, if one is added)
+const SESSION_CHECK = /(^|\/)auth\/(me|refresh)\/?(\?|$)/;
+export const isSessionCheck = (config) => SESSION_CHECK.test(String(config?.url || ""));
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -175,6 +179,14 @@ api.interceptors.response.use(
 
       // If guest mode, just reject without logout alert
       if (guestFlag === 'true' || isGuestMode) {
+        return Promise.reject(error);
+      }
+
+      // fix/app-batch1: only the session check says the session is over. A 401 from /auth/me (or a token
+      // refresh, if one is added) signs out; a 401 from any other endpoint keeps the session and goes back to
+      // the screen as an ordinary error (its own message: plainError / useAction).
+      if (!isSessionCheck(originalRequest)) {
+        error.sessionKept = true;
         return Promise.reject(error);
       }
 

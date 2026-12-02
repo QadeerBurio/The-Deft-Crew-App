@@ -94,6 +94,7 @@ const fakeRN = new Proxy({
 }, { get: (t, k) => (k in t ? t[k] : rnHost.has(k) ? k : typeof k === "string" ? k : undefined) });
 const navigation = { canGoBack: () => false, goBack() {}, navigate() {} };
 let ctxValue = {};
+const eventsQueryClient = new (reqApp("@tanstack/query-core").QueryClient)();
 const MOCKS = {
   react: React,
   "react-native": fakeRN,
@@ -104,6 +105,8 @@ const MOCKS = {
   "expo-haptics": new Proxy({}, { get: (_, k) => (typeof k === "string" && k.endsWith("Async") ? async () => {} : {}) }),
   "expo-image-picker": { MediaTypeOptions: { Images: "Images" } },
   axios: axiosFake,
+  // fix/app-batch1: the feed goes through React Query; the real client (query-core), not a fake
+  "@tanstack/react-query": { useQueryClient: () => eventsQueryClient },
   // Meta events: recorded only (the module has its own suite)
   "../../analytics/metaEvents": { metaEvents: new Proxy({}, { get: (t, k) => (...args) => { (global.__metaCalls = global.__metaCalls || []).push([k, ...args]); return Promise.resolve("stub"); } }) },
   "../../engagement/hooks/useOpenFromParams": { useOpenFromParams: () => {} },
@@ -159,7 +162,7 @@ const EventsScreen = load(path.join(SRC, "screens/Events/Events.js")).default;
     const screen = mount(React.createElement(EventsScreen));
     await tick(80);
     const feedCalls = () => requests.filter((r) => r.method === "GET" && r.url === "/feed").length;
-    ok(feedCalls() === 1 && requests.find((r) => r.url === "/feed").params?._ && requests.find((r) => r.url === "/feed").headers?.["Cache-Control"] === "no-cache", "list loads once on mount, no-cache (no duplicate from focus)");
+    ok(feedCalls() === 1 && !requests.find((r) => r.url === "/feed").params?._ && !requests.find((r) => r.url === "/feed").headers?.["Cache-Control"], "list loads once on mount (no duplicate from focus), no cache-buster or no-cache header (fix/app-batch1: React Query)");
     const card = () => { const list = all(screen.tree, (n) => n.type === "FlatList")[0]; const row = list.props.data.find((r) => r.kind === "event" && String(r.event._id) === id); return row.event; };
     const listCopy = card();
     const openDetails = async (ev) => {

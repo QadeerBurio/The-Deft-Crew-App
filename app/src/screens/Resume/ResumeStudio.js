@@ -729,7 +729,7 @@ const styles = StyleSheet.create({
   body: { fontFamily: F.body, fontSize: 14, color: T.ink, marginTop: 2, flexShrink: 1 },
   label: { fontFamily: F.bodyBold, fontSize: 12, color: T.textMuted, marginTop: 10, textTransform: "uppercase" },
   muted: { fontFamily: F.body, fontSize: 12.5, color: T.textMuted, marginTop: 4 },
-  warn: { fontFamily: F.bodySemi, fontSize: 13, color: T.ink, backgroundColor: T.yellowSoft, borderRadius: 12, padding: 10, marginTop: 8 },
+  // (fix/app-batch1: `warn` was defined twice; this one always applied and stays)
   warn: { fontFamily: F.bodySemi, fontSize: 12.5, color: T.danger, marginTop: 6 },
   notice: { fontFamily: F.bodySemi, fontSize: 13, color: T.ink, backgroundColor: T.yellowSoft, padding: 10, borderRadius: 12, marginVertical: 6 },
   decision: { fontFamily: F.bodySemi, fontSize: 12.5, color: T.success, marginTop: 6 },

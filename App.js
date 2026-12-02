@@ -11,7 +11,7 @@ if (!__DEV__) { console.log = () => {}; console.info = () => {}; console.debug =
 // P5a: …and what warn / error print in release is scrubbed (no request bodies, tokens or Authorization headers)
 if (!__DEV__) installSafeConsole(console);
 
-import React, { useEffect, useState, useRef, useContext } from "react";
+import React, { useEffect, useState, useRef, useContext, useCallback } from "react";
 import * as SplashScreen from "expo-splash-screen";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
@@ -63,6 +63,7 @@ import QueryPersistHost from "./app/src/lib/persistedQueries"; // Q-3c (flag per
 import TabletFrame from "./app/src/ui/TabletFrame"; // Q-4 (flag tabletLayout)
 import AmbassadorInviteHost from "./app/src/crew/AmbassadorInviteHost";
 import AppAlertHost, { installAppAlert } from "./app/src/components/AppAlert";
+import ErrorBoundary from "./app/src/ui/ErrorBoundary"; // fix/app-batch1
 
 // Every Alert.alert in the app now shows the tdc styled popup
 installAppAlert();
@@ -418,6 +419,21 @@ function AppContent() {
 // ═══════════════════════════════════════════════════════════════
 export default function App() {
   const [appIsReady, setAppIsReady] = useState(false);
+  const splashHidden = useRef(false);
+
+  // fix/app-batch1: the splash hides once the first screen has laid out (was: before the first render, so one
+  // blank frame showed between the splash and the app). A fallback hides it anyway after 3 s.
+  const hideSplash = useCallback(async () => {
+    if (splashHidden.current) return;
+    splashHidden.current = true;
+    try {
+      await SplashScreen.hideAsync();
+      perfMark("splash-hidden");
+    } catch (e) {
+      console.warn("[App] splash hide error:", e);
+    }
+    warmUpSounds(Date.now());
+  }, []);
 
   useEffect(() => {
     async function prepare() {
@@ -437,23 +453,23 @@ export default function App() {
         } catch (e) {
           console.warn("[App] font load error:", e);
         }
-
-        await SplashScreen.hideAsync();
-        perfMark("splash-hidden");
-        setAppIsReady(true);
-        warmUpSounds(Date.now());
       } catch (e) {
         console.warn("[App] prepare error:", e);
-        setAppIsReady(true);
-        warmUpSounds(Date.now());
       }
+      setAppIsReady(true); // the root view lays out next and hides the splash (hideSplash)
     }
     prepare();
-  }, []);
+    const fallback = setTimeout(hideSplash, 3000);
+    return () => clearTimeout(fallback);
+  }, [hideSplash]);
 
   if (!appIsReady) return null;
 
   return (
+    <View style={{ flex: 1, backgroundColor: "#000000" }} onLayout={hideSplash}>
+    {/* fix/app-batch1: a render error anywhere shows "something went wrong" (try again / go home: the app remounts on
+        Home) instead of a white screen; each screen also has its own boundary (navigators' screenLayout) */}
+    <ErrorBoundary scope="root" onHome={() => {}}>
     <QueryClientProvider client={queryClient}>
       <KeyboardProvider>
         <SafeAreaProvider>
@@ -470,5 +486,7 @@ export default function App() {
         </SafeAreaProvider>
       </KeyboardProvider>
     </QueryClientProvider>
+    </ErrorBoundary>
+    </View>
   );
 }

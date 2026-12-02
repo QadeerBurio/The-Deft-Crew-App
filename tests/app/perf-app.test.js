@@ -89,9 +89,11 @@ const BASE_MOCKS = {
   {
     const app = read("App.js");
     const prepare = app.slice(app.indexOf("async function prepare()"), app.indexOf("prepare();"));
-    const beforeHide = prepare.slice(0, prepare.indexOf("SplashScreen.hideAsync"));
-    const awaits = [...beforeHide.matchAll(/await ([\w.]+)\(/g)].map((m) => m[1]);
-    ok(JSON.stringify(awaits) === JSON.stringify(["Font.loadAsync"]), "only Font.loadAsync is awaited before the splash hides", awaits.join(","));
+    // fix/app-batch1: prepare() loads the fonts and marks the app ready; the splash hides when the root view first
+    // lays out (hideSplash, onLayout) instead of before the first render (no blank frame), with a 3 s fallback
+    const awaits = [...prepare.matchAll(/await ([\w.]+)\(/g)].map((m) => m[1]);
+    ok(JSON.stringify(awaits) === JSON.stringify(["Font.loadAsync"]) && /setAppIsReady\(true\)/.test(prepare) && !/hideAsync/.test(prepare), "only Font.loadAsync is awaited before the splash can hide", awaits.join(","));
+    ok(/onLayout=\{hideSplash\}/.test(app) && /const fallback = setTimeout\(hideSplash, 3000\)/.test(app), "the splash hides on the root view's first layout (3 s fallback)");
     ok(!/setTimeout\(resolve, 1200\)/.test(app), "the fixed 1200 ms delay is gone");
     ok(!/await setupAndroidChannels\(\)/.test(app) && /^setupAndroidChannels\(\);/m.test(app), "channels start at module load and are not awaited");
     const hot = app.match(/const HOT_SOUNDS = (\[[^\]]*\])/)[1];
@@ -100,7 +102,10 @@ const BASE_MOCKS = {
     const before = ["tdc_tap", "tdc_success", "tdc_error", "tdc_nope", "tdc_like", "tdc_send", "tdc_popup_open", "tdc_popup_close", "tdc_notification_in_app", "tdc_push_default", "tdc_push_message", "tdc_push_deal", "tdc_push_confession", "tdc_push_streak", "tdc_push_level_up"];
     ok(JSON.stringify([...eval(hot), ...eval(later)].sort()) === JSON.stringify([...before].sort()), "the other 13 still preload, after the first screen (same 15 as before)");
     ok(/afterFirstScreen\(\(\) => \{ preloadSounds\(LATER_SOUNDS\)/.test(app) && /InteractionManager\.runAfterInteractions\(run\)/.test(app) && /setTimeout\(run, maxMs\)/.test(app), "later sounds wait for interactions, or 1.5 s at most");
-    ok(/warmUpSounds\(Date\.now\(\)\);\s*\} catch \(e\) \{\s*console\.warn\("\[App\] prepare error:", e\);\s*setAppIsReady\(true\);\s*warmUpSounds\(Date\.now\(\)\);/.test(app), "sounds warm up after the splash, also when prepare fails");
+    // (fix/app-batch1) hideSplash warms them up after the hide, whatever the hide did; prepare() always marks the app
+    // ready (also after an error), so the root view lays out and hideSplash runs
+    const hide = app.slice(app.indexOf("const hideSplash = useCallback"), app.indexOf("}, []);", app.indexOf("const hideSplash = useCallback")));
+    ok(/await SplashScreen\.hideAsync\(\);[\s\S]*\} catch \(e\) \{[\s\S]*\}\s*warmUpSounds\(Date\.now\(\)\);/.test(hide) && /console\.warn\("\[App\] prepare error:", e\);\s*\}\s*setAppIsReady\(true\);/.test(prepare), "sounds warm up after the splash, also when prepare fails");
 
     // legacy channel removal once per channel set (real pushNotifications.js)
     store.clear();

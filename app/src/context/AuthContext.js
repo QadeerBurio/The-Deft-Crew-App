@@ -209,7 +209,9 @@ export function AuthProvider({ children }) {
         console.log("[auth] install check failed:", e?.message);
       }
 
-      const wasGuest = await AsyncStorage.getItem("isGuest");
+      // one storage read for the three keys (fix/app-batch1: was three reads one after another)
+      const saved = Object.fromEntries(await AsyncStorage.multiGet(["isGuest", "user", "token"]));
+      const wasGuest = saved.isGuest;
       if (wasGuest === "true") {
         setIsGuest(true);
         setGuestMode(true);
@@ -217,8 +219,8 @@ export function AuthProvider({ children }) {
         return;
       }
 
-      const storedUser = await AsyncStorage.getItem("user");
-      const storedToken = await AsyncStorage.getItem("token");
+      const storedUser = saved.user;
+      const storedToken = saved.token;
 
       if (storedUser && storedToken) {
         if (isTokenExpired(storedToken)) {

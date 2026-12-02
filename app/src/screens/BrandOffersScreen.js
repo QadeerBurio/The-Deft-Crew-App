@@ -13,9 +13,9 @@ import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { Screen, ScreenHeader, Button, Card, EmptyState, Skeleton } from "../ui";
 import { AuthContext } from "../context/AuthContext";
 import { useGuestGate } from "../guest/GuestGate";
-import { plainError } from "../utils/plainError";
-import { metaEvents } from "../analytics/metaEvents";
+import { metaEvents } from "../analytics/metaEvents"; // (errors: useAction → plainError)
 import { pushMoment } from "../push/pushAsk";
+import useAction from "../hooks/useAction";
 
 export default function BrandOffersScreen({ route }) {
   const { brandId, brandName } = route.params;
@@ -45,27 +45,30 @@ export default function BrandOffersScreen({ route }) {
     fetchOffers();
   }, [brandId]);
 
-  // Claim offer
-  const handleClaim = async (offerId, offerTitle) => {
+  // Claim offer: one claim at a time (useAction: a second tap while it runs does nothing; fix/app-batch1)
+  const [claimingId, setClaimingId] = useState(null);
+  const claim = useAction(
+    async ({ signal }, offerId) => {
+      setClaimingId(offerId);
+      try {
+        const res = await api.post(
+          `/offers/claim/${offerId}`,
+          {},
+          { headers: { Authorization: `Bearer ${token}` }, signal }
+        );
+        metaEvents.offerClaimed(offerId);
+        pushMoment("deal"); // N-3 (pushAskV2): a good moment to ask for notifications
+        Alert.alert("Success", res.data.message);
+        fetchOffers(); // ✅ refresh offers to update claim count and button
+      } finally {
+        setClaimingId(null);
+      }
+    },
+    { errorTitle: "Error", fallback: "Failed to claim offer." }
+  );
+  const handleClaim = (offerId) => {
     if (!requireAccount()) return;
-    try {
-      const res = await api.post(
-        `/offers/claim/${offerId}`,
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      metaEvents.offerClaimed(offerId);
-      pushMoment("deal"); // N-3 (pushAskV2): a good moment to ask for notifications
-      Alert.alert("Success", res.data.message);
-      fetchOffers(); // ✅ refresh offers to update claim count and button
-    } catch (err) {
-      console.error(err);
-      // Show proper message if already claimed
-      Alert.alert(
-        "Error",
-        plainError(err, "Failed to claim offer.")
-      );
-    }
+    claim.run(offerId);
   };
 
   const renderOffer = ({ item }) => {
@@ -98,8 +101,9 @@ export default function BrandOffersScreen({ route }) {
         <Button
           title={claimedByStudent ? "already claimed" : "claim offer"}
           variant={claimedByStudent ? "secondary" : "accent"}
-          onPress={() => handleClaim(item._id, item.title)}
-          disabled={claimedByStudent}
+          onPress={() => handleClaim(item._id)}
+          disabled={claimedByStudent || (claim.running && claimingId !== item._id)}
+          loading={claimingId === item._id}
           style={styles.claimButton}
         />
       </Card>

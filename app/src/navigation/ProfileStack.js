@@ -1,4 +1,5 @@
 import React from "react";
+import { screenBoundary } from "../ui/ErrorBoundary"; // fix/app-batch1: a crash stays on its screen
 import { accountOnly } from '../guest';
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import ProfileScreenBase from "../screens/ProfileScreen";
@@ -26,7 +27,7 @@ const Stack = createNativeStackNavigator();
 
 export default function ProfileStack() {
   return (
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator screenLayout={screenBoundary} screenOptions={{ headerShown: false }}>
         <Stack.Screen name="ProfileMain" component={ProfileScreen} />
         <Stack.Screen name="ProfileDetails" component={ProfileDetails} />
         <Stack.Screen name="MyDiscountScreen" component={MyDiscountScreen} />

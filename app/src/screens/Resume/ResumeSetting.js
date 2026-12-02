@@ -23,7 +23,7 @@ const ResumeSettingsScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const { resumeId } = route.params || {};
-  const { user, isGuest } = useContext(AuthContext);
+  const { user } = useContext(AuthContext);
   const { resumes, currentResume, updateResume, loading } = useContext(ResumeContext);
 
   const [settings, setSettings] = useState({
@@ -380,12 +380,8 @@ const ResumeSettingsScreen = () => {
               { label: 'Unlimited', value: -1 },
             ]}
           />
-          {!isGuest && (
-            <TouchableOpacity style={styles.dangerButton}>
-              <Ionicons name="trash-outline" size={20} color={T.danger} />
-              <Text style={styles.dangerButtonText}>delete all resumes</Text>
-            </TouchableOpacity>
-          )}
+          {/* fix/app-batch1: "delete all resumes" removed: it had no handler and the server has no delete-all
+              endpoint (only DELETE /resume/:id); a resume is deleted from its own menu */}
         </SettingSection>
 
         {/* Action Buttons */}
@@ -521,23 +517,6 @@ const styles = StyleSheet.create({
     fontSize: 14, fontFamily: F.body,
     color: T.ink,
     marginRight: 4,
-  },
-  dangerButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    marginVertical: 8,
-    backgroundColor: T.dangerBg,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: T.dangerBg,
-  },
-  dangerButtonText: {
-    color: T.danger,
-    fontSize: 14,
-    fontFamily: F.bodyMedium,
-    marginLeft: 8,
   },
   actionContainer: {
     padding: 16,
