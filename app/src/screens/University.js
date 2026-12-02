@@ -58,23 +58,8 @@ const styles = StyleSheet.create({
     padding: 20,
     justifyContent: "center",
   },
-  headerContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 15,
-    paddingTop: 10,
-    paddingBottom: 10,
-    backgroundColor: T.card,
-  },
-  backButton: {
-    marginRight: 10,
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontFamily: F.heading,
-    color: T.success,
-  },
-
+  // (fix/app-batch1: headerContainer / backButton / headerTitle were defined twice; the later ones, below, are the
+  // ones that always applied and stay)
   title: {
     fontSize: 28,
     fontFamily: F.heading,

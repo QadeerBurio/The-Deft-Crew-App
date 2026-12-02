@@ -22,6 +22,7 @@ import {
   Keyboard,
 } from 'react-native';
 import RemoteImage from "../../ui/RemoteImage";
+import ImagePreviewModal from "../../../../components/media/ImagePreviewModal";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -90,6 +91,7 @@ export default function PostDetailScreen({ route, navigation }) {
   const { token, user } = useContext(AuthContext);
 
   const [post, setPost] = useState(null);
+  const [imageOpen, setImageOpen] = useState(false); // the post's photo full screen
   const [commentsList, setCommentsList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [commentText, setCommentText] = useState('');
@@ -827,13 +829,23 @@ export default function PostDetailScreen({ route, navigation }) {
               )}
 
               {post.image && (
-                <TouchableOpacity style={styles.imageWrapper} activeOpacity={0.9}>
+                <TouchableOpacity
+                  style={styles.imageWrapper}
+                  activeOpacity={0.9}
+                  onPress={() => setImageOpen(true)}
+                  accessibilityRole="imagebutton"
+                  accessibilityLabel="open the photo"
+                >
                   <RemoteImage source={{ uri: post.image }} style={styles.postImage} resizeMode="cover" size="banner" />
                   <LinearGradient
                     colors={['transparent', 'rgba(0,0,0,0.1)']}
                     style={styles.imageGradient}
                   />
                 </TouchableOpacity>
+              )}
+              {/* fix/app-batch1: the photo opens full screen (pinch to zoom), the app's shared image viewer */}
+              {post.image && (
+                <ImagePreviewModal visible={imageOpen} images={[{ uri: post.image }]} onRequestClose={() => setImageOpen(false)} />
               )}
 
               {/* Stats Section */}

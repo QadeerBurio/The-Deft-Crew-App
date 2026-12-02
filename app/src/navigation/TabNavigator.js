@@ -1,5 +1,6 @@
 // app/src/navigation/TabNavigator.js
 import React, { useEffect, useRef, useContext } from "react";
+import { screenBoundary } from "../ui/ErrorBoundary"; // fix/app-batch1: a crash stays on its screen
 import {
   View,
   Text,
@@ -300,7 +301,7 @@ export default function TabNavigator({ onTabChange, onRouteChange }) {
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" backgroundColor="white" />
 
-      <Tab.Navigator
+      <Tab.Navigator screenLayout={screenBoundary}
         tabBar={(props) => <CustomTabBar {...props} />}
         screenOptions={{
           headerShown: false,

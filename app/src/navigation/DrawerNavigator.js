@@ -28,6 +28,7 @@ import {
   DrawerContentScrollView,
 } from '@react-navigation/drawer';
 import { createStackNavigator } from '@react-navigation/stack';
+import { screenBoundary } from "../ui/ErrorBoundary"; // fix/app-batch1: a crash stays on its screen
 import { createNativeStackNavigator } from '@react-navigation/native-stack'; // Q-3a (nativeStackDrawer)
 import { knownFlag } from '../api/appFlags';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -976,8 +977,19 @@ function CustomHeader({ navigation }) {
           )}
           {!searchVisible && (
             <>
-              {/* P5-6 (flag headerSearch, off): the header's brand search (owner: add the button) */}
-              
+              {/* P5-6 (flag headerSearch, off): the header's brand search (owner: add the button). fix/app-batch1:
+                  restored (377e3e5 had removed it, leaving only the close button: search couldn't be opened) */}
+              {headerSearchOn && (
+                <TouchableOpacity
+                  onPress={toggleSearch}
+                  style={styles.headerCircleBtn}
+                  hitSlop={4}
+                  accessibilityRole="button"
+                  accessibilityLabel="search brands"
+                >
+                  <Ionicons name="search-outline" size={19} color={T.ink} />
+                </TouchableOpacity>
+              )}
               {!isGuest && (
                 <StreakChip onPress={() => setStreakSheetVisible(true)} />
               )}
@@ -1178,7 +1190,7 @@ function SkillShareStackWrapper({ children }) {
 function DashboardStackNavigator() {
   return (
     <SkillShareStackWrapper>
-      <Stack.Navigator
+      <Stack.Navigator screenLayout={screenBoundary}
         initialRouteName="SkillShareGate"
         screenOptions={{
           headerShown: false,
@@ -1251,7 +1263,7 @@ function DashboardStackNavigator() {
 // ============================================================
 function SocialStackNavigator() {
   return (
-    <Stack.Navigator
+    <Stack.Navigator screenLayout={screenBoundary}
       initialRouteName="Social"
       screenOptions={{
         headerShown: false,
@@ -1300,7 +1312,7 @@ function HomeStackNavigator() {
   const [native] = useState(() => knownFlag('nativeStackDrawer') === true);
   const HS = native ? NativeStack : Stack;
   return (
-    <HS.Navigator
+    <HS.Navigator screenLayout={screenBoundary}
       initialRouteName="HomeTabs"
       screenOptions={native ? NATIVE_HOME_OPTIONS : {
         headerShown: false,
@@ -1391,7 +1403,7 @@ function HomeStackNavigator() {
 export default function DrawerNavigator() {
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <Drawer.Navigator
+      <Drawer.Navigator screenLayout={screenBoundary}
         drawerContent={(props) => <CustomDrawerContent {...props} />}
         screenOptions={({ route }) => {
           // off whenever a stack inside has somewhere to go back to, a full-screen section is

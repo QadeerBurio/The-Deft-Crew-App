@@ -8,7 +8,8 @@ import {
   StatusBar,
   Linking,
   Animated,
-  Platform
+  Platform,
+  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -22,6 +23,14 @@ export default function HelpCenter({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [loadingProgress, setLoadingProgress] = useState(0);
   const helpUrl = 'https://thedeftcrew.com/';
+  // the toolbar follows the page (fix/app-batch1: back / forward / share did nothing)
+  const webRef = useRef(null);
+  const [nav, setNav] = useState({ canGoBack: false, canGoForward: false, url: helpUrl });
+  const sharePage = async () => {
+    try {
+      await Share.share({ message: nav.url || helpUrl });
+    } catch (_e) { } // the share sheet closed or failed: nothing to do
+  };
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const headerFade = useRef(new Animated.Value(0)).current;
@@ -79,7 +88,9 @@ export default function HelpCenter({ navigation }) {
       {/* WebView */}
       <View style={styles.webWrapper}>
         <WebView
+          ref={webRef}
           source={{ uri: helpUrl }}
+          onNavigationStateChange={(st) => setNav({ canGoBack: !!st.canGoBack, canGoForward: !!st.canGoForward, url: st.url || helpUrl })}
           onLoadStart={() => setLoading(true)}
           onLoadEnd={() => setLoading(false)}
           onLoadProgress={({ nativeEvent }) => setLoadingProgress(nativeEvent.progress * 100)}
@@ -105,17 +116,17 @@ export default function HelpCenter({ navigation }) {
 
         {/* Bottom Toolbar */}
         <Animated.View style={[styles.bottomBar, { opacity: fadeAnim }]}>
-          <TouchableOpacity style={styles.toolbarBtn} onPress={() => {}} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="back" hitSlop={8}>
-            <Ionicons name="chevron-back" size={20} color={T.textFaint} />
+          <TouchableOpacity style={styles.toolbarBtn} onPress={() => webRef.current?.goBack()} disabled={!nav.canGoBack} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="back" accessibilityState={{ disabled: !nav.canGoBack }} hitSlop={8}>
+            <Ionicons name="chevron-back" size={20} color={nav.canGoBack ? T.ink : T.textFaint} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.toolbarBtn} onPress={() => {}} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="forward" hitSlop={8}>
-            <Ionicons name="chevron-forward" size={20} color={T.textFaint} />
+          <TouchableOpacity style={styles.toolbarBtn} onPress={() => webRef.current?.goForward()} disabled={!nav.canGoForward} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="forward" accessibilityState={{ disabled: !nav.canGoForward }} hitSlop={8}>
+            <Ionicons name="chevron-forward" size={20} color={nav.canGoForward ? T.ink : T.textFaint} />
           </TouchableOpacity>
           <View style={{ flex: 1 }} />
           <TouchableOpacity style={styles.toolbarBtn} onPress={openInBrowser} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="open in browser" hitSlop={8}>
             <Ionicons name="compass-outline" size={20} color={T.ink} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.toolbarBtn} onPress={() => {}} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="share" hitSlop={8}>
+          <TouchableOpacity style={styles.toolbarBtn} onPress={sharePage} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="share" hitSlop={8}>
             <Ionicons name="share-outline" size={20} color={T.ink} />
           </TouchableOpacity>
         </Animated.View>

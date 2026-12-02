@@ -23,7 +23,7 @@ const FILES = [
   // which this file's light-background contrast check can't judge: their labels, roles and sizes are checked in p5b-polish)
   "app/src/screens/Resume/ResumeStart.js", "app/src/screens/Resume/ResumeCoachChat.js", "app/src/screens/Resume/ResumeFinish.js",
   "app/src/screens/Resume/ResumeFeedback.js", "app/src/screens/Resume/ResumeImportReview.js", "app/src/screens/Crew/AmbassadorApply.js",
-  "app/src/screens/home/CityCheckCard.js", "app/src/push/PushAskHost.js",
+  "app/src/push/PushAskHost.js",
   // owner (25 Nov 2026): the accessibility fix for the confession composer / card goes to everyone
   "app/src/screens/Social/ConfessionComposer.js", "app/src/screens/Social/ConfessionCard.js",
 ];

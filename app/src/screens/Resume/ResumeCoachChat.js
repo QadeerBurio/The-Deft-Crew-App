@@ -215,7 +215,7 @@ export default function ResumeCoachChat() {
           </Text>
           {!ready && !!issue && <Text style={s.liveText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{issue}</Text>}
           {!!err && <Text style={s.err} accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE}>{err}</Text>}
-          {!ready && busy && <Text style={s.liveText} accessibilityLiveRegion="polite">opening the coach...</Text>}
+          {!ready && busy && <Text style={s.liveText} accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE}>opening the coach...</Text>}
           {!ready && !!err && (
             <Button title={resumeId && !staleGap ? "try again" : "go back"} variant="secondary" onPress={() => resumeId && !staleGap ? setRetry((n) => n + 1) : navigation.goBack()} />
           )}
@@ -239,7 +239,7 @@ export default function ResumeCoachChat() {
             <Text style={s.sheetTitle} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>edit: {editing?.title}</Text>
             <Text style={s.hint} maxFontSizeMultiplier={MAX_FONT_SCALE}>{"one line each. only what's true."}</Text>
             <TextInput value={editText} onChangeText={setEditText} multiline style={s.editInput} accessibilityLabel="the lines, one per line" />
-            {!!editError && <Text style={s.err} accessibilityLiveRegion="polite">{editError}</Text>}
+            {!!editError && <Text style={s.err} accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE}>{editError}</Text>}
             <View style={s.inputRow}>
               <Button title="cancel" variant="ghost" full={false} onPress={() => setEditing(null)} />
               <View style={{ flex: 1 }}><Button title="save" variant="accent" onPress={saveEdit} /></View>

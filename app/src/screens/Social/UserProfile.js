@@ -778,6 +778,16 @@ export default function UserProfile({ route, navigation }) {
     setReportOpen(true);
   };
 
+  // a post in this profile's list: the same share sheet and message as PostCard (fix/app-batch1: the button had no handler)
+  const handleSharePost = useCallback(async (post) => {
+    soundTap();
+    try {
+      await Share.share({
+        message: `${post?.content || 'Check out this post on TDC!'}\n\nShared from TDC App`,
+      });
+    } catch (_e) { } // the share sheet closed or failed: nothing to do
+  }, []);
+
   const handleShareProfile = async () => {
     setShowMenu(false);
     try {
@@ -1539,7 +1549,7 @@ export default function UserProfile({ route, navigation }) {
             <Text style={styles.actionText}>{commentsCount}</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.actionBtn} accessibilityRole="button" accessibilityLabel="share post" hitSlop={8}>
+          <TouchableOpacity style={styles.actionBtn} onPress={() => handleSharePost(item)} accessibilityRole="button" accessibilityLabel="share post" hitSlop={8}>
             <Ionicons name="paper-plane-outline" size={18} color={T.textMuted} />
           </TouchableOpacity>
         </View>

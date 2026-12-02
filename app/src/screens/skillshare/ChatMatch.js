@@ -270,10 +270,8 @@ export default function ChatMatch({ route, navigation }) {
               </Text>
             </View>
           </TouchableOpacity>
-
-          <TouchableOpacity style={styles.headerAction}>
-            <Ionicons name="ellipsis-vertical" size={20} color={T.ink} />
-          </TouchableOpacity>
+          {/* fix/app-batch1: the "⋯" menu removed: it had no handler, and skill-share chats have no report / block
+              action yet (the server has none for matches) */}
         </View>
       </LinearGradient>
     </View>

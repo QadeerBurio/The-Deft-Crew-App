@@ -1,5 +1,6 @@
 // app/src/navigation/ResumeStack.js
 import React from "react";
+import { screenBoundary } from "../ui/ErrorBoundary"; // fix/app-batch1: a crash stays on its screen
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,7 +41,7 @@ const CustomHeader = ({ title, showBack, onBack }) => {
 
 export default function ResumeStack() {
   return (
-    <Stack.Navigator 
+    <Stack.Navigator screenLayout={screenBoundary} 
       screenOptions={{ 
         headerShown: true,
         header: ({ route, options }) => (

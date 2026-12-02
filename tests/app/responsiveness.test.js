@@ -24,6 +24,8 @@ function makeReact() {
   const React = {
     createElement: (type, props, ...children) => ({ type, props: { ...(props || {}), children: children.length <= 1 ? children[0] : children } }),
     Fragment: "Fragment",
+    // a class component base (ui/ErrorBoundary is one; fix/app-batch1): enough to define one, not to render it here
+    Component: class Component { constructor(props) { this.props = props; this.state = {}; } setState(u) { this.state = { ...this.state, ...(typeof u === "function" ? u(this.state) : u) }; } },
     createContext: (dflt) => { const c = { _default: dflt, Provider: "Provider" }; return c; },
     useState(init) { const [l, i] = slot(() => ({ v: typeof init === "function" ? init() : init })); const root = cur.path.split("/")[0]; return [l[i].v, (v) => { const nv = typeof v === "function" ? v(l[i].v) : v; if (Object.is(nv, l[i].v)) return; l[i].v = nv; roots.get(root)?.(); }]; },
     useRef(init) { const [l, i] = slot(() => ({ current: init })); return l[i]; },

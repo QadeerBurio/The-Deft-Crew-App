@@ -20,6 +20,13 @@ export const SKILLSHARE = ["SkillShareGate", "ProfileWelcome", "ProfileSetup", "
 
 const has = (list, name) => list.includes(name);
 
+// Names the server used to send in pushes and popups that are no screen here (fix/app-batch1): an old push or a
+// popup already waiting for a student still opens the right screen. The server now sends the real names.
+//   Crew          the level-up popup / push "view rewards" → the crew (points, levels, referrals)
+//   RewardsScreen the referral popup "view crew"            → the crew
+//   ExchangeScreen the scholarship mission                  → scholarships & exchange
+export const ROUTE_ALIASES = Object.freeze({ Crew: "Points", RewardsScreen: "Points", ExchangeScreen: "Exchange" });
+
 /**
  * [routeName, params] to pass to navigationRef.navigate from the root, or null if the name isn't
  * registered anywhere. A name registered in more than one place goes to the first match in this
@@ -27,6 +34,7 @@ const has = (list, name) => list.includes(name);
  */
 export function pathTo(name, params) {
   if (!name) return null;
+  if (ROUTE_ALIASES[name]) name = ROUTE_ALIASES[name];
   if (has(ROOT, name)) return [name, params];
   if (has(DRAWER, name)) return ['Drawer', { screen: name, params }];
   if (has(TABS, name)) return ['Drawer', { screen: 'HomeTabs', params: { screen: 'HomeTabs', params: { screen: name, params } } }];
