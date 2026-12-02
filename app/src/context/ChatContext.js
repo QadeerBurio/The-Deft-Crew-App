@@ -26,6 +26,13 @@ export const ChatProvider = ({ children }) => {
   const [isStreaming, setIsStreaming] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [offlineQueue, setOfflineQueue] = useState([]);
+  // fix/app-batch2: the NetInfo listener and the queue read these, not state from an old render. Before, the
+  // listener kept the render where the message was queued (isOnline false): on reconnect the flush re-queued every
+  // message instead of sending it, and nothing flushed again.
+  const queueRef = useRef([]);
+  queueRef.current = offlineQueue;
+  const onlineRef = useRef(true);
+  const flushRef = useRef(null); // the latest flushOfflineQueue (set below)
 
   const activeStreamRef = useRef(null);
 
@@ -33,14 +40,15 @@ export const ChatProvider = ({ children }) => {
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
       const online = !!state.isConnected && !!state.isInternetReachable;
+      onlineRef.current = online;
       setIsOnline(online);
       
-      if (online && offlineQueue.length > 0) {
-        flushOfflineQueue();
+      if (online && queueRef.current.length > 0) {
+        flushRef.current?.();
       }
     });
     return () => unsubscribe();
-  }, [offlineQueue]);
+  }, []);
 
   // Load local offline sync queue on launch
   useEffect(() => {
@@ -53,6 +61,7 @@ export const ChatProvider = ({ children }) => {
 
   const saveOfflineQueue = async (queue) => {
     try {
+      queueRef.current = queue;
       setOfflineQueue(queue);
       await AsyncStorage.setItem('chat_offline_queue', JSON.stringify(queue));
     } catch (e) {
@@ -121,7 +130,7 @@ export const ChatProvider = ({ children }) => {
 
     setMessages((prev) => [...prev, tempMessage]);
 
-    const updatedQueue = [...offlineQueue, { messageText, sessionId: activeSessionId, category }];
+    const updatedQueue = [...queueRef.current, { messageText, sessionId: activeSessionId, category }];
     await saveOfflineQueue(updatedQueue);
 
     setMessages((prev) => [
@@ -136,12 +145,14 @@ export const ChatProvider = ({ children }) => {
   };
 
   const flushOfflineQueue = async () => {
-    const queueToProcess = [...offlineQueue];
+    const queueToProcess = [...queueRef.current];
     await saveOfflineQueue([]); // Clear queue to avoid loops
     for (const item of queueToProcess) {
       await sendMessageFlow(item.messageText, item.category);
     }
   };
+
+  flushRef.current = flushOfflineQueue;
 
   const sendMessageFlow = async (messageText, category) => {
     if (!messageText || messageText.trim() === '') return;
@@ -150,7 +161,7 @@ export const ChatProvider = ({ children }) => {
       activeStreamRef.current.abort();
     }
 
-    if (!isOnline) {
+    if (!onlineRef.current) {
       await queueOfflineMessage(messageText, category);
       return;
     }

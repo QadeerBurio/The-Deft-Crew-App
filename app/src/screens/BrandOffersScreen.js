@@ -40,10 +40,12 @@ export default function BrandOffersScreen({ route }) {
     }
   };
 
-  // Fetch offers on component mount
+  // Fetch offers on mount, and again when the token arrives or changes (the route needs it; fix/app-batch2: a screen
+  // opened before the token was there kept the failed load)
   useEffect(() => {
     fetchOffers();
-  }, [brandId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [brandId, token]);
 
   // Claim offer: one claim at a time (useAction: a second tap while it runs does nothing; fix/app-batch1)
   const [claimingId, setClaimingId] = useState(null);

@@ -113,6 +113,8 @@ const SOCKET_URL = `${SERVER_ORIGIN}`;
 // ─── Main Screen ──────────────────────────────────────────────────────────
 export default function EventsScreen() {
   const { token, user, isGuest } = useContext(AuthContext);
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
   const queryClient = useQueryClient(); // the events feed (EVENTS_FEED_KEY)
   const { requireAccount } = useGuestGate();
   // saved events: this student's own device list (none for guests)
@@ -396,6 +398,15 @@ export default function EventsScreen() {
     };
   }, []);
 
+  // fix/app-batch2: signed in / out while this screen stays mounted (a guest signs in from here): "registered" is
+  // loaded again with the new token (the first load is bootstrap's)
+  const firstToken = useRef(true);
+  useEffect(() => {
+    if (firstToken.current) { firstToken.current = false; return; }
+    fetchRegisteredEvents();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
   useEffect(() => {
     const sub = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
@@ -505,7 +516,10 @@ export default function EventsScreen() {
     }
   };
 
+  // reads the token through a ref: the focus refresh and the socket handlers are from the first render, and kept the
+  // token of that render (fix/app-batch2: after a guest signed in, the focus refresh cleared "registered")
   const fetchRegisteredEvents = async () => {
+    const token = tokenRef.current;
     if (!token) {
       setRegisteredEventIds([]);
       setAppliedEventsData([]);
