@@ -17,7 +17,10 @@ let nsInstalled = "";
 try { nsInstalled = JSON.parse(H.read("node_modules/@react-navigation/native-stack/package.json")).version; } catch { nsInstalled = ""; }
 let nsLocked = "";
 try { nsLocked = JSON.parse(H.read("package-lock.json")).packages["node_modules/@react-navigation/native-stack"].version; } catch { nsLocked = ""; }
-ok(/^\^?7\.19\.0$/.test(nsDeclared) && nsLocked === "7.19.0" && nsInstalled === "7.19.0", "native-stack is an explicit dependency: 7.19.0 declared, locked and installed (the version expo-router brings)", `${nsDeclared} / lock ${nsLocked} / installed ${nsInstalled}`);
+// owner (2 Dec, fix/app-batch1): the declared range stays Expo's own (^7.3.16, what expo-doctor expects); the lockfile
+// pins 7.19.0. So: a 7.x caret range that allows 7.19.0, and 7.19.0 locked and installed.
+const allows7190 = (r) => { const m = /^\^7\.(\d+)\.(\d+)$/.exec(r); return !!m && (Number(m[1]) < 19 || (Number(m[1]) === 19 && Number(m[2]) === 0)); };
+ok(allows7190(nsDeclared) && nsLocked === "7.19.0" && nsInstalled === "7.19.0", "native-stack is an explicit dependency: a range that allows 7.19.0 declared (^7.3.16), 7.19.0 locked and installed (the version expo-router brings)", `${nsDeclared} / lock ${nsLocked} / installed ${nsInstalled}`);
 ok(/import \{ createNativeStackNavigator \} from '@react-navigation\/native-stack';/.test(d) && /const NativeStack = createNativeStackNavigator\(\);/.test(d), "the drawer file creates a native stack");
 ok(/const \[native\] = useState\(\(\) => knownFlag\('nativeStackDrawer'\) === true\);\n\s*const HS = native \? NativeStack : Stack;/.test(span), "home stack: native only when the flag is known to be on at start (chosen once: a useState initialiser)");
 ok(/screenOptions=\{native \? NATIVE_HOME_OPTIONS : \{\n\s*headerShown: false,\n\s*cardStyle: \{ backgroundColor: T\.paper \},\n\s*cardStyleInterpolator: \(\{ current: \{ progress \} \}\) => \(\{\n\s*cardStyle: \{ opacity: progress \},\n\s*\}\),\n\s*\}\}/.test(span), "flag off: the JS stack's options exactly as before (no header, paper, the fade)");
