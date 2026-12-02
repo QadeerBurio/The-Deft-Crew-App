@@ -31,6 +31,7 @@ import UniversityPicker from "../components/UniversityPicker";
 import InviteCodeExtras from "../growth/InviteCodeExtras";
 import { clearPendingRef } from "../growth/inviteLinks";
 import { CITIES } from "./pkCities";
+import { MAX_FONT_SCALE } from "../theme/tokens";
 
 // universities: the shared list on the server (components/UniversityPicker.js), not a list in the app
 
@@ -463,7 +464,7 @@ export default function SignupScreen({ navigation }) {
               style={[styles.segmentPill, on && styles.segmentPillOn]}
             >
               <Ionicons name={o.icon} size={16} color={on ? AUTH.gold : AUTH.text2} />
-              <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{o.label}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.segmentText, on && styles.segmentTextOn]}>{o.label}</Text>
             </TouchableOpacity>
           );
         })}

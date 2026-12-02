@@ -29,7 +29,7 @@ import {
 import { timeAgo } from '../../utils/time';
 import { goToAuth } from '../../utils/goToAuth';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import SkillshareHeader from './SkillshareHeader';
 // Last loaded stats + activity per user, so coming back is instant.
 const statsCache = {};
@@ -287,7 +287,7 @@ export default function SkillProfile({ navigation }) {
                   colors={[T.yellow, T.yellow]}
                   style={styles.loginGradient}
                 >
-                  <Text style={styles.loginButtonText}>login</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.loginButtonText}>login</Text>
                   <Ionicons name="arrow-forward" size={20} color={T.white} />
                 </LinearGradient>
               </TouchableOpacity>
@@ -346,7 +346,7 @@ export default function SkillProfile({ navigation }) {
                 <Text style={styles.userEmail}>{userEmail}</Text>
                 <View style={styles.userBadge}>
                   <Ionicons name="star" size={12} color={T.yellow} />
-                  <Text style={styles.userBadgeText}>skill swapper</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.userBadgeText}>skill swapper</Text>
                 </View>
               </View>
               <TouchableOpacity style={styles.headerActionButton} onPress={handleLogout} accessibilityRole="button" accessibilityLabel="Log out">

@@ -60,7 +60,7 @@ export default function YourAccount({ navigation }) {
               <Text style={styles.name} maxFontSizeMultiplier={MAX_FONT_SCALE}>{user?.name}</Text>
               <View style={styles.pills}>
                 <View style={styles.rolePill}>
-                  <Text style={styles.rolePillText}>{(user?.role || 'student').toLowerCase()}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.rolePillText}>{(user?.role || 'student').toLowerCase()}</Text>
                 </View>
                 <View style={[styles.statusPill, isVerified && { backgroundColor: T.successBg }]}>
                   <Ionicons name={statusIcon} size={12} color={isVerified ? T.success : T.ink} />

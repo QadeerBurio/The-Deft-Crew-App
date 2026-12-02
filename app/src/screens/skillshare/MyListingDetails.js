@@ -12,7 +12,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { timeAgo } from '../../utils/time';
 import { goToAuth } from '../../utils/goToAuth';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import ScreenHeader, { HeaderIconButton } from "../../ui/ScreenHeader";
 import { plainError } from "../../utils/plainError";
 const BRAND = T.yellow;
@@ -38,17 +38,17 @@ const ListingCard = memo(function ListingCard({ item, onClose, onPress }) {
       <View style={styles.cardTopRow}>
         <View style={styles.typePill}>
           <Ionicons name={meta.icon} size={13} color={MUTED} />
-          <Text style={styles.typePillText}>{meta.label}</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.typePillText}>{meta.label}</Text>
         </View>
         <View style={[styles.statusPill, isOpen ? styles.statusPillOpen : styles.statusPillClosed]}>
           {isOpen && <View style={styles.statusDot} />}
-          <Text style={[styles.statusPillText2, { color: isOpen ? T.success : T.textFaint }]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.statusPillText2, { color: isOpen ? T.success : T.textFaint }]}>
             {isOpen ? 'Active' : 'Closed'}
           </Text>
         </View>
       </View>
 
-      <Text style={styles.cardTitle}>{item.title}</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardTitle}>{item.title}</Text>
 
       {!!item.skillOffered?.skillName && (
         <View style={styles.detailRow}>
@@ -103,7 +103,7 @@ const ListingCard = memo(function ListingCard({ item, onClose, onPress }) {
         {isOpen && (
           <TouchableOpacity style={styles.closeBtn} onPress={() => onClose(item._id)} hitSlop={6}>
             <Ionicons name="close" size={13} color={T.danger} />
-            <Text style={styles.closeBtnText}>close</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.closeBtnText}>close</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -201,7 +201,7 @@ export default function MyListingsScreen({ navigation }) {
         <Text style={styles.emptyTitle}>welcome back!</Text>
         <Text style={styles.emptyText}>Login to view and manage your listings</Text>
         <TouchableOpacity style={styles.emptyButton} onPress={() => goToAuth(setIsGuest)}>
-          <Text style={styles.emptyButtonText}>login</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.emptyButtonText}>login</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -261,7 +261,7 @@ export default function MyListingsScreen({ navigation }) {
                       style={[styles.filterChip, active && styles.filterChipActive]}
                       onPress={() => setFilter(f.key)}
                     >
-                      <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.filterChipText, active && styles.filterChipTextActive]}>
                         {f.label} {f.count > 0 ? `(${f.count})` : ''}
                       </Text>
                     </TouchableOpacity>
@@ -286,7 +286,7 @@ export default function MyListingsScreen({ navigation }) {
                   style={styles.emptyButton}
                   onPress={() => navigation.navigate('SelectListingTypeScreen')}
                 >
-                  <Text style={styles.emptyButtonText}>create listing</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.emptyButtonText}>create listing</Text>
                 </TouchableOpacity>
               )}
             </View>

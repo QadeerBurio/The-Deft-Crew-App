@@ -560,7 +560,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
             style={styles.retryButton}
             onPress={() => fetchRecommendations(selectedResume?._id)}
           >
-            <Text style={styles.retryButtonText}>retry</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.retryButtonText}>retry</Text>
           </TouchableOpacity>
         </View>
       );
@@ -586,7 +586,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
               );
             }}
           >
-            <Text style={styles.buildResumeButtonText}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.buildResumeButtonText}>
               {selectedResume ? 'Update Your Resume' : 'Build Your Resume'}
             </Text>
           </TouchableOpacity>
@@ -676,7 +676,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
               onPress={() => handleApplyToJob(job)}
               accessibilityRole="button"
             >
-              <Text style={RD.btnYellowText}>apply now</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={RD.btnYellowText}>apply now</Text>
               <Ionicons name="arrow-forward" size={15} color={T.ink} />
             </TouchableOpacity>
             <TouchableOpacity
@@ -685,7 +685,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
               accessibilityRole="button"
             >
               <Ionicons name="sparkles" size={14} color={T.ink} />
-              <Text style={RD.btnLightText}>optimize</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={RD.btnLightText}>optimize</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={RD.saveBtn}
@@ -874,7 +874,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
             }}
           >
             <Ionicons name="add" size={18} color={T.ink} />
-            <Text style={RD.newBtnText}>new</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={RD.newBtnText}>new</Text>
           </TouchableOpacity>
           {selectedResume && (
             <TouchableOpacity
@@ -914,10 +914,10 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
                         accessibilityRole="button"
                         accessibilityState={{ selected: on }}
                       >
-                        <Text style={[RD.chipText, on && RD.chipTextOn]} numberOfLines={1}>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[RD.chipText, on && RD.chipTextOn]} numberOfLines={1}>
                           {resumeName(resume)}
                         </Text>
-                        <Text style={[RD.chipPct, on && RD.chipTextOn]} accessibilityLabel={`resume strength ${resumeStrength(resume).score} percent`}>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[RD.chipPct, on && RD.chipTextOn]} accessibilityLabel={`resume strength ${resumeStrength(resume).score} percent`}>
                           strength {resumeStrength(resume).score}%
                         </Text>
                       </TouchableOpacity>
@@ -1026,7 +1026,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
                           accessibilityRole="button"
                         >
                           <Ionicons name="document-text-outline" size={17} color={T.ink} />
-                          <Text style={RD.btnYellowText}>view & download</Text>
+                          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={RD.btnYellowText}>view & download</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
                           style={RD.btnOutline}
@@ -1034,7 +1034,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
                           accessibilityRole="button"
                         >
                           <Ionicons name="create-outline" size={17} color={T.white} />
-                          <Text style={RD.btnOutlineText}>edit</Text>
+                          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={RD.btnOutlineText}>edit</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
                           style={RD.btnDelete}
@@ -1115,7 +1115,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
                   navigation.navigate(newResumeScreen);
                 }}
               >
-                <Text style={RD.btnYellowText}>create resume</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={RD.btnYellowText}>create resume</Text>
               </TouchableOpacity>
             </View>
           )}

@@ -21,7 +21,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { goToAuth } from '../../utils/goToAuth';
 import { timeAgo } from '../../utils/time';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 const BRAND = T.yellow;
 const INK = T.ink;
 const MUTED = T.textMuted;
@@ -85,11 +85,11 @@ const MatchRow = memo(function MatchRow({ item, onPress }) {
         <Text style={styles.timeText}>{timeAgo(item.updatedAt || item.createdAt)}</Text>
         {isUnread ? (
           <View style={styles.unreadBadge}>
-            <Text style={styles.unreadBadgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.unreadBadgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
           </View>
         ) : item.status === 'active' ? (
           <View style={styles.activePill}>
-            <Text style={styles.activePillText}>active</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.activePillText}>active</Text>
           </View>
         ) : null}
       </View>
@@ -209,7 +209,7 @@ export default function MyMatches({ navigation }) {
           <Text style={styles.emptyTitle}>welcome back!</Text>
           <Text style={styles.emptySubtext}>Login to view your chats and connect with others</Text>
           <TouchableOpacity style={styles.loginButton} onPress={() => goToAuth(setIsGuest)}>
-            <Text style={styles.loginButtonText}>login</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.loginButtonText}>login</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -232,7 +232,7 @@ export default function MyMatches({ navigation }) {
             autoFocus
           />
         ) : (
-          <Text style={styles.headerTitle}>my chats</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerTitle}>my chats</Text>
         )}
 
         <TouchableOpacity

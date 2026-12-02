@@ -10,7 +10,7 @@ import { getMySkillOffers, withdrawSkillOffer } from '../../api/api';
 import { AuthContext } from '../../context/AuthContext';
 import { goToAuth } from '../../utils/goToAuth';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import ScreenHeader, { HeaderIconButton } from "../../ui/ScreenHeader";
 import { plainError } from "../../utils/plainError";
 const BRAND = T.yellow;
@@ -54,11 +54,11 @@ const OfferCard = memo(function OfferCard({ item, onWithdraw, onPress }) {
           <Text style={styles.typeText}>{meta.label}</Text>
         </View>
         <View style={[styles.statusPill, { backgroundColor: statusPill.bg }]}>
-          <Text style={[styles.statusPillText, { color: statusPill.color }]}>{statusPill.label}</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.statusPillText, { color: statusPill.color }]}>{statusPill.label}</Text>
         </View>
       </View>
 
-      <Text style={styles.cardTitle} numberOfLines={2}>{listing.title || 'Untitled Listing'}</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardTitle} numberOfLines={2}>{listing.title || 'Untitled Listing'}</Text>
 
       <View style={styles.toRow}>
         <Ionicons name="person-outline" size={13} color={MUTED} />
@@ -76,7 +76,7 @@ const OfferCard = memo(function OfferCard({ item, onWithdraw, onPress }) {
         {isAccepted && item.matchId && (
           <TouchableOpacity style={styles.chatBtn} onPress={() => onPress(item, 'chat')}>
             <Ionicons name="chatbubble-ellipses-outline" size={14} color={INK} />
-            <Text style={styles.chatBtnText}>open chat</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.chatBtnText}>open chat</Text>
           </TouchableOpacity>
         )}
         {(isRejected || isWithdrawn) && <View />}
@@ -187,7 +187,7 @@ export default function MyOffersScreen({ navigation }) {
         <Text style={styles.emptyTitle}>login required</Text>
         <Text style={styles.emptyText}>login to view your offers</Text>
         <TouchableOpacity style={styles.emptyButton} onPress={() => goToAuth(setIsGuest)}>
-          <Text style={styles.emptyButtonText}>login</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.emptyButtonText}>login</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -234,7 +234,7 @@ export default function MyOffersScreen({ navigation }) {
                   const active = tab === t;
                   return (
                     <TouchableOpacity key={t} onPress={() => setTab(t)} style={styles.tabItem}>
-                      <Text style={[styles.tabText, active && styles.tabTextActive]}>{t}</Text>
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.tabText, active && styles.tabTextActive]}>{t}</Text>
                       {active && <View style={styles.tabUnderline} />}
                     </TouchableOpacity>
                   );

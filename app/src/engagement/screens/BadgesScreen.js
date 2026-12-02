@@ -130,7 +130,7 @@ const MissionChip = ({ label, sorted, index }) => {
             <View style={styles.missionChipDotEmpty} />
           )}
         </View>
-        <Text
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE}
           style={[
             styles.missionChipLabel,
             sorted && styles.missionChipLabelSorted,
@@ -241,7 +241,7 @@ const BadgeCard = ({ badge, index, earned }) => {
           )}
         </View>
 
-        <Text
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE}
           style={[styles.cardTitle, !earned && styles.cardTitleLocked]}
           numberOfLines={2}
         >
@@ -295,11 +295,11 @@ const GroupTab = ({ group, count, active, onPress }) => {
           size={14}
           color={active ? BLACK : WHITE}
         />
-        <Text style={[styles.groupTabLabel, active && styles.groupTabLabelActive]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.groupTabLabel, active && styles.groupTabLabelActive]}>
           {group.label}
         </Text>
         <View style={[styles.groupTabCount, active && styles.groupTabCountActive]}>
-          <Text style={[styles.groupTabCountText, active && styles.groupTabCountTextActive]}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.groupTabCountText, active && styles.groupTabCountTextActive]}>
             {count}
           </Text>
         </View>
@@ -472,7 +472,7 @@ export default function BadgesScreen() {
           <View style={B.card}>
             <View style={B.cardHead}>
               <View style={{ flex: 1 }}>
-                <Text style={B.cardTitle}>missions</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={B.cardTitle}>missions</Text>
                 <Text style={B.cardSub}>sort each card to earn its badge</Text>
               </View>
               <View style={B.countPill}>
@@ -492,7 +492,7 @@ export default function BadgesScreen() {
           <View style={B.card}>
             <View style={B.cardHead}>
               <View style={{ flex: 1 }}>
-                <Text style={B.cardTitle}>referrals</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={B.cardTitle}>referrals</Text>
                 <Text style={B.cardSub}>{referralProgressText}</Text>
               </View>
               <View style={B.countPill}>
@@ -546,8 +546,8 @@ export default function BadgesScreen() {
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`${GROUPS[gKey].label}, ${g ? g.earned.length : 0} earned`}
               >
-                <Text style={[B.groupChipText, on && B.groupChipTextOn]}>{GROUPS[gKey].label}</Text>
-                <Text style={[B.groupChipCount, on && B.groupChipTextOn]}>{g ? g.earned.length : 0}</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[B.groupChipText, on && B.groupChipTextOn]}>{GROUPS[gKey].label}</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[B.groupChipCount, on && B.groupChipTextOn]}>{g ? g.earned.length : 0}</Text>
               </TouchableOpacity>
             );
           })}
@@ -559,7 +559,7 @@ export default function BadgesScreen() {
           </Text>
           {currentGroup.all.length === 0 ? (
             <View style={[B.card, { alignItems: 'center' }]}>
-              <Text style={B.cardTitle}>no badges in this group yet.</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={B.cardTitle}>no badges in this group yet.</Text>
               <Text style={B.cardSub}>keep using the app to unlock them.</Text>
             </View>
           ) : (

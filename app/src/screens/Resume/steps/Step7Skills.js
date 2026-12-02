@@ -5,7 +5,7 @@
 import React from 'react';
 import { ActivityIndicator, Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { color as T } from '../../../theme/tokens';
+import { color as T, MAX_FONT_SCALE } from '../../../theme/tokens';
 import resumeApi from '../../../api/resumeApi';
 import { styles } from './builderShared';
 
@@ -52,7 +52,7 @@ export default function renderStep7(ctx) {
           <View style={styles.skillsTagRow}>
             {items.map((skill, index) => (
               <View key={skill?._id || skill.name || index} style={styles.skillTag}>
-                <Text style={styles.skillTagText}>{skill.name}</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.skillTagText}>{skill.name}</Text>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={`remove ${skill.name}`} disabled={removeItem.running} hitSlop={8} onPress={() => confirmRemove('skills', skill, 'skill')}>
                   <Ionicons name="close" size={14} color={T.textMuted} style={{ marginLeft: 4 }} />
                 </TouchableOpacity>
@@ -94,7 +94,7 @@ export default function renderStep7(ctx) {
             });
           }}
         >
-          {aiSkills.running ? <ActivityIndicator color={T.ink} size="small" /> : <Text style={styles.yellowButtonText}>✨ AI Skill Suggestions</Text>}
+          {aiSkills.running ? <ActivityIndicator color={T.ink} size="small" /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>✨ AI Skill Suggestions</Text>}
         </TouchableOpacity>
         <Text style={styles.skillTipText}>💡 Press Enter or , to add a skill quickly</Text>
       </View>

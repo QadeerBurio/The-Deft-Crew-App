@@ -20,7 +20,7 @@ import { LinearGradient } from "../../../ui/FlatGradient"; // flat fills, no gra
 import { AuthContext } from '../../../context/AuthContext';
 import { getMyProfessionalProfile } from '../../../api/profileApi';
 
-import { color as T, font as F } from "../../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../../theme/tokens";
 const BRAND = T.yellow;
 const BRAND_DARK = T.yellow;
 const INK = T.ink;
@@ -138,11 +138,11 @@ export default function ProfileSuccessScreen({ navigation }) {
 
         {topSkills.length > 0 && (
           <View style={styles.skillCard}>
-            <Text style={styles.skillCardLabel}>top skills</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.skillCardLabel}>top skills</Text>
             <View style={styles.skillRow}>
               {topSkills.map((skill) => (
                 <View key={skill} style={styles.skillPill}>
-                  <Text style={styles.skillPillText}>{skill}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.skillPillText}>{skill}</Text>
                 </View>
               ))}
             </View>

@@ -109,7 +109,7 @@ const TravelingScreen = () => {
             </Text>
             <TouchableOpacity style={styles.heroBtn} onPress={() => ask(null)} activeOpacity={0.85} accessibilityRole="button">
               <Ionicons name="chatbubble-ellipses" size={16} color={DARK} />
-              <Text style={styles.heroBtnText}>start planning</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.heroBtnText}>start planning</Text>
             </TouchableOpacity>
           </View>
           <Image

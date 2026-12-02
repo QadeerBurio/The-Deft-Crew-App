@@ -10,7 +10,7 @@ import { useStreak } from '../hooks/useStreak';
 import { STREAK_HEALTH_TO_MOOD } from '../utils/mood';
 import { pop, success as hapticSuccess, warn as hapticWarn } from '../utils/haptics';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 const GOLD = T.yellow;
 const DARK = T.ink;
 const MUTED = T.textFaint;
@@ -125,7 +125,7 @@ export default function StreakSheet({ visible, onClose }) {
       <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
         <Pressable style={styles.backdrop} onPress={onClose}>
           <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-            <Text style={styles.headerTitle}>streak</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerTitle}>streak</Text>
             <Text style={{ marginTop: 12, color: MUTED }}>
               streaks aren't available right now.
             </Text>
@@ -149,7 +149,7 @@ export default function StreakSheet({ visible, onClose }) {
           <View style={styles.headerRow}>
             <View style={styles.headerLeft}>
               <View style={styles.headerDot} />
-              <Text style={styles.headerTitle}>streak</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerTitle}>streak</Text>
             </View>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Ionicons name="close" size={22} color={DARK} />

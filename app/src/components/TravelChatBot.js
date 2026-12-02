@@ -737,7 +737,7 @@ const TravelChatBot = forwardRef((props, ref) => {
               resizeMode="contain"
             />
             <View style={styles.fabLabelWrap}>
-              <Text style={styles.fabLabel}>travel assist</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.fabLabel}>travel assist</Text>
             </View>
           </TouchableOpacity>
         </Animated.View>
@@ -876,7 +876,7 @@ const TravelChatBot = forwardRef((props, ref) => {
                           onPress={() => sendMessage(chip.message)}
                           activeOpacity={0.75}
                         >
-                          <Text style={styles.pillChipTitle}>{chip.title.toLowerCase()}</Text>
+                          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.pillChipTitle}>{chip.title.toLowerCase()}</Text>
                         </TouchableOpacity>
                       ))}
                     </ScrollView>

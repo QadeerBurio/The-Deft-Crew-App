@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { getOffersForListing, updateOfferStatus } from '../../api/api';
 import { timeAgo } from '../../utils/time';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import ScreenHeader, { HeaderIconButton } from "../../ui/ScreenHeader";
 import { plainError } from "../../utils/plainError";
 const BRAND = T.yellow;
@@ -51,7 +51,7 @@ const OfferCard = memo(function OfferCard({ item, isBarter, busy, onAction, onOp
         </View>
         <View style={[styles.statusPill, { backgroundColor: statusPill.bg }]}>
           <Ionicons name={statusPill.icon} size={12} color={statusPill.color} />
-          <Text style={[styles.statusPillText, { color: statusPill.color }]}>{statusPill.label}</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.statusPillText, { color: statusPill.color }]}>{statusPill.label}</Text>
         </View>
       </View>
 
@@ -94,25 +94,25 @@ const OfferCard = memo(function OfferCard({ item, isBarter, busy, onAction, onOp
               disabled={busy}
               onPress={() => onAction(item._id, 'reject')}
             >
-              <Text style={styles.rejectBtnText}>reject</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.rejectBtnText}>reject</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.acceptBtn, busy && styles.btnDisabled]}
               disabled={busy}
               onPress={() => onAction(item._id, 'accept')}
             >
-              {busy ? <ActivityIndicator size="small" color={INK} /> : <Text style={styles.acceptBtnText}>accept</Text>}
+              {busy ? <ActivityIndicator size="small" color={INK} /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.acceptBtnText}>accept</Text>}
             </TouchableOpacity>
           </>
         ) : (
           <>
             <TouchableOpacity style={styles.outlineBtn} onPress={() => onViewDetails(item)}>
-              <Text style={styles.outlineBtnText}>View{'\n'}Details</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.outlineBtnText}>View{'\n'}Details</Text>
             </TouchableOpacity>
             {isAccepted && (
               <TouchableOpacity style={styles.chatBtn} onPress={() => onOpenChat(item)}>
                 <Ionicons name="chatbubble-ellipses-outline" size={15} color={INK} />
-                <Text style={styles.chatBtnText}>open chat</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.chatBtnText}>open chat</Text>
               </TouchableOpacity>
             )}
           </>
@@ -285,7 +285,7 @@ export default function ManageOffersScreen({ route, navigation }) {
               onPress={() => setStatusFilter((f) => (f === 'all' ? 'pending' : f === 'pending' ? 'accepted' : 'all'))}
             >
               <Ionicons name="options-outline" size={15} color={INK} />
-              <Text style={styles.filterBtnText}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.filterBtnText}>
                 Filter{statusFilter !== 'all' ? `: ${statusFilter}` : ''}
               </Text>
             </TouchableOpacity>

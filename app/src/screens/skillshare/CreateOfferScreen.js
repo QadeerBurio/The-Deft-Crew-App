@@ -20,7 +20,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { useGuestGate } from '../../guest/GuestGate';
 import { goToAuth } from '../../utils/goToAuth';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import ScreenHeader from "../../ui/ScreenHeader";
 import { metaEvents } from "../../analytics/metaEvents";
 const BRAND = T.yellow;
@@ -140,7 +140,7 @@ export default function CreateOfferScreen({ route, navigation }) {
               onPress={() => setLevel(level)}
               activeOpacity={0.8}
             >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.chipText, active && styles.chipTextActive]}>
                 {level.charAt(0).toUpperCase() + level.slice(1)}
               </Text>
             </TouchableOpacity>
@@ -176,7 +176,7 @@ export default function CreateOfferScreen({ route, navigation }) {
               </View>
               <View style={{ flex: 1 }}>
                 <View style={styles.typePill}>
-                  <Text style={styles.typePillText}>{typeLabel}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.typePillText}>{typeLabel}</Text>
                 </View>
                 <Text style={styles.listingTitle}>{listing.title || 'Listing'}</Text>
               </View>
@@ -266,7 +266,7 @@ export default function CreateOfferScreen({ route, navigation }) {
                 <ActivityIndicator color={INK} size="small" />
               ) : (
                 <>
-                  <Text style={styles.submitBtnText}>{submitLabel}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.submitBtnText}>{submitLabel}</Text>
                   <Ionicons name="arrow-forward" size={18} color={INK} />
                 </>
               )}

@@ -8,7 +8,7 @@ import RemoteImage from "../../ui/RemoteImage";
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from "../../ui/FlatGradient"; // flat fills, no gradients (design system)
 import { soundTap } from "../../lib/tdcSounds";
-import { color as T } from "../../theme/tokens";
+import { color as T, MAX_FONT_SCALE } from "../../theme/tokens";
 import styles from "./confessionStyles";
 
 export default function ConfessionComments({
@@ -40,7 +40,7 @@ export default function ConfessionComments({
                     <Ionicons name="chatbubbles" size={20} color={T.yellow} />
                     <Text style={styles.commentTitle}>comments</Text>
                     <View style={styles.commentCountBadge}>
-                      <Text style={styles.commentCountBadgeText}>{selectedPost?.comments?.length || 0}</Text>
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.commentCountBadgeText}>{selectedPost?.comments?.length || 0}</Text>
                     </View>
                   </View>
                   <TouchableOpacity onPress={closeComments} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="close comments" hitSlop={8}>

@@ -26,7 +26,7 @@ import { LinearGradient } from "../../ui/FlatGradient"; // flat fills, no gradie
 import * as ImagePicker from 'expo-image-picker';
 import useMyProfessionalProfile from '../../hooks/useMyProfessionalProfile';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import ScreenHeader, { HeaderIconButton } from "../../ui/ScreenHeader";
 import { metaEvents } from "../../analytics/metaEvents";
 const BRAND = T.yellow;
@@ -343,7 +343,7 @@ export default function CreateListingScreen({ route, navigation }) {
             onPress={() => setLevel(level)}
             activeOpacity={0.8}
           >
-            <Text style={[styles.chipText, isHint && styles.chipTextHint, active && styles.chipTextActive]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.chipText, isHint && styles.chipTextHint, active && styles.chipTextActive]}>
               {level}
             </Text>
           </TouchableOpacity>
@@ -548,7 +548,7 @@ export default function CreateListingScreen({ route, navigation }) {
           <View style={styles.chipContainer}>
             {jobSkills.map((skill, i) => (
               <View key={i} style={styles.skillTag}>
-                <Text style={styles.skillTagText}>{skill}</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.skillTagText}>{skill}</Text>
                 <TouchableOpacity onPress={() => removeJobSkill(i)}>
                   <Ionicons name="close" size={14} color={T.textMuted} style={{ marginLeft: 4 }} />
                 </TouchableOpacity>
@@ -869,7 +869,7 @@ export default function CreateListingScreen({ route, navigation }) {
                 <ActivityIndicator color={T.white} size="small" />
               ) : (
                 <>
-                  <Text style={styles.submitButtonText}>{submitLabel}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.submitButtonText}>{submitLabel}</Text>
                   <Ionicons name="arrow-forward" size={18} color={T.white} />
                 </>
               )}

@@ -426,7 +426,7 @@ const ExchangeScreen = ({ navigation }) => {
               {!!item.university && !!item.title && (
                 <Text style={EX.cardSub} numberOfLines={1}>{item.university}</Text>
               )}
-              {!!meta && <Text style={EX.cardMeta} numberOfLines={1}>{meta}</Text>}
+              {!!meta && <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={EX.cardMeta} numberOfLines={1}>{meta}</Text>}
             </View>
             {!!item.degree && (
               <View style={[EX.degreePill, { backgroundColor: bg }]}>
@@ -739,7 +739,7 @@ const ExchangeScreen = ({ navigation }) => {
               }}
               activeOpacity={0.8}
             >
-              <Text style={styles.applyModalBtnText}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.applyModalBtnText}>
                 {isGuest ? 'sign up to apply' : 'apply now · +50 pts'}
               </Text>
               <Ionicons
@@ -774,7 +774,7 @@ const ExchangeScreen = ({ navigation }) => {
               </TouchableOpacity>
 
               <View style={styles.webViewHeaderCenter}>
-                <Text style={styles.webViewHeaderTitle}>university website</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.webViewHeaderTitle}>university website</Text>
                 <Text style={styles.webViewHeaderSubtitle} numberOfLines={1}>
                   {selectedProgram?.university || 'loading…'}
                 </Text>

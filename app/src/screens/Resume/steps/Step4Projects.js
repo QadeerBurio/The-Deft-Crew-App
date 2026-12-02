@@ -5,7 +5,7 @@
 import React from 'react';
 import { ActivityIndicator, Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { color as T } from '../../../theme/tokens';
+import { color as T, MAX_FONT_SCALE } from '../../../theme/tokens';
 import { indexOfKey, keyOf, styles } from './builderShared';
 import resumeApi from '../../../api/resumeApi';
 
@@ -57,7 +57,7 @@ export default function renderStep4(ctx) {
         {items.map((item, index) => (
           <View key={item?._id || `i${index}`} style={styles.itemRowBadge}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.itemBadgeTitle}>{item.name}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.itemBadgeTitle}>{item.name}</Text>
               <Text style={styles.itemBadgeSub}>{Array.isArray(item.technologies) ? item.technologies.join(', ') : item.technologies}</Text>
             </View>
             <View style={{ flexDirection: 'row' }}>
@@ -126,7 +126,7 @@ export default function renderStep4(ctx) {
           <Text style={styles.inputLabel}>description</Text>
           <TouchableOpacity style={styles.aiEnhanceMiniBtn} onPress={handleAIEnhanceProj} disabled={aiProj.running} accessibilityRole="button" accessibilityLabel="ai enhance project" accessibilityState={{ busy: aiProj.running }}>
             {aiProj.running ? <ActivityIndicator color={T.ink} size="small" /> : <Ionicons name="sparkles" size={14} color={T.ink} />}
-            <Text style={styles.aiEnhanceMiniBtnText}>ai enhance</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.aiEnhanceMiniBtnText}>ai enhance</Text>
           </TouchableOpacity>
         </View>
         <TextInput
@@ -139,7 +139,7 @@ export default function renderStep4(ctx) {
         />
 
         <TouchableOpacity style={styles.yellowButton} onPress={handleAddProj} disabled={saveItem.running} accessibilityRole="button" accessibilityLabel={editingProjIndex !== null ? 'update project' : 'add project'} accessibilityState={{ busy: saveItem.running }}>
-          {saveItem.running ? <ActivityIndicator color={T.ink} size="small" /> : <Text style={styles.yellowButtonText}>
+          {saveItem.running ? <ActivityIndicator color={T.ink} size="small" /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>
             {editingProjIndex !== null ? 'Update Project' : 'Add Project'}
           </Text>}
         </TouchableOpacity>

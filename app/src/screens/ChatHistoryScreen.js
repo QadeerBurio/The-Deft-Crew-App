@@ -29,7 +29,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { ChatContext } from '../context/ChatContext';
 
-import { color as T, font as F } from "../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 const DARK = T.ink;
 const GOLD = T.yellow;
 const GOLD_SOFT = T.yellowSoft;
@@ -245,7 +245,7 @@ export function ChatHistoryPanel({ onClose, onSelect, onNewChat, asScreen }) {
               {!search ? (
                 <TouchableOpacity style={styles.emptyBtn} onPress={onNewChat} activeOpacity={0.85}>
                   <Ionicons name="add" size={17} color={GOLD} />
-                  <Text style={styles.emptyBtnText}>start a chat</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.emptyBtnText}>start a chat</Text>
                 </TouchableOpacity>
               ) : null}
             </View>

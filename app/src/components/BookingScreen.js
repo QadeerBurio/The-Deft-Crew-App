@@ -23,7 +23,7 @@ import { AuthContext } from '../context/AuthContext';
 import { useGuestGate } from '../guest/GuestGate';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
-import { color as T, font as F } from "../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import ScreenHeader from "../ui/ScreenHeader";
 import { SERVER_ORIGIN } from "../config/server";
 const { width } = Dimensions.get("window");
@@ -611,7 +611,7 @@ const BookingScreen = () => {
                   </View>
                   <View style={styles.priceTag}>
                     <Text style={styles.priceCurrency}>PKR</Text>
-                    <Text style={styles.priceTagText}>{(item.price * 280).toFixed(0)}</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.priceTagText}>{(item.price * 280).toFixed(0)}</Text>
                     <Text style={styles.priceTagSub}>/person</Text>
                   </View>
                 </View>
@@ -621,15 +621,15 @@ const BookingScreen = () => {
                 <View style={styles.packageDetails}>
                   <View style={styles.detailChip}>
                     <Ionicons name="location-outline" size={14} color={T.yellow} />
-                    <Text style={styles.detailChipText}>{item.location}</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailChipText}>{item.location}</Text>
                   </View>
                   <View style={styles.detailChip}>
                     <MaterialCommunityIcons name="clock-outline" size={14} color={T.yellow} />
-                    <Text style={styles.detailChipText}>Flexible</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailChipText}>Flexible</Text>
                   </View>
                   <View style={styles.detailChip}>
                     <Ionicons name="star" size={14} color={T.yellow} />
-                    <Text style={styles.detailChipText}>Premium</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.detailChipText}>Premium</Text>
                   </View>
                 </View>
               </LinearGradient>
@@ -925,7 +925,7 @@ const BookingScreen = () => {
                       <ActivityIndicator color={T.white} />
                     ) : (
                       <>
-                        <Text style={styles.submitBtnText}>SUBMIT BOOKING</Text>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.submitBtnText}>SUBMIT BOOKING</Text>
                         <View style={styles.submitIconContainer}>
                           <Ionicons name="arrow-forward" size={20} color={T.white} />
                         </View>

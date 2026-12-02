@@ -530,7 +530,7 @@ export default function DailyDropCard({ variant } = {}) {
               style={styles.ctaGradient}
             >
               <Ionicons name="arrow-forward-circle" size={16} color={BLACK} />
-              <Text style={styles.ctaText}>{ctaLabel}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ctaText}>{ctaLabel}</Text>
               <Ionicons name="chevron-forward" size={14} color={BLACK} />
             </LinearGradient>
           </TouchableOpacity>

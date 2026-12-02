@@ -12,7 +12,7 @@ import { AuthContext } from "../../context/AuthContext";
 import * as ImagePicker from 'expo-image-picker';
 import axios from "axios";
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { ScreenHeader } from "../../ui";
 import { SERVER_ORIGIN } from "../../config/server";
 import { uploadProfilePhoto } from "../../api/profilePhoto";
@@ -161,7 +161,7 @@ export default function EditProfileScreen({ navigation }) {
               {loading ? (
                 <ActivityIndicator size="small" color={T.white} />
               ) : (
-                <Text style={styles.saveBtnText}>save</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.saveBtnText}>save</Text>
               )}
             </LinearGradient>
           </TouchableOpacity>

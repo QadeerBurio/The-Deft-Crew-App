@@ -32,9 +32,9 @@ export default function SuggestionList({ items = [], onKeep, keepLabel = "keep",
             <Text style={s.text} maxFontSizeMultiplier={MAX_FONT_SCALE}>{t}</Text>
           )}
           <View style={s.row}>
-            <Pressable disabled={disabled} onPress={() => keep(i)} style={s.btn} accessibilityRole="button" accessibilityLabel={`${keepLabel}: ${t}`}><Ionicons name="checkmark" size={18} color={T.success} /><Text style={[s.btnText, { color: T.success }]}>{keepLabel}</Text></Pressable>
-            <Pressable disabled={disabled} onPress={() => setEditing(editing === i ? -1 : i)} style={s.btn} accessibilityRole="button" accessibilityLabel={`edit: ${t}`}><Ionicons name="create-outline" size={18} color={T.ink} /><Text style={s.btnText}>edit</Text></Pressable>
-            <Pressable disabled={disabled} onPress={() => remove(i)} style={s.btn} accessibilityRole="button" accessibilityLabel={`remove: ${t}`}><Ionicons name="close" size={18} color={T.danger} /><Text style={[s.btnText, { color: T.danger }]}>remove</Text></Pressable>
+            <Pressable disabled={disabled} onPress={() => keep(i)} style={s.btn} accessibilityRole="button" accessibilityLabel={`${keepLabel}: ${t}`}><Ionicons name="checkmark" size={18} color={T.success} /><Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[s.btnText, { color: T.success }]}>{keepLabel}</Text></Pressable>
+            <Pressable disabled={disabled} onPress={() => setEditing(editing === i ? -1 : i)} style={s.btn} accessibilityRole="button" accessibilityLabel={`edit: ${t}`}><Ionicons name="create-outline" size={18} color={T.ink} /><Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={s.btnText}>edit</Text></Pressable>
+            <Pressable disabled={disabled} onPress={() => remove(i)} style={s.btn} accessibilityRole="button" accessibilityLabel={`remove: ${t}`}><Ionicons name="close" size={18} color={T.danger} /><Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[s.btnText, { color: T.danger }]}>remove</Text></Pressable>
           </View>
         </View>
       ))}

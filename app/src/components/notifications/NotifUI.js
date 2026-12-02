@@ -79,7 +79,7 @@ export function NotifHeader({ title = 'notifications', unread = 0, onBack, onClo
           </Text>
           {unread > 0 ? (
             <View style={s.titlePill}>
-              <Text style={s.titlePillText}>{unread > 99 ? '99+' : unread}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={s.titlePillText}>{unread > 99 ? '99+' : unread}</Text>
             </View>
           ) : null}
         </View>

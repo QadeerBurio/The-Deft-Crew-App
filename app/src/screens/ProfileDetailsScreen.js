@@ -31,7 +31,7 @@ import StreakChip from "../engagement/components/StreakChip";
 import StreakSheet from "../engagement/components/StreakSheet";
 import { useEngagement } from "../engagement/hooks/useEngagement";
 
-import { color as T, font as F } from "../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { ScreenHeader, HeaderIconButton } from "../ui";
 // ─── Theme ───
 const GOLD = T.yellow;
@@ -250,20 +250,20 @@ export default function ProfileDetailsScreen({ navigation }) {
           <View style={styles.pillRow}>
             <View style={[styles.pill, { backgroundColor: T.inkSoft }]}>
               <Ionicons name={st.icon} size={12} color={T.yellow} />
-              <Text style={[styles.pillText, { color: T.white }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.pillText, { color: T.white }]}>
                 {profile.status}
               </Text>
             </View>
             {profile.isVip ? (
               <View style={[styles.pill, { backgroundColor: GOLD + "26" }]}>
                 <MaterialCommunityIcons name="crown" size={11} color={GOLD} />
-                <Text style={[styles.pillText, { color: GOLD }]}>vip</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.pillText, { color: GOLD }]}>vip</Text>
               </View>
             ) : null}
             {profile.referralCode ? (
               <TouchableOpacity style={[styles.pill, styles.pillGold]} onPress={handleShareReferral} activeOpacity={0.8}>
                 <Ionicons name="gift-outline" size={11} color={DARK} />
-                <Text style={[styles.pillText, { color: DARK }]}>refer · {profile.referralCode}</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.pillText, { color: DARK }]}>refer · {profile.referralCode}</Text>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -356,7 +356,7 @@ export default function ProfileDetailsScreen({ navigation }) {
           }}
         >
           <Ionicons name="create-outline" size={17} color={GOLD} />
-          <Text style={styles.editBtnText}>edit profile</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.editBtnText}>edit profile</Text>
         </TouchableOpacity>
       </Animated.ScrollView>
 

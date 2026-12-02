@@ -25,7 +25,7 @@ import { LinearGradient } from "../../ui/FlatGradient"; // flat fills, no gradie
 import { AuthContext } from "../../context/AuthContext";
 import { engagementBus, ENGAGEMENT_EVENTS } from '../../engagement/engagementBus';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { metaEvents } from "../../analytics/metaEvents";
 import { SERVER_ORIGIN } from "../../config/server";
 import { fetchWithTimeout } from "../../config/timeouts";
@@ -312,7 +312,7 @@ export default function CreatePostScreen({ navigation, route }) {
 
                 <View style={styles.headerCenter}>
                   <View style={styles.headerTitleRow}>
-                    <Text style={styles.headerTitle}>new post</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerTitle}>new post</Text>
                     <View style={styles.headerDot} />
                   </View>
                   <Text style={styles.headerSub}>compose your story</Text>
@@ -341,7 +341,7 @@ export default function CreatePostScreen({ navigation, route }) {
                             color={canPost ? T.ink : T.textFaint}
                             style={{ marginRight: 4 }}
                           />
-                          <Text
+                          <Text maxFontSizeMultiplier={MAX_FONT_SCALE}
                             style={[
                               styles.headerBtnText,
                               !canPost && { color: T.textFaint },
@@ -463,11 +463,11 @@ export default function CreatePostScreen({ navigation, route }) {
                         <View style={styles.statsGroup}>
                           <View style={styles.statPill}>
                             <Ionicons name="pencil-outline" size={12} color={T.textMuted} />
-                            <Text style={styles.statPillText}>{text.length}</Text>
+                            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.statPillText}>{text.length}</Text>
                           </View>
                           <View style={styles.statPill}>
                             <Ionicons name="reader-outline" size={12} color={T.textMuted} />
-                            <Text style={styles.statPillText}>{wordCount}w</Text>
+                            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.statPillText}>{wordCount}w</Text>
                           </View>
                         </View>
 
@@ -500,7 +500,7 @@ export default function CreatePostScreen({ navigation, route }) {
                       <View style={styles.tipsWrap}>
                         <View style={styles.tipsHeaderRow}>
                           <View style={styles.tipsAccent} />
-                          <Text style={styles.tipsHeaderText}>quick ideas</Text>
+                          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.tipsHeaderText}>quick ideas</Text>
                         </View>
 
                         <View style={styles.tipsGrid}>
@@ -565,7 +565,7 @@ export default function CreatePostScreen({ navigation, route }) {
                             size={18}
                             color={T.danger}
                           />
-                          <Text style={[styles.actionBtnText, { color: T.danger }]}>
+                          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.actionBtnText, { color: T.danger }]}>
                             clear
                           </Text>
                         </TouchableOpacity>
@@ -579,7 +579,7 @@ export default function CreatePostScreen({ navigation, route }) {
                           disabled={loading}
                         >
                           <Ionicons name="send" size={16} color={T.success} />
-                          <Text style={[styles.actionBtnText, { color: T.success }]}>
+                          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.actionBtnText, { color: T.success }]}>
                             {loading ? 'Publishing...' : 'Publish'}
                           </Text>
                         </TouchableOpacity>

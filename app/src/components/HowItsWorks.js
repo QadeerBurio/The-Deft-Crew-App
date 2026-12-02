@@ -46,7 +46,7 @@ export default function HowItWorks() {
                 </View>
                 <Text style={st.desc} maxFontSizeMultiplier={MAX_FONT_SCALE}>{s.desc}</Text>
                 <View style={st.tag}>
-                  <Text style={st.tagText}>{s.tag.toLowerCase()}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={st.tagText}>{s.tag.toLowerCase()}</Text>
                 </View>
               </View>
             </View>

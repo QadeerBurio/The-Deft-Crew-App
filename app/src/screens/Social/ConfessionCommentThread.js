@@ -2,7 +2,7 @@
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { Ionicons } from '@expo/vector-icons';
-import { color as T } from "../../theme/tokens";
+import { color as T, MAX_FONT_SCALE } from "../../theme/tokens";
 import styles from "./confessionStyles";
 
 // safety / onReport (plan P4-1, flag confessionSafety): "report" on others' comments, "under review" on my held ones.
@@ -28,13 +28,13 @@ export default function ConfessionCommentThread({ item, collapsedThreads, format
               <Text style={styles.metaText}>{formatPostTime(item.createdAt)}</Text>
               <Text style={styles.metaDot}>·</Text>
               <TouchableOpacity onPress={() => onReplyPress(item, item._id)}>
-                <Text style={styles.replyBtn}>reply</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.replyBtn}>reply</Text>
               </TouchableOpacity>
               {item.isMyComment && (
                 <>
                   <Text style={styles.metaDot}>·</Text>
                   <TouchableOpacity onPress={() => handleDeleteComment(item)}>
-                    <Text style={[styles.replyBtn, styles.deleteBtnText]}>delete</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.replyBtn, styles.deleteBtnText]}>delete</Text>
                   </TouchableOpacity>
                 </>
               )}
@@ -48,7 +48,7 @@ export default function ConfessionCommentThread({ item, collapsedThreads, format
                 <>
                   <Text style={styles.metaDot}>·</Text>
                   <TouchableOpacity onPress={() => onReport(item)} accessibilityRole="button" accessibilityLabel="report comment" hitSlop={8}>
-                    <Text style={styles.replyBtn}>report</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.replyBtn}>report</Text>
                   </TouchableOpacity>
                 </>
               )}
@@ -104,13 +104,13 @@ export default function ConfessionCommentThread({ item, collapsedThreads, format
                       <Text style={styles.metaTextSm}>{formatPostTime(reply.createdAt)}</Text>
                       <Text style={styles.metaDot}>·</Text>
                       <TouchableOpacity onPress={() => onReplyPress(reply, item._id)}>
-                        <Text style={styles.replyBtnSm}>reply</Text>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.replyBtnSm}>reply</Text>
                       </TouchableOpacity>
                       {reply.isMyComment && (
                         <>
                           <Text style={styles.metaDot}>·</Text>
                           <TouchableOpacity onPress={() => handleDeleteComment(reply)}>
-                            <Text style={[styles.replyBtnSm, styles.deleteBtnText]}>delete</Text>
+                            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.replyBtnSm, styles.deleteBtnText]}>delete</Text>
                           </TouchableOpacity>
                         </>
                       )}
@@ -124,7 +124,7 @@ export default function ConfessionCommentThread({ item, collapsedThreads, format
                         <>
                           <Text style={styles.metaDot}>·</Text>
                           <TouchableOpacity onPress={() => onReport(reply)} accessibilityRole="button" accessibilityLabel="report reply" hitSlop={8}>
-                            <Text style={styles.replyBtnSm}>report</Text>
+                            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.replyBtnSm}>report</Text>
                           </TouchableOpacity>
                         </>
                       )}

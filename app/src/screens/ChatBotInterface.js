@@ -459,7 +459,7 @@ const ChatBotInterface = ({ onClose }) => {
             keyboardShouldPersistTaps="handled"
             renderItem={({ item }) => (
               <TouchableOpacity style={styles.chip} onPress={() => send(item)} activeOpacity={0.8}>
-                <Text style={styles.chipText} numberOfLines={1}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.chipText} numberOfLines={1}>
                   {item}
                 </Text>
               </TouchableOpacity>

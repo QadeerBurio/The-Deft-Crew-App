@@ -5,7 +5,7 @@
 import React from 'react';
 import { ActivityIndicator, Alert, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { color as T } from '../../../theme/tokens';
+import { color as T, MAX_FONT_SCALE } from '../../../theme/tokens';
 import { indexOfKey, keyOf, styles } from './builderShared';
 
 export default function renderStep2(ctx) {
@@ -51,7 +51,7 @@ export default function renderStep2(ctx) {
         {items.map((item, index) => (
           <View key={item?._id || `i${index}`} style={styles.itemRowBadge}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.itemBadgeTitle}>{item.degree} in {item.fieldOfStudy}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.itemBadgeTitle}>{item.degree} in {item.fieldOfStudy}</Text>
               <Text style={styles.itemBadgeSub}>{item.institution} • {item.startDate} - {item.current ? 'Currently studying' : item.endDate}</Text>
               {item.gpa ? <Text style={styles.itemBadgeSub}>GPA: {item.gpa}</Text> : null}
             </View>
@@ -142,7 +142,7 @@ export default function renderStep2(ctx) {
         />
 
         <View style={styles.toggleRow}>
-          <Text style={styles.toggleLabel}>currently studying here</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.toggleLabel}>currently studying here</Text>
           <Switch
             value={eduCurrent}
             onValueChange={setEduCurrent}
@@ -165,7 +165,7 @@ export default function renderStep2(ctx) {
         )}
 
         <TouchableOpacity style={styles.yellowButton} onPress={handleAddEducation} disabled={saveItem.running} accessibilityRole="button" accessibilityLabel={editingEduIndex !== null ? 'update education' : 'add education'} accessibilityState={{ busy: saveItem.running }}>
-          {saveItem.running ? <ActivityIndicator color={T.ink} size="small" /> : <Text style={styles.yellowButtonText}>
+          {saveItem.running ? <ActivityIndicator color={T.ink} size="small" /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>
             {editingEduIndex !== null ? 'Update Education' : 'Add Education'}
           </Text>}
         </TouchableOpacity>

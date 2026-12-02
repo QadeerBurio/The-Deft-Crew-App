@@ -17,7 +17,7 @@ import { useNavigation } from '@react-navigation/native';
 import Dot from './Dot';
 import { pop } from '../utils/haptics';
 
-import { color as T } from "../../theme/tokens";
+import { color as T, MAX_FONT_SCALE } from "../../theme/tokens";
 const GOLD = T.yellow;
 const GOLD_DARK = T.yellow;
 const DARK = T.ink;
@@ -94,14 +94,14 @@ export default function MissionCard({
               ]}
             >
               <Ionicons name={meta.icon} size={10} color={meta.color} />
-              <Text style={[styles.featureChipText, { color: meta.color }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.featureChipText, { color: meta.color }]}>
                 {feature}
               </Text>
             </View>
             {sorted && (
               <View style={styles.sortedBadge}>
                 <Ionicons name="checkmark" size={9} color={DARK} />
-                <Text style={styles.sortedBadgeText}>sorted</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.sortedBadgeText}>sorted</Text>
               </View>
             )}
           </View>
@@ -126,7 +126,7 @@ export default function MissionCard({
             end={{ x: 1, y: 0 }}
             style={styles.ctaGradient}
           >
-            <Text
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE}
               style={[styles.ctaText, sorted && styles.ctaTextSorted]}
             >
               {sorted ? 'view' : ctaLabel}

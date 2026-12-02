@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "../../ui/FlatGradient"; // flat fills, no gradients (design system)
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import styles from "./confessionStyles";
 import { FEED_OPTIONS } from "./confessionV2";
 import useFlag from "../../hooks/useFlag";
@@ -52,7 +52,7 @@ export default function ConfessionFeed({ flatListRef, listData, highlightId, vie
               accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active }}
               onPress={() => onViewChange({ audience: key })} activeOpacity={0.8}>
               <Ionicons name={icon} size={14} color={active ? T.ink : T.onInkMuted} />
-              <Text numberOfLines={1} style={[styles.scopeTabText, active && styles.scopeTabTextActive]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={[styles.scopeTabText, active && styles.scopeTabTextActive]}>
                 {key === "campus" && active && myUniName ? myUniName : label}
               </Text>
             </TouchableOpacity>
@@ -105,7 +105,7 @@ export default function ConfessionFeed({ flatListRef, listData, highlightId, vie
             </Text>
             <TouchableOpacity style={styles.emptyBtn} onPress={handleFabPress}>
               <LinearGradient colors={[T.yellow]} style={styles.emptyBtnGradient}>
-                <Text style={styles.emptyBtnText}>create confession</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.emptyBtnText}>create confession</Text>
                 <Ionicons name="arrow-forward" size={18} color={T.ink} />
               </LinearGradient>
             </TouchableOpacity>

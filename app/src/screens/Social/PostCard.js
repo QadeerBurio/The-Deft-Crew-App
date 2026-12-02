@@ -37,7 +37,7 @@ import {
 
 import BadgePip from '../../engagement/components/BadgePip';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { plainError } from "../../utils/plainError";
 import { metaEvents } from "../../analytics/metaEvents";
 import { SERVER_ORIGIN } from "../../config/server";
@@ -941,21 +941,21 @@ function PostCard({ post, onBlock, onReport, onPostUpdate }) {
                 <>
                   <Text style={styles.metaDot}>·</Text>
                   <TouchableOpacity onPress={() => onReplyPress(item, item._id)}>
-                    <Text style={styles.replyBtn}>reply</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.replyBtn}>reply</Text>
                   </TouchableOpacity>
                 </>
               )}
               {isLoggedIn && !isMyComment && item._id && (
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel="report comment" hitSlop={8}
                   onPress={() => { Keyboard.dismiss(); setReportedComment(item._id); }}>
-                  <Text style={styles.replyBtn}>report</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.replyBtn}>report</Text>
                 </TouchableOpacity>
               )}
               {isMyComment && (
                 <>
                   <Text style={styles.metaDot}>·</Text>
                   <TouchableOpacity onPress={() => handleDeleteComment(item._id)}>
-                    <Text style={[styles.replyBtn, styles.deleteBtnText]}>delete</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.replyBtn, styles.deleteBtnText]}>delete</Text>
                   </TouchableOpacity>
                 </>
               )}
@@ -1034,21 +1034,21 @@ function PostCard({ post, onBlock, onReport, onPostUpdate }) {
                         <>
                           <Text style={styles.metaDot}>·</Text>
                           <TouchableOpacity onPress={() => onReplyPress(reply, item._id)}>
-                            <Text style={styles.replyBtnSm}>reply</Text>
+                            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.replyBtnSm}>reply</Text>
                           </TouchableOpacity>
                         </>
                       )}
                       {isLoggedIn && !isMyReply && reply._id && (
                         <TouchableOpacity accessibilityRole="button" accessibilityLabel="report reply" hitSlop={8}
                           onPress={() => { Keyboard.dismiss(); setReportedComment(reply._id); }}>
-                          <Text style={styles.replyBtnSm}>report</Text>
+                          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.replyBtnSm}>report</Text>
                         </TouchableOpacity>
                       )}
                       {isMyReply && (
                         <>
                           <Text style={styles.metaDot}>·</Text>
                           <TouchableOpacity onPress={() => handleDeleteComment(reply._id)}>
-                            <Text style={[styles.replyBtnSm, styles.deleteBtnText]}>delete</Text>
+                            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.replyBtnSm, styles.deleteBtnText]}>delete</Text>
                           </TouchableOpacity>
                         </>
                       )}
@@ -1243,7 +1243,7 @@ function PostCard({ post, onBlock, onReport, onPostUpdate }) {
                 <Ionicons name="chatbubbles" size={20} color={T.yellow} />
                 <Text style={styles.modalTitle}>comments</Text>
                 <View style={styles.commentCountBadge}>
-                  <Text style={styles.commentCountBadgeText}>{totalCommentsCount}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.commentCountBadgeText}>{totalCommentsCount}</Text>
                 </View>
               </View>
               <TouchableOpacity onPress={closeComments} style={styles.closeBtn} accessibilityRole="button" accessibilityLabel="close comments" hitSlop={8}>
@@ -1374,7 +1374,7 @@ function PostCard({ post, onBlock, onReport, onPostUpdate }) {
           <View style={styles.modalOverlay}>
             <Animated.View style={[styles.menuBox, { transform: [{ translateY: menuSlide }] }]}>
               <View style={styles.menuHeader}>
-                <Text style={styles.menuHeaderText}>post options</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.menuHeaderText}>post options</Text>
               </View>
 
               <TouchableOpacity style={styles.menuItem} onPress={handleSave}>

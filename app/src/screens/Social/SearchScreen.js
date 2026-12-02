@@ -36,7 +36,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { useGuestGate } from "../../guest/GuestGate";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { SERVER_ORIGIN } from "../../config/server";
 const { width, height } = Dimensions.get("window");
 const API_URL = `${SERVER_ORIGIN}/api/social`;
@@ -290,7 +290,7 @@ const UserResultItem = React.memo(
                       size={11}
                       color={COLORS.student}
                     />
-                    <Text style={styles.studentBadgeText}>student</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.studentBadgeText}>student</Text>
                   </View>
                 )}
                 {item.verified && (
@@ -1151,7 +1151,7 @@ export default function SearchScreen({ navigation }) {
             </Text>
           </View>
           <View style={styles.resultsBadge}>
-            <Text style={styles.resultsBadgeText}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.resultsBadgeText}>
               {totalSearchResults > 0
                 ? totalSearchResults
                 : searchResults.length}

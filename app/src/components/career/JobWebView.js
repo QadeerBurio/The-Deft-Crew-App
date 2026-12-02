@@ -7,7 +7,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Modal, ActivityIndicator, Ale
 import { WebView } from "react-native-webview";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 
 const { width } = Dimensions.get("window");
 
@@ -100,10 +100,10 @@ export const WebViewModal = ({ visible, url, title, onClose }) => {
           </TouchableOpacity>
 
           <View style={webViewStyles.headerCenter}>
-            <Text style={webViewStyles.headerTitle} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={webViewStyles.headerTitle} numberOfLines={1}>
               {title || 'Application'}
             </Text>
-            <Text style={webViewStyles.headerUrl} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={webViewStyles.headerUrl} numberOfLines={1}>
               {url ? url.replace(/^https?:\/\//, '').split('/')[0] : ''}
             </Text>
           </View>

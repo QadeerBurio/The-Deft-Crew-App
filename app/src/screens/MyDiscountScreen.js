@@ -605,7 +605,7 @@ const DiscountCard = React.memo(({
                 <TouchableOpacity style={styles.scanQrButton} onPress={handleScanPress} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="scan qr">
                   <LinearGradient colors={[T.yellow]} style={styles.scanQrButtonGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
                     <Ionicons name="qr-code-outline" size={18} color={T.ink} />
-                    <Text style={styles.scanQrButtonText}>scan qr</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.scanQrButtonText}>scan qr</Text>
                   </LinearGradient>
                 </TouchableOpacity>
               )}
@@ -620,7 +620,7 @@ const DiscountCard = React.memo(({
                     style={styles.scanQrButtonGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
                   >
                     <Ionicons name={item.promoStatus === 'active' ? "checkmark-circle" : "code-outline"} size={18} color={T.ink} />
-                    <Text style={styles.scanQrButtonText}>{item.promoStatus === 'active' ? 'view code' : 'get code'}</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.scanQrButtonText}>{item.promoStatus === 'active' ? 'view code' : 'get code'}</Text>
                   </LinearGradient>
                 </TouchableOpacity>
               )}
@@ -650,7 +650,7 @@ const DiscountCard = React.memo(({
                   <Ionicons name="sync-outline" size={12} color={T.onInkMuted} />
                   <Text style={styles.cardTapHintText}>tap to flip</Text>
                 </View>
-                {item?.brand?.name && <Text style={styles.cardBrandName}>{item.brand.name}</Text>}
+                {item?.brand?.name && <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardBrandName}>{item.brand.name}</Text>}
               </View>
             </View>
           </LinearGradient>
@@ -665,7 +665,7 @@ const DiscountCard = React.memo(({
         >
           <LinearGradient colors={theme.gradient} style={styles.cardBackInner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
             <View style={styles.cardBackContent}>
-              <Text style={styles.cardBackTitle}>ready to save<Text style={{ color: T.ink }}>.</Text></Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardBackTitle}>ready to save<Text style={{ color: T.ink }}>.</Text></Text>
               <Text style={styles.cardBackDescription}>
                 {canRedeem ? 'choose how to redeem.' : 'limit reached for today.'}
               </Text>
@@ -689,7 +689,7 @@ const DiscountCard = React.memo(({
                     colors={canRedeem ? [T.ink] : [T.line]}
                     style={styles.cardBackButtonGradient}
                   >
-                    <Text style={[styles.cardBackButtonText, !canRedeem && styles.cardBackButtonTextDisabled]}>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardBackButtonText, !canRedeem && styles.cardBackButtonTextDisabled]}>
                       {canRedeem ? 'redeem' : 'limit reached'}
                     </Text>
                     {canRedeem && <Ionicons name="arrow-forward" size={16} color={COLORS.primary} />}
@@ -728,7 +728,7 @@ const DiscountCard = React.memo(({
               <TouchableOpacity style={styles.unclaimButton} onPress={handleUnclaim} activeOpacity={0.7}>
                 <LinearGradient colors={[INK_TINT]} style={styles.unclaimButtonGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
                   <Ionicons name="trash-outline" size={14} color={T.ink} />
-                  <Text style={styles.unclaimButtonText}>remove discount</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.unclaimButtonText}>remove discount</Text>
                 </LinearGradient>
               </TouchableOpacity>
 
@@ -882,7 +882,7 @@ const QRScannerModal = React.memo(({ visible, onClose, onScanComplete, offer }) 
         <View style={styles.scannerModalContainer}>
           <View style={styles.scannerModalContent}>
             <View style={styles.scannerHeader}>
-              <Text style={styles.scannerHeaderTitle}>scan qr code</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.scannerHeaderTitle}>scan qr code</Text>
               <TouchableOpacity onPress={onClose} style={styles.scannerCloseBtn} accessibilityRole="button" accessibilityLabel="close scanner">
                 <Ionicons name="close" size={24} color={T.white} />
               </TouchableOpacity>
@@ -903,7 +903,7 @@ const QRScannerModal = React.memo(({ visible, onClose, onScanComplete, offer }) 
         <View style={styles.scannerModalContainer}>
           <View style={styles.scannerModalContent}>
             <View style={styles.scannerHeader}>
-              <Text style={styles.scannerHeaderTitle}>scan qr code</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.scannerHeaderTitle}>scan qr code</Text>
               <TouchableOpacity onPress={onClose} style={styles.scannerCloseBtn} accessibilityRole="button" accessibilityLabel="close scanner">
                 <Ionicons name="close" size={24} color={T.white} />
               </TouchableOpacity>
@@ -915,7 +915,7 @@ const QRScannerModal = React.memo(({ visible, onClose, onScanComplete, offer }) 
                 turn on camera access in your phone settings to scan qr codes.
               </Text>
               <TouchableOpacity style={styles.scannerPermissionButton} onPress={onClose}>
-                <Text style={styles.scannerPermissionButtonText}>close</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.scannerPermissionButtonText}>close</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -929,7 +929,7 @@ const QRScannerModal = React.memo(({ visible, onClose, onScanComplete, offer }) 
       <View style={styles.scannerModalContainer}>
         <View style={styles.scannerModalContent}>
           <View style={styles.scannerHeader}>
-            <Text style={styles.scannerHeaderTitle}>scan qr code</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.scannerHeaderTitle}>scan qr code</Text>
             <View style={styles.scannerHeaderActions}>
               <TouchableOpacity onPress={toggleTorch} style={styles.scannerTorchBtn} accessibilityRole="button" accessibilityLabel={torchOn ? "turn torch off" : "turn torch on"}>
                 <Ionicons name={torchOn ? "flashlight" : "flashlight-outline"} size={22} color={T.white} />
@@ -1057,7 +1057,7 @@ const UseNowModal = React.memo(({ visible, onClose, item }) => {
 
             <View style={styles.stepsWrapper}>
               <View style={styles.stepsSectionHeader}>
-                <Text style={styles.stepsHeader}>how to redeem<Text style={{ color: T.yellow }}>.</Text></Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.stepsHeader}>how to redeem<Text style={{ color: T.yellow }}>.</Text></Text>
               </View>
 
               {steps.map((step, index) => (
@@ -1158,7 +1158,7 @@ const EmptyState = React.memo(({ navigation }) => {
         activeOpacity={0.85}
       >
         <LinearGradient colors={[T.ink]} style={styles.exploreButtonGradient}>
-          <Text style={styles.exploreButtonText}>see brands</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.exploreButtonText}>see brands</Text>
         </LinearGradient>
       </TouchableOpacity>
     </Animated.View>
@@ -1894,8 +1894,8 @@ export default function MyDiscountScreen() {
             <ActivityIndicator size="small" color={T.ink} />
           ) : (
             <>
-              <Text style={styles.headerBadgeText}>{stats.activeCount}</Text>
-              <Text style={styles.headerBadgeLabel}>active</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerBadgeText}>{stats.activeCount}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerBadgeLabel}>active</Text>
             </>
           )}
         </TouchableOpacity>
@@ -2007,7 +2007,7 @@ export default function MyDiscountScreen() {
                 activeOpacity={0.85}
                 onPress={() => { soundTap(); setSelectedCity(ALL_CITIES); }}
               >
-                <Text style={styles.cityEmptyBtnText}>show all cities</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cityEmptyBtnText}>show all cities</Text>
               </TouchableOpacity>
             </View>
           ) : (

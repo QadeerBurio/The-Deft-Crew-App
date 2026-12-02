@@ -6,7 +6,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from "../../ui/FlatGradient"; // flat fills, no gradients (design system)
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Dot from '../../engagement/components/Dot';
-import { color as T } from "../../theme/tokens";
+import { color as T, MAX_FONT_SCALE } from "../../theme/tokens";
 import { LEVELS } from './levels';
 import { styles } from './pointsStyles';
 
@@ -67,7 +67,7 @@ const HeroPointsCard = memo(({ balance, lifetime, level, nextTier, pulse }) => {
           <View style={styles.heroHeader}>
             <Text style={styles.heroLabel}>your points</Text>
             <View style={styles.levelBadge}>
-              <Text style={styles.levelBadgeText}>{(level || 'member').toUpperCase()}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.levelBadgeText}>{(level || 'member').toUpperCase()}</Text>
             </View>
           </View>
 
@@ -447,7 +447,7 @@ const FounderApplyBanner = memo(({ onApply }) => (
       <Text style={styles.applyBannerSub}>50 seats total. MSB reviews each personally.</Text>
     </View>
     <TouchableOpacity style={styles.applyBtn} onPress={onApply} activeOpacity={0.85}>
-      <Text style={styles.applyBtnText}>apply</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.applyBtnText}>apply</Text>
       <Ionicons name="arrow-forward" size={14} color={T.ink} />
     </TouchableOpacity>
   </View>
