@@ -173,6 +173,8 @@ export default function SignIn({ navigation }) {
           email: email.trim().toLowerCase(),
           maskedEmail: data.email,
           retryAfter: data.retryAfter || 0,
+          emailSent: data.emailSent !== false,
+          emailQuota: data.code === "EMAIL_QUOTA",
           fromLogin: true,
         });
         return;

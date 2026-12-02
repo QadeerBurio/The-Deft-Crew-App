@@ -346,6 +346,7 @@ export default function SignupScreen({ navigation }) {
           email: email.trim().toLowerCase(),
           maskedEmail: signupResponse.data.email,
           emailSent: signupResponse.data.emailSent !== false,
+          emailQuota: signupResponse.data.code === "EMAIL_QUOTA",
           retryAfter: signupResponse.data.retryAfter || 0,
           resumed: !!signupResponse.data.resumed,
         });

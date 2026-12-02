@@ -12,12 +12,13 @@ import { metaEvents } from "../analytics/metaEvents";
 import { AuthContext } from "../context/AuthContext";
 import { enterAccount } from "../guest/accountRoutes";
 import { AuthShell, AuthButton, AUTH } from "../components/AuthShell";
+import { EMAIL_QUOTA_MESSAGE, isEmailQuota } from "../utils/emailQuota";
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
 
 export default function SignupVerifyScreen({ route, navigation }) {
-  const { userId, email, maskedEmail, emailSent = true, retryAfter = 0, fromLogin = false, resumed = false } =
+  const { userId, email, maskedEmail, emailSent = true, emailQuota = false, retryAfter = 0, fromLogin = false, resumed = false } =
     route.params || {};
   const auth = useContext(AuthContext);
 
@@ -117,6 +118,12 @@ export default function SignupVerifyScreen({ route, navigation }) {
         ]);
         return;
       }
+      if (isEmailQuota(err)) {
+        // the server's e-mail quota is used up: say so, and wait a bit before the next try
+        setCooldown(RESEND_SECONDS);
+        setError(EMAIL_QUOTA_MESSAGE);
+        return;
+      }
       if (err?.response?.status === 429) {
         setCooldown(err.response.data?.retryAfter || RESEND_SECONDS);
       }
@@ -171,7 +178,9 @@ export default function SignupVerifyScreen({ route, navigation }) {
         <View style={styles.note}>
           <Ionicons name="time-outline" size={18} color={AUTH.dark} />
           <Text style={styles.noteText}>
-            The email may be delayed. If nothing shows up in a minute, tap resend code below.
+            {emailQuota
+              ? EMAIL_QUOTA_MESSAGE
+              : "The email may be delayed. If nothing shows up in a minute, tap resend code below."}
           </Text>
         </View>
       ) : null}

@@ -6,6 +6,7 @@ import { View, Text, TextInput, TouchableOpacity, Alert, StyleSheet, Pressable, 
 import api from '../api/api';
 import { AuthShell, AuthButton, AUTH } from '../components/AuthShell';
 import { plainError } from "../utils/plainError";
+import { isEmailQuota } from "../utils/emailQuota";
 
 const LEN = 6;
 
@@ -75,7 +76,8 @@ export default function VerifyOTP({ route, navigation }) {
       Alert.alert('Code sent', res.data?.message || 'A new code is on its way.');
     } catch (err) {
       if (err.response?.status === 429) setCooldown(err.response.data?.retryAfter || 60);
-      Alert.alert('Error', plainError(err, "Couldn't resend the code. Please try again."));
+      else if (isEmailQuota(err)) setCooldown(60);
+      Alert.alert(isEmailQuota(err) ? 'Code not sent' : 'Error', plainError(err, "Couldn't resend the code. Please try again."));
     } finally {
       setResending(false);
     }
