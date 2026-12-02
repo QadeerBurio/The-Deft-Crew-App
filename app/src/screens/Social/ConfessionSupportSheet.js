@@ -16,7 +16,7 @@ export default function ConfessionSupportSheet({ visible, helplines = [], onClos
       <View style={{ flex: 1, backgroundColor: T.overlay, justifyContent: "flex-end" }}>
         <View style={{ backgroundColor: T.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 34 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-            <Text style={{ fontFamily: F.headingBold, fontSize: 18, color: T.ink }}>you're not alone</Text>
+            <Text style={{ fontFamily: F.headingBold, fontSize: 18, color: T.ink }}>you&apos;re not alone</Text>
             <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="close" hitSlop={12} style={{ minWidth: 44, minHeight: 44, alignItems: "flex-end", justifyContent: "center" }}>
               <Ionicons name="close" size={22} color={T.ink} />
             </TouchableOpacity>

@@ -25,7 +25,7 @@ import {
   savePushTokenToServer,
 } from '../../utils/pushNotifications';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { ScreenHeader, Skeleton } from "../../ui";
 import { plainError } from "../../utils/plainError";
 import useFlag from "../../hooks/useFlag";
@@ -397,7 +397,7 @@ export default function NotificationSettingsScreen() {
             ) : (
               <>
                 <Ionicons name="paper-plane" size={16} color={DARK} />
-                <Text style={styles.testBtnText}>send me a test notification</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.testBtnText}>send me a test notification</Text>
               </>
             )}
           </TouchableOpacity>

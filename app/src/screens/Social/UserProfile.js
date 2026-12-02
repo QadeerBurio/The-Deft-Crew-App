@@ -18,7 +18,7 @@ import axios from 'axios';
 import { AuthContext } from "../../context/AuthContext";
 import { TouchableWithoutFeedback } from 'react-native';
 import { soundLike, soundTap } from "../../lib/tdcSounds";
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { plainError } from "../../utils/plainError";
 import { metaEvents } from "../../analytics/metaEvents";
 import { SERVER_ORIGIN } from "../../config/server";
@@ -1048,7 +1048,7 @@ export default function UserProfile({ route, navigation }) {
                 <Text style={styles.authorNameLg}>{item.user?.name || "User"}</Text>
                 {isMyComment && (
                   <View style={styles.ownBadge}>
-                    <Text style={styles.ownBadgeText}>you</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ownBadgeText}>you</Text>
                   </View>
                 )}
               </View>
@@ -1059,13 +1059,13 @@ export default function UserProfile({ route, navigation }) {
               <Text style={styles.metaText}>{formatCommentTime(item.createdAt)}</Text>
               <Text style={styles.metaDot}>·</Text>
               <TouchableOpacity onPress={() => onReplyPress(item, item._id)}>
-                <Text style={styles.replyBtn}>reply</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.replyBtn}>reply</Text>
               </TouchableOpacity>
               {isMyComment && (
                 <>
                   <Text style={styles.metaDot}>·</Text>
                   <TouchableOpacity onPress={() => handleDeleteComment(item)}>
-                    <Text style={[styles.replyBtn, styles.deleteBtnText]}>delete</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.replyBtn, styles.deleteBtnText]}>delete</Text>
                   </TouchableOpacity>
                 </>
               )}
@@ -1129,7 +1129,7 @@ export default function UserProfile({ route, navigation }) {
                         <Text style={styles.authorNameSm}>{replyAuthorName}</Text>
                         {isMyReply && (
                           <View style={styles.ownBadgeSmall}>
-                            <Text style={styles.ownBadgeTextSmall}>you</Text>
+                            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ownBadgeTextSmall}>you</Text>
                           </View>
                         )}
                       </View>
@@ -1143,13 +1143,13 @@ export default function UserProfile({ route, navigation }) {
                       <Text style={styles.metaTextSm}>{formatCommentTime(reply.createdAt)}</Text>
                       <Text style={styles.metaDot}>·</Text>
                       <TouchableOpacity onPress={() => onReplyPress(reply, item._id)}>
-                        <Text style={styles.replyBtnSm}>reply</Text>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.replyBtnSm}>reply</Text>
                       </TouchableOpacity>
                       {isMyReply && (
                         <>
                           <Text style={styles.metaDot}>·</Text>
                           <TouchableOpacity onPress={() => handleDeleteComment(reply)}>
-                            <Text style={[styles.replyBtnSm, styles.deleteBtnText]}>delete</Text>
+                            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.replyBtnSm, styles.deleteBtnText]}>delete</Text>
                           </TouchableOpacity>
                         </>
                       )}
@@ -1278,7 +1278,7 @@ export default function UserProfile({ route, navigation }) {
           <TouchableOpacity style={styles.blockedBtn} onPress={handleBlockUser}>
             <LinearGradient colors={[T.danger, T.danger]} style={styles.btnGradient}>
               <Ionicons name="ban-outline" size={16} color={T.white} />
-              <Text style={styles.blockedBtnText}>blocked</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.blockedBtnText}>blocked</Text>
             </LinearGradient>
           </TouchableOpacity>
         </View>
@@ -1301,7 +1301,7 @@ export default function UserProfile({ route, navigation }) {
           <TouchableOpacity style={styles.editBtn} onPress={() => navigation.navigate('EditProfileScreen')}>
             <LinearGradient colors={[T.ink, T.ink]} style={styles.editGradient}>
               <Ionicons name="create-outline" size={16} color={T.yellow} />
-              <Text style={styles.editBtnText}>edit profile</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.editBtnText}>edit profile</Text>
             </LinearGradient>
           </TouchableOpacity>
         </View>
@@ -1314,12 +1314,12 @@ export default function UserProfile({ route, navigation }) {
           <TouchableOpacity style={styles.connectedBtn} onPress={handleDisconnect}>
             <LinearGradient colors={[T.yellow, T.yellow]} style={styles.btnGradient}>
               <Ionicons name="checkmark-circle" size={16} color={T.ink} />
-              <Text style={styles.connectedBtnText}>connected</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.connectedBtnText}>connected</Text>
             </LinearGradient>
           </TouchableOpacity>
           <TouchableOpacity style={styles.msgBtn} onPress={handleMessagePress} hitSlop={{ top: 2, bottom: 2 }} disabled={openingChat} accessibilityRole="button" accessibilityLabel="message" accessibilityState={{ busy: openingChat }}>
             <Ionicons name="chatbubble-outline" size={16} color={T.yellow} />
-            <Text style={styles.msgBtnText}>message</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.msgBtnText}>message</Text>
           </TouchableOpacity>
         </View>
       );
@@ -1331,12 +1331,12 @@ export default function UserProfile({ route, navigation }) {
           <TouchableOpacity style={styles.acceptBtn} onPress={handleAcceptRequest}>
             <LinearGradient colors={[T.ink, T.ink]} style={styles.btnGradient}>
               <Ionicons name="checkmark" size={16} color={T.white} />
-              <Text style={styles.acceptBtnText}>accept request</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.acceptBtnText}>accept request</Text>
             </LinearGradient>
           </TouchableOpacity>
           <TouchableOpacity style={styles.declineBtn} onPress={handleRejectRequest} hitSlop={{ top: 2, bottom: 2 }}>
             <Ionicons name="close" size={16} color={T.danger} />
-            <Text style={styles.declineBtnText}>decline</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.declineBtnText}>decline</Text>
           </TouchableOpacity>
         </View>
       );
@@ -1348,12 +1348,12 @@ export default function UserProfile({ route, navigation }) {
           <TouchableOpacity style={styles.pendingBtn} onPress={handleCancelRequest}>
             <LinearGradient colors={[T.sand, T.sand]} style={styles.btnGradient}>
               <Ionicons name="time-outline" size={16} color={T.textMuted} />
-              <Text style={styles.pendingBtnText}>request sent</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.pendingBtnText}>request sent</Text>
             </LinearGradient>
           </TouchableOpacity>
           <TouchableOpacity style={styles.msgBtnDisabled} disabled hitSlop={{ top: 2, bottom: 2 }}>
             <Ionicons name="chatbubble-outline" size={16} color={T.textFaint} />
-            <Text style={styles.msgBtnDisabledText}>message</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.msgBtnDisabledText}>message</Text>
           </TouchableOpacity>
         </View>
       );
@@ -1364,12 +1364,12 @@ export default function UserProfile({ route, navigation }) {
         <TouchableOpacity style={styles.connectBtn} onPress={handleConnect}>
           <LinearGradient colors={[T.yellow, T.yellow]} style={styles.btnGradient}>
             <Ionicons name="person-add" size={16} color={T.ink} />
-            <Text style={styles.connectedBtnText}>connect</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.connectedBtnText}>connect</Text>
           </LinearGradient>
         </TouchableOpacity>
         <TouchableOpacity style={styles.msgBtn} onPress={handleMessagePress} hitSlop={{ top: 2, bottom: 2 }} disabled={openingChat} accessibilityRole="button" accessibilityLabel="message" accessibilityState={{ busy: openingChat }}>
           <Ionicons name="chatbubble-outline" size={16} color={T.yellow} />
-          <Text style={styles.msgBtnText}>message</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.msgBtnText}>message</Text>
         </TouchableOpacity>
       </View>
     );
@@ -1670,7 +1670,7 @@ export default function UserProfile({ route, navigation }) {
                   accessibilityRole="tab"
                   accessibilityState={{ selected: activeTab === tab }}
                 hitSlop={{ top: 2, bottom: 2 }}>
-                  <Text style={[styles.tabText, activeTab === tab && styles.activeTabText]}>{tab.toLowerCase()}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.tabText, activeTab === tab && styles.activeTabText]}>{tab.toLowerCase()}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -1692,7 +1692,7 @@ export default function UserProfile({ route, navigation }) {
             <TouchableWithoutFeedback>
               <Animated.View style={[styles.menuBox, { transform: [{ translateY: menuSlide }] }]}>
                 <View style={styles.menuHeader}>
-                  <Text style={styles.menuHeaderText}>profile options</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.menuHeaderText}>profile options</Text>
                 </View>
 
                 <TouchableOpacity style={styles.menuItem} onPress={handleShareProfile}>
@@ -1807,7 +1807,7 @@ export default function UserProfile({ route, navigation }) {
                     <Ionicons name="chatbubbles" size={20} color={T.yellow} />
                     <Text style={styles.commentModalTitle}>comments</Text>
                     <View style={styles.commentCountBadge}>
-                      <Text style={styles.commentCountBadgeText}>{commentsList.length}</Text>
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.commentCountBadgeText}>{commentsList.length}</Text>
                     </View>
                   </View>
                   <TouchableOpacity onPress={closeComments} style={styles.modalCloseBtn} accessibilityRole="button" accessibilityLabel="close comments" hitSlop={8}>

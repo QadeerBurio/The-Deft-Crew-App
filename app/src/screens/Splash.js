@@ -20,7 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Video, ResizeMode } from 'expo-av';
 
-import { color as T, font as F } from "../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { AuthContext } from "../context/AuthContext";
 import { hasSeenIntro, markIntroSeen } from "../guest/firstRun";
 import { markTourPendingForNewInstall } from "../engagement/tour/TourProvider";
@@ -111,6 +111,7 @@ const VideoSplash = React.memo(({ onDone }) => (
     />
   </View>
 ));
+VideoSplash.displayName = 'VideoSplash';
 
 // One intro card
 const SlideCard = ({ item, index, total }) => (
@@ -132,10 +133,10 @@ const SlideCard = ({ item, index, total }) => (
 
     <View style={styles.cardBottom}>
       <View>
-        <Text style={styles.cardLabel}>category</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardLabel}>category</Text>
         <Text style={styles.cardValue}>{item.category}</Text>
       </View>
-      <Text style={styles.cardCount}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardCount}>
         {String(index + 1).padStart(2, '0')}<Text style={{ fontFamily: F.bodySemi }}> / {String(total).padStart(2, '0')}</Text>
       </Text>
     </View>
@@ -262,7 +263,7 @@ export default function Splash() {
             ))}
           </View>
           <TouchableOpacity style={styles.button} onPress={next} activeOpacity={0.88} accessibilityRole="button">
-            <Text style={styles.buttonText}>{last ? 'get started' : 'next'}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.buttonText}>{last ? 'get started' : 'next'}</Text>
             <Ionicons name={last ? 'checkmark' : 'arrow-forward'} size={18} color={GOLD} />
           </TouchableOpacity>
         </View>

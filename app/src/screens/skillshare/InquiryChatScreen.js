@@ -23,7 +23,7 @@ import { io } from 'socket.io-client';
 import { AuthContext } from '../../context/AuthContext';
 import { getConversationMessages, markMessagesRead } from '../../api/api';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { SERVER_ORIGIN } from "../../config/server";
 const SOCKET_URL = SERVER_ORIGIN;
 
@@ -441,7 +441,7 @@ export default function InquiryChatScreen({ route, navigation }) {
             <View style={[styles.onlineDot, isConnected && styles.onlineDotOn]} />
           </View>
           <View style={styles.headerText}>
-            <Text style={styles.headerName} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerName} numberOfLines={1}>
               {otherUser?.name || 'user'}
             </Text>
             <Text style={styles.headerSub} numberOfLines={1}>

@@ -17,7 +17,7 @@ import { ResumeContext } from '../../context/ResumeContext';
 import { AuthContext } from '../../context/AuthContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import ScreenHeader from "../../ui/ScreenHeader";
 const ResumeSettingsScreen = () => {
   const navigation = useNavigation();
@@ -391,7 +391,7 @@ const ResumeSettingsScreen = () => {
             onPress={handleResetDefaults}
           >
             <Ionicons name="refresh-outline" size={20} color={T.danger} />
-            <Text style={styles.resetButtonText}>reset to defaults</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.resetButtonText}>reset to defaults</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -399,7 +399,7 @@ const ResumeSettingsScreen = () => {
             onPress={saveSettings}
           >
             <Ionicons name="checkmark-outline" size={20} color={T.white} />
-            <Text style={styles.saveButtonText}>save settings</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.saveButtonText}>save settings</Text>
           </TouchableOpacity>
         </View>
 

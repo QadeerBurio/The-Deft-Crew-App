@@ -23,7 +23,7 @@ import { AuthContext } from "../context/AuthContext";
 import { useGuestGate } from '../guest/GuestGate';
 import api from "../api/api";
 
-import { color as T, font as F } from "../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { plainError } from "../utils/plainError";
 import { copyToClipboard as copyText } from "../utils/clipboard";
 import { pickImageFromLibrary, uploadImageToCloudinary } from "../utils/cloudinaryUpload";
@@ -221,7 +221,7 @@ export default function PaymentScreen({ navigation }) {
                 >
                   <Ionicons name="chevron-back" size={24} color={T.ink} />
                 </TouchableOpacity>
-                <Text style={styles.headerTitle}>Activate Card</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerTitle}>Activate Card</Text>
                 <Animated.View style={{ transform: [{ rotate: rotateInterpolate }] }}>
                   <MaterialCommunityIcons name="crown" size={24} color={T.yellow} />
                 </Animated.View>
@@ -250,7 +250,7 @@ export default function PaymentScreen({ navigation }) {
                     </View>
                   </View>
                   <View style={styles.priceBadge}>
-                    <Text style={styles.priceBadgeText}>⭐ BEST DEAL</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.priceBadgeText}>⭐ BEST DEAL</Text>
                   </View>
                 </View>
               </LinearGradient>
@@ -258,7 +258,7 @@ export default function PaymentScreen({ navigation }) {
 
             {/* Bank Account Details */}
             <View style={styles.paymentCard}>
-              <Text style={styles.cardTitle}>🏦 Bank Account Details</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardTitle}>🏦 Bank Account Details</Text>
               
               <View style={styles.bankCard}>
                 <View style={styles.bankHeader}>
@@ -338,7 +338,7 @@ export default function PaymentScreen({ navigation }) {
 
             {/* Form Section */}
             <View style={styles.formCard}>
-              <Text style={styles.cardTitle}>📦 Shipping Details</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardTitle}>📦 Shipping Details</Text>
 
               {/* Receipt Upload */}
               <TouchableOpacity
@@ -417,11 +417,11 @@ export default function PaymentScreen({ navigation }) {
                   {loading ? (
                     <View style={styles.loadingContainer}>
                       <ActivityIndicator color={T.white} size="small" />
-                      <Text style={styles.submitBtnText}>PROCESSING...</Text>
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.submitBtnText}>PROCESSING...</Text>
                     </View>
                   ) : (
                     <View style={styles.submitContent}>
-                      <Text style={styles.submitBtnText}>ACTIVATE NOW</Text>
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.submitBtnText}>ACTIVATE NOW</Text>
                       <Ionicons name="arrow-forward" size={20} color={T.white} />
                     </View>
                   )}

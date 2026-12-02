@@ -15,7 +15,7 @@ import { getMyProfessionalProfile } from '../../../api/profileApi';
 import { getMyListings, getMySkillOffers, getMyMatches } from '../../../api/api';
 import { goToAuth } from '../../../utils/goToAuth';
 
-import { color as T, font as F } from "../../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../../theme/tokens";
 import SkillshareHeader from '../SkillshareHeader';
 import Skeleton from '../../../ui/Skeleton';
 // Last loaded data per user, so coming back shows it instantly.
@@ -139,7 +139,7 @@ export default function ProfessionalProfileScreen({ navigation }) {
               onPress={() => goToAuth(setIsGuest)}
               activeOpacity={0.85}
             >
-              <Text style={styles.emptyButtonText}>Log in</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.emptyButtonText}>Log in</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -173,7 +173,7 @@ export default function ProfessionalProfileScreen({ navigation }) {
               onPress={() => navigation.navigate('ProfileSetup', { step: started ? (profile?.lastCompletedStep || 1) : 1 })}
               activeOpacity={0.85}
             >
-              <Text style={styles.emptyButtonText}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.emptyButtonText}>
                 {started ? 'Continue Your Professional Profile' : 'Create Your Professional Profile'}
               </Text>
             </TouchableOpacity>
@@ -272,7 +272,7 @@ export default function ProfessionalProfileScreen({ navigation }) {
             <View style={styles.pillWrap}>
               {profile.skills.map((s, i) => (
                 <View key={i} style={styles.pill}>
-                  <Text style={styles.pillText}>{s.name || s}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.pillText}>{s.name || s}</Text>
                 </View>
               ))}
             </View>
@@ -293,7 +293,7 @@ export default function ProfessionalProfileScreen({ navigation }) {
           onPress={() => navigation.navigate('ProfileSetup', { step: 1, editing: true })}
           activeOpacity={0.85}
         >
-          <Text style={styles.updateButtonText}>update profile</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.updateButtonText}>update profile</Text>
         </TouchableOpacity>
         <View style={styles.accountFooter}>{logoutAction}</View>
       </ScrollView>

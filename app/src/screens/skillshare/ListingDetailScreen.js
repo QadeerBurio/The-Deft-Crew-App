@@ -16,7 +16,7 @@ import { useGuestGate } from '../../guest/GuestGate';
 import { goToAuth } from '../../utils/goToAuth';
 import useMyProfessionalProfile from '../../hooks/useMyProfessionalProfile';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import ScreenHeader, { HeaderIconButton } from "../../ui/ScreenHeader";
 import { plainError } from "../../utils/plainError";
 const { width } = Dimensions.get('window');
@@ -190,7 +190,7 @@ export default function ListingDetailScreen({ route, navigation }) {
         <Ionicons name="alert-circle" size={56} color={T.danger} />
         <Text style={styles.errorText}>{error || 'Listing not found'}</Text>
         <TouchableOpacity style={styles.retryButton} onPress={() => { setLoading(true); fetchListing(); }}>
-          <Text style={styles.retryButtonText}>try again</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.retryButtonText}>try again</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -227,7 +227,7 @@ export default function ListingDetailScreen({ route, navigation }) {
           <>
             <View style={styles.paidTopRow}>
               <View style={styles.pill}>
-                <Text style={styles.pillText}>paid</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.pillText}>paid</Text>
               </View>
               <View style={styles.statusInlineRow}>
                 <View style={[styles.statusDot, listing.status === 'open' && styles.statusDotOpen]} />
@@ -273,7 +273,7 @@ export default function ListingDetailScreen({ route, navigation }) {
                       )}
                       <View style={styles.heroBadge}>
                         <Ionicons name="pricetag" size={11} color={T.white} />
-                        <Text style={styles.heroBadgeText}>paid</Text>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.heroBadgeText}>paid</Text>
                       </View>
                     </View>
                   ))}
@@ -319,21 +319,21 @@ export default function ListingDetailScreen({ route, navigation }) {
                   style={styles.ctaBtn}
                   onPress={() => navigation.navigate('ManageOffers', { id: listing._id, type: listing.type })}
                 >
-                  <Text style={styles.ctaBtnText}>manage requests</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ctaBtnText}>manage requests</Text>
                 </TouchableOpacity>
               ) : !currentUserId || isGuest ? (
                 <TouchableOpacity style={styles.ctaBtn} onPress={goLogin}>
-                  <Text style={styles.ctaBtnText}>login to request</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ctaBtnText}>login to request</Text>
                 </TouchableOpacity>
               ) : listing.status !== 'open' ? (
-                <View style={styles.closedPill}><Text style={styles.closedPillText}>listing closed</Text></View>
+                <View style={styles.closedPill}><Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.closedPillText}>listing closed</Text></View>
               ) : hasActiveMatch ? (
                 <TouchableOpacity style={styles.ctaBtn} onPress={() => navigation.navigate('MatchChat', { listingId: listing._id })}>
-                  <Text style={styles.ctaBtnText}>chat now</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ctaBtnText}>chat now</Text>
                 </TouchableOpacity>
               ) : (
                 <TouchableOpacity style={styles.ctaBtn} onPress={() => navigation.navigate('CreateOffer', { listing })}>
-                  <Text style={styles.ctaBtnText}>request service</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ctaBtnText}>request service</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -378,7 +378,7 @@ export default function ListingDetailScreen({ route, navigation }) {
             <View style={styles.mainCard}>
               <View style={styles.pill}>
                 <Ionicons name={typeIcon} size={12} color={INK} style={{ marginRight: 4 }} />
-                <Text style={styles.pillText}>{typeLabel}</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.pillText}>{typeLabel}</Text>
               </View>
 
               <Text style={styles.title}>{listing.title}</Text>
@@ -433,7 +433,7 @@ export default function ListingDetailScreen({ route, navigation }) {
             <View style={styles.mainCard}>
               <View style={styles.sectionHeaderRow}>
                 <Ionicons name={isBarter ? 'swap-horizontal-outline' : 'briefcase-outline'} size={16} color={BRAND} />
-                <Text style={styles.sectionHeaderText}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.sectionHeaderText}>
                   {isBarter ? 'Exchange Service' : 'Hire Position'}
                 </Text>
               </View>
@@ -450,22 +450,22 @@ export default function ListingDetailScreen({ route, navigation }) {
                   style={styles.ctaBtn}
                   onPress={() => navigation.navigate('ManageOffers', { id: listing._id, type: listing.type })}
                 >
-                  <Text style={styles.ctaBtnText}>{isBarter ? 'Manage Offers' : 'Manage Applications'}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ctaBtnText}>{isBarter ? 'Manage Offers' : 'Manage Applications'}</Text>
                 </TouchableOpacity>
               ) : !currentUserId || isGuest ? (
                 <TouchableOpacity style={styles.ctaBtn} onPress={goLogin}>
-                  <Text style={styles.ctaBtnText}>login to continue</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ctaBtnText}>login to continue</Text>
                   <Ionicons name="arrow-forward" size={16} color={INK} />
                 </TouchableOpacity>
               ) : listing.status !== 'open' ? (
-                <View style={styles.closedPill}><Text style={styles.closedPillText}>listing closed</Text></View>
+                <View style={styles.closedPill}><Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.closedPillText}>listing closed</Text></View>
               ) : hasActiveMatch ? (
                 <TouchableOpacity style={styles.ctaBtn} onPress={() => navigation.navigate('MatchChat', { listingId: listing._id })}>
-                  <Text style={styles.ctaBtnText}>chat now</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ctaBtnText}>chat now</Text>
                 </TouchableOpacity>
               ) : (
                 <TouchableOpacity style={styles.ctaBtn} onPress={() => navigation.navigate('CreateOffer', { listing })}>
-                  <Text style={styles.ctaBtnText}>{isBarter ? 'Propose Exchange' : 'Apply Now'}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ctaBtnText}>{isBarter ? 'Propose Exchange' : 'Apply Now'}</Text>
                   <Ionicons name="arrow-forward" size={16} color={INK} />
                 </TouchableOpacity>
               )}
@@ -526,7 +526,7 @@ export default function ListingDetailScreen({ route, navigation }) {
               onPress={handleSendInquiry}
               disabled={!inquiryText.trim() || submittingInquiry}
             >
-              {submittingInquiry ? <ActivityIndicator color={INK} /> : <Text style={styles.modalSendBtnText}>send</Text>}
+              {submittingInquiry ? <ActivityIndicator color={INK} /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.modalSendBtnText}>send</Text>}
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>

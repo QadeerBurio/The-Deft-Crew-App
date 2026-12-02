@@ -1174,7 +1174,7 @@ export default function BrandsScreen() {
             <MaterialCommunityIcons name="tune-variant" size={20} color={T.white} />
             {activeFilterCount > 0 && (
               <View style={styles.filterBadge}>
-                <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.filterBadgeText}>{activeFilterCount}</Text>
               </View>
             )}
           </TouchableOpacity>
@@ -1264,7 +1264,7 @@ export default function BrandsScreen() {
               accessibilityRole="button"
               accessibilityLabel="retry"
             >
-              <Text style={styles.retryButtonText}>retry</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.retryButtonText}>retry</Text>
             </TouchableOpacity>
           </View>
         ) : null}

@@ -20,7 +20,7 @@ import { getMyInquiries } from '../../api/api';
 import { timeAgo } from '../../utils/time';
 import { goToAuth } from '../../utils/goToAuth';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import ScreenHeader from "../../ui/ScreenHeader";
 // last inquiries per user, so returning to this screen is instant
 const inquiriesCache = new Map();
@@ -98,7 +98,7 @@ const InquiryItem = memo(function InquiryItem({ item, onPress }) {
             end={{ x: 1, y: 1 }}
           >
             <Ionicons name="chatbubble-ellipses-outline" size={18} color={T.white} />
-            <Text style={styles.chatButtonText}>open chat</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.chatButtonText}>open chat</Text>
           </LinearGradient>
         </TouchableOpacity>
       </LinearGradient>
@@ -202,7 +202,7 @@ export default function MyInquiriesScreen({ navigation }) {
             colors={[T.yellow, T.yellow]}
             style={styles.loginGradient}
           >
-            <Text style={styles.loginButtonText}>login</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.loginButtonText}>login</Text>
           </LinearGradient>
         </TouchableOpacity>
       </SafeAreaView>
@@ -262,7 +262,7 @@ export default function MyInquiriesScreen({ navigation }) {
               onPress={goBrowse}
             >
               <Ionicons name="search-outline" size={32} color={T.yellow} />
-              <Text style={styles.statCardButtonText}>browse listings</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.statCardButtonText}>browse listings</Text>
             </TouchableOpacity>
           </LinearGradient>
         </View>
@@ -307,7 +307,7 @@ export default function MyInquiriesScreen({ navigation }) {
                   style={styles.emptyButtonGradient}
                 >
                   <Ionicons name="search-outline" size={20} color={T.white} />
-                  <Text style={styles.emptyButtonText}>browse listings</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.emptyButtonText}>browse listings</Text>
                 </LinearGradient>
               </TouchableOpacity>
             </View>

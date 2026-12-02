@@ -23,7 +23,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { ScreenHeader, EmptyState } from "../../ui";
 import { SERVER_ORIGIN } from "../../config/server";
 const API_URL = `${SERVER_ORIGIN}/api/social`;
@@ -147,13 +147,14 @@ const BlockedUserItem = React.memo(({ item, index, onUnblock, onNavigate, unbloc
           {isUnblocking ? (
             <ActivityIndicator size="small" color={T.ink} />
           ) : (
-            <Text style={styles.unblockButtonText}>unblock</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.unblockButtonText}>unblock</Text>
           )}
         </TouchableOpacity>
       </TouchableOpacity>
     </Animated.View>
   );
 });
+BlockedUserItem.displayName = 'BlockedUserItem';
 
 export default function BlockedUsersScreen() {
   const insets = useSafeAreaInsets();
@@ -296,7 +297,7 @@ export default function BlockedUsersScreen() {
 
     return (
       <TouchableOpacity onPress={handleClearAll} style={styles.headerAction} accessibilityRole="button" accessibilityLabel="unblock all">
-        <Text style={styles.headerActionText}>clear all</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerActionText}>clear all</Text>
       </TouchableOpacity>
     );
   };
@@ -371,7 +372,7 @@ export default function BlockedUsersScreen() {
             <View style={styles.listHeader}>
               <View style={styles.listHeaderLeft}>
                 <Ionicons name="people-outline" size={16} color={T.textFaint} />
-                <Text style={styles.listHeaderText}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.listHeaderText}>
                   {blockedUsers.length} {blockedUsers.length === 1 ? 'user' : 'users'} blocked
                 </Text>
               </View>

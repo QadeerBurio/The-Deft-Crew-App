@@ -13,7 +13,7 @@ import {
 import Dot from './Dot';
 import { success as hapticSuccess } from '../utils/haptics';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 const GOLD = T.yellow;
 const DARK = T.ink;
 
@@ -41,7 +41,7 @@ export default function FullySortedCelebration({ popup, onClose }) {
           <Text style={styles.sub}>fully sorted.</Text>
 
           <TouchableOpacity style={styles.btn} onPress={onClose}>
-            <Text style={styles.btnText}>see rewards</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.btnText}>see rewards</Text>
           </TouchableOpacity>
         </Animated.View>
       </View>

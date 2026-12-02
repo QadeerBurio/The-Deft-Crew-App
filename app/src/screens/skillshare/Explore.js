@@ -13,7 +13,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { useGuestGate } from '../../guest/GuestGate';
 import ListingCard from '../../components/ListingCard';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 const BRAND = T.yellow;
 const INK = T.ink;
 
@@ -180,7 +180,7 @@ export default function Explore({ navigation }) {
                     style={[styles.chip, active && styles.chipActive]}
                     onPress={() => setTypeFilter(f.key)}
                   >
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{f.label}</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.chipText, active && styles.chipTextActive]}>{f.label}</Text>
                   </TouchableOpacity>
                 );
               })}
@@ -214,7 +214,7 @@ export default function Explore({ navigation }) {
                     style={[styles.skillChip, active && styles.skillChipActive]}
                     onPress={() => setSearch(active ? '' : skill)}
                   >
-                    <Text style={[styles.skillChipText, active && styles.skillChipTextActive]}>{skill}</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.skillChipText, active && styles.skillChipTextActive]}>{skill}</Text>
                   </TouchableOpacity>
                 );
               })}

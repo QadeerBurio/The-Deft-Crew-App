@@ -66,7 +66,7 @@ export default function MemoryJoggers({ programme, sections, io, onAdded, onTap,
 
   return (
     <View style={s.wrap}>
-      <Text style={s.h} maxFontSizeMultiplier={MAX_FONT_SCALE}>students often forget these. tap any you've done</Text>
+      <Text style={s.h} maxFontSizeMultiplier={MAX_FONT_SCALE}>students often forget these. tap any you&apos;ve done</Text>
       <View style={s.chips}>{list.map((j) => <Chip key={j.key} label={added.includes(j.key) ? `${j.label} ✓` : j.label} selected={open?.key === j.key} onPress={() => pick(j)} />)}</View>
       {open && (
         <Card style={s.card}>

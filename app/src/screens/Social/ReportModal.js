@@ -21,7 +21,7 @@ import axios from 'axios';
 import { AuthContext } from '../../context/AuthContext';
 import SafetyReport, { CHILD_SAFETY_LABEL } from '../../components/SafetyReport';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { plainError } from "../../utils/plainError";
 import { SERVER_ORIGIN } from "../../config/server";
 const { height, width } = Dimensions.get('window');
@@ -246,7 +246,7 @@ export default function ReportModal({
               </Text>
               <View style={styles.successBadge}>
                 <Ionicons name="shield-checkmark" size={16} color={T.success} />
-                <Text style={styles.successBadgeText}>under review</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.successBadgeText}>under review</Text>
               </View>
             </View>
           ) : (
@@ -349,7 +349,7 @@ export default function ReportModal({
                 {loading ? (
                   <ActivityIndicator color={T.white} size="small" />
                 ) : (
-                  <Text style={styles.submitButtonText}>submit report</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.submitButtonText}>submit report</Text>
                 )}
               </TouchableOpacity>
 

@@ -170,7 +170,7 @@ export default function SurpriseBoxes({ route, navigation }) {
     </View>
   );
   if (enabled === null) return frame(<View style={styles.center}><ActivityIndicator color={T.ink} accessibilityLabel="loading" /></View>);
-  if (!enabled) return frame(<View style={styles.center}><Text style={styles.muted} maxFontSizeMultiplier={M}>surprise boxes aren't available for your account yet.</Text></View>);
+  if (!enabled) return frame(<View style={styles.center}><Text style={styles.muted} maxFontSizeMultiplier={M}>surprise boxes aren&apos;t available for your account yet.</Text></View>);
 
   const tabs = (
     <View style={styles.tabs} accessibilityRole="tablist">
@@ -188,7 +188,7 @@ export default function SurpriseBoxes({ route, navigation }) {
   // ---------- list ----------
   if (view === "list") return frame(scroll(
     <View>
-      <Text style={styles.lead} maxFontSizeMultiplier={M}>brands' surplus food at a lower price. contents may vary; you pick up and pay at the brand.</Text>
+      <Text style={styles.lead} maxFontSizeMultiplier={M}>brands&apos; surplus food at a lower price. contents may vary; you pick up and pay at the brand.</Text>
       {!!city && (
         <View style={styles.row}>
           <Text style={styles.muted} maxFontSizeMultiplier={M} accessibilityRole="header">{allCities ? "boxes in every city" : `boxes in ${city}`}</Text>
@@ -256,7 +256,7 @@ export default function SurpriseBoxes({ route, navigation }) {
       <Disclosures d={hold.disclosures} />
       <View style={styles.switchRow}>
         <Switch value={accepted} onValueChange={setAccepted} accessibilityLabel="I've read the food and pickup terms" accessibilityRole="switch" trackColor={{ true: T.yellow, false: T.line }} />
-        <Text style={styles.body} maxFontSizeMultiplier={M}>I've read the food and pickup terms above</Text>
+        <Text style={styles.body} maxFontSizeMultiplier={M}>I&apos;ve read the food and pickup terms above</Text>
       </View>
       <View style={styles.actions}>
         <Button primary label="confirm order" disabled={busy || !accepted} onPress={confirm} />
@@ -286,7 +286,7 @@ export default function SurpriseBoxes({ route, navigation }) {
         <Text style={styles.priceBig} maxFontSizeMultiplier={M}>{order.payment.state === "paid_at_pickup" ? `paid ${money(order.price.total, order.price.currency)} at pickup` : order.payment.note}</Text>
         <Text style={styles.body} maxFontSizeMultiplier={M}>pickup {span(order.pickupStart, order.pickupEnd)}</Text>
         {order.pickup?.unavailable && (
-          <Text style={styles.warn} maxFontSizeMultiplier={M}>your pickup code can't be shown right now. try again in a little while; your order is safe.</Text>
+          <Text style={styles.warn} maxFontSizeMultiplier={M}>your pickup code can&apos;t be shown right now. try again in a little while; your order is safe.</Text>
         )}
         {order.pickup && !order.pickup.unavailable && (
           <View style={styles.codeBox} accessible accessibilityLabel={`pickup code ${order.pickup.code.split("").join(" ")}. show it at the brand.`}>
@@ -296,12 +296,12 @@ export default function SurpriseBoxes({ route, navigation }) {
             <Text style={styles.muted} maxFontSizeMultiplier={M}>works once, at {order.branch.name}, until {pkTime(order.pickup.validUntil, { hour: "2-digit", minute: "2-digit" })}</Text>
           </View>
         )}
-        {order.state === "MERCHANT_CANCELLED" && <Text style={styles.warn} maxFontSizeMultiplier={M}>the brand cancelled{order.cancelReason ? `: ${order.cancelReason}` : ""}. you don't owe anything.</Text>}
-        {order.state === "NO_SHOW" && <Text style={styles.warn} maxFontSizeMultiplier={M}>not collected in time, so it's recorded as a no-show.</Text>}
+        {order.state === "MERCHANT_CANCELLED" && <Text style={styles.warn} maxFontSizeMultiplier={M}>the brand cancelled{order.cancelReason ? `: ${order.cancelReason}` : ""}. you don&apos;t owe anything.</Text>}
+        {order.state === "NO_SHOW" && <Text style={styles.warn} maxFontSizeMultiplier={M}>not collected in time, so it&apos;s recorded as a no-show.</Text>}
         <Timeline order={order} />
         {order.canCancel && <Button label="cancel order" disabled={busy} onPress={cancel} />}
         {!order.canCancel && ["ORDER_PLACED", "CONFIRMED", "PREPARING", "READY_FOR_PICKUP"].includes(order.state) && (
-          <Text style={styles.muted} maxFontSizeMultiplier={M}>cancelling closed {pkTime(order.cancelUntil, { hour: "2-digit", minute: "2-digit" })} (30 minutes before pickup). if you can't collect it, it counts as a no-show.</Text>
+          <Text style={styles.muted} maxFontSizeMultiplier={M}>cancelling closed {pkTime(order.cancelUntil, { hour: "2-digit", minute: "2-digit" })} (30 minutes before pickup). if you can&apos;t collect it, it counts as a no-show.</Text>
         )}
         {order.supportCase && (
           <View style={styles.box}>
@@ -313,7 +313,7 @@ export default function SurpriseBoxes({ route, navigation }) {
         {caseForm && (
           <View style={styles.box}>
             <Text style={styles.title} maxFontSizeMultiplier={M}>what went wrong?</Text>
-            <Text style={styles.muted} maxFontSizeMultiplier={M}>you can open a case until {pkTime(order.disputeUntil)}. tdc decides; no money passed through tdc, so there's nothing to refund here.</Text>
+            <Text style={styles.muted} maxFontSizeMultiplier={M}>you can open a case until {pkTime(order.disputeUntil)}. tdc decides; no money passed through tdc, so there&apos;s nothing to refund here.</Text>
             {CASE_REASONS.map(([v, label]) => (
               <TouchableOpacity key={v} style={[styles.option, caseForm.reason === v && styles.optionOn]} onPress={() => setCaseForm({ ...caseForm, reason: v })} accessibilityRole="radio" accessibilityState={{ checked: caseForm.reason === v }} accessibilityLabel={label}>
                 <Ionicons name={caseForm.reason === v ? "radio-button-on" : "radio-button-off"} size={18} color={T.ink} />

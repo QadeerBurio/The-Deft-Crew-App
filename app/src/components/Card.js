@@ -32,7 +32,7 @@ import { AuthContext } from "../context/AuthContext";
 import api from "../api/api";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 
-import { color as T, font as F } from "../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { ScreenHeader } from "../ui";
 import { plainError } from "../utils/plainError";
 const { width } = Dimensions.get("window");
@@ -370,7 +370,7 @@ export default function PremiumMemberCard() {
         </View>
 
         <View style={styles.cardNumberBlock}>
-          <Text style={styles.cardNumberLabel}>card number</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardNumberLabel}>card number</Text>
           <Text
             style={styles.cardNumberValue}
             numberOfLines={1}
@@ -594,7 +594,7 @@ export default function PremiumMemberCard() {
               activeOpacity={0.85}
             >
               <Ionicons name="diamond" size={16} color={BLACK} />
-              <Text style={styles.activateBtnText}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.activateBtnText}>
                 activate gold card · rs. 750
               </Text>
               <Ionicons name="arrow-forward" size={14} color={BLACK} />
@@ -641,7 +641,7 @@ export default function PremiumMemberCard() {
                   size={16}
                   color={isVip ? BLACK : MUTED}
                 />
-                <Text
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE}
                   style={[
                     styles.actionBtnText,
                     !isVip && styles.actionBtnTextDisabled,
@@ -660,7 +660,7 @@ export default function PremiumMemberCard() {
               activeOpacity={0.85}
             >
               <Ionicons name="share-social-outline" size={16} color={GOLD} />
-              <Text style={[styles.actionBtnText, { color: GOLD }]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.actionBtnText, { color: GOLD }]}>
                 share card
               </Text>
             </TouchableOpacity>

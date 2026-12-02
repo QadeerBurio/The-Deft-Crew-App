@@ -172,7 +172,7 @@ export default function Dashboard({ navigation }) {
                     onPress={() => navigation.navigate('SelectListingTypeScreen')}
                     accessibilityRole="button"
                   >
-                    <Text style={S.heroBtnText}>create listing</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={S.heroBtnText}>create listing</Text>
                   </TouchableOpacity>
                 </View>
                 <View style={S.heroIcon}>
@@ -232,7 +232,7 @@ export default function Dashboard({ navigation }) {
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
                     >
-                      <Text style={[S.chipText, active && S.chipTextOn]}>{f.label.toLowerCase()}</Text>
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[S.chipText, active && S.chipTextOn]}>{f.label.toLowerCase()}</Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -249,7 +249,7 @@ export default function Dashboard({ navigation }) {
                 style={styles.emptyButton}
                 onPress={() => navigation.navigate('SelectListingTypeScreen')}
               >
-                <Text style={styles.emptyButtonText}>create listing</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.emptyButtonText}>create listing</Text>
               </TouchableOpacity>
             </View>
           }

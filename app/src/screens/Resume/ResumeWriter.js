@@ -87,7 +87,7 @@ export default function ResumeWriter() {
           <Chip label="cover letter" selected={tab === 'letter'} onPress={() => { setTab('letter'); setMsg(''); }} />
           <Chip label="linkedin" selected={tab === 'linkedin'} onPress={() => { setTab('linkedin'); setMsg(''); }} />
         </View>
-        <Text style={s.muted} maxFontSizeMultiplier={M}>written from your resume only. nothing is added that your resume doesn't say. read it before you send it.</Text>
+        <Text style={s.muted} maxFontSizeMultiplier={M}>written from your resume only. nothing is added that your resume doesn&apos;t say. read it before you send it.</Text>
         {!!msg && <Text style={s.msg} accessibilityRole="alert" maxFontSizeMultiplier={M}>{msg}</Text>}
 
         {tab === 'letter' && (

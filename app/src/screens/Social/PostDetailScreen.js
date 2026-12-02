@@ -581,7 +581,7 @@ export default function PostDetailScreen({ route, navigation }) {
                 <Text style={styles.authorNameLg}>{item.user?.name || "User"}</Text>
                 {isMyComment && (
                   <View style={styles.ownBadge}>
-                    <Text style={styles.ownBadgeText}>you</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ownBadgeText}>you</Text>
                   </View>
                 )}
               </View>
@@ -592,13 +592,13 @@ export default function PostDetailScreen({ route, navigation }) {
               <Text style={styles.metaText}>{formatPostTime(item.createdAt)}</Text>
               <Text style={styles.metaDot}>·</Text>
               <TouchableOpacity onPress={() => onReplyPress(item, item._id)}>
-                <Text style={styles.replyBtn}>reply</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.replyBtn}>reply</Text>
               </TouchableOpacity>
               {isMyComment && (
                 <>
                   <Text style={styles.metaDot}>·</Text>
                   <TouchableOpacity onPress={() => handleDeleteComment(item)}>
-                    <Text style={[styles.replyBtn, styles.deleteBtnText]}>delete</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.replyBtn, styles.deleteBtnText]}>delete</Text>
                   </TouchableOpacity>
                 </>
               )}
@@ -670,7 +670,7 @@ export default function PostDetailScreen({ route, navigation }) {
                         <Text style={styles.authorNameSm}>{replyAuthorName}</Text>
                         {isMyReply && (
                           <View style={styles.ownBadgeSmall}>
-                            <Text style={styles.ownBadgeTextSmall}>you</Text>
+                            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ownBadgeTextSmall}>you</Text>
                           </View>
                         )}
                       </View>
@@ -686,13 +686,13 @@ export default function PostDetailScreen({ route, navigation }) {
                       <Text style={styles.metaTextSm}>{formatPostTime(reply.createdAt)}</Text>
                       <Text style={styles.metaDot}>·</Text>
                       <TouchableOpacity onPress={() => onReplyPress(reply, item._id)}>
-                        <Text style={styles.replyBtnSm}>reply</Text>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.replyBtnSm}>reply</Text>
                       </TouchableOpacity>
                       {isMyReply && (
                         <>
                           <Text style={styles.metaDot}>·</Text>
                           <TouchableOpacity onPress={() => handleDeleteComment(reply)}>
-                            <Text style={[styles.replyBtnSm, styles.deleteBtnText]}>delete</Text>
+                            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.replyBtnSm, styles.deleteBtnText]}>delete</Text>
                           </TouchableOpacity>
                         </>
                       )}

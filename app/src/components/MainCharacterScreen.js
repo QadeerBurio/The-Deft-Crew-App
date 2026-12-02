@@ -16,7 +16,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "../ui/FlatGradient"; // flat fills, no gradients (design system)
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { color as T, font as F } from "../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import ScreenHeader from "../ui/ScreenHeader";
 import { plainError } from "../utils/plainError";
 const MainCharacterScreen = () => {
@@ -144,7 +144,7 @@ const MainCharacterScreen = () => {
               end={{ x: 1, y: 0 }}
             >
               <Ionicons name="share-social-outline" size={20} color={T.white} />
-              <Text style={styles.shareBtnText}>share achievement</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.shareBtnText}>share achievement</Text>
             </LinearGradient>
           </TouchableOpacity>
         </Animated.View>

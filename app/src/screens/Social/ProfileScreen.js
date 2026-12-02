@@ -14,7 +14,7 @@ import { LinearGradient } from "../../ui/FlatGradient"; // flat fills, no gradie
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { AuthContext } from "../../context/AuthContext";
 import { soundLike, soundTap } from "../../lib/tdcSounds";
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { ScreenHeader, HeaderIconButton, EmptyState, SkeletonBlock } from "../../ui";
 import { metaEvents } from "../../analytics/metaEvents";
 import { SERVER_ORIGIN } from "../../config/server";
@@ -83,14 +83,14 @@ const PostItem = React.memo(function PostItem({ item, index, isPublic, user, onL
         </View>
         <View style={styles.cardHeaderText}>
           <View style={styles.cardNameRow}>
-            <Text style={styles.cardUserName}>{isPublic ? user?.name : "anonymous"}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardUserName}>{isPublic ? user?.name : "anonymous"}</Text>
             <Text style={styles.cardHandle}>@{isPublic ? user?.username || 'user' : 'anonymous'}</Text>
             <Text style={styles.cardTime}>· {new Date(item.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</Text>
           </View>
           {!isPublic && item.visibility === 'campus' && (
             <View style={styles.campusOnlyTag}>
               <Ionicons name="lock-closed" size={9} color={T.yellow} />
-              <Text style={styles.campusOnlyTagText}>campus only</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.campusOnlyTagText}>campus only</Text>
             </View>
           )}
         </View>
@@ -530,7 +530,7 @@ export default function ProfileScreen() {
 
           <TouchableOpacity style={styles.editBtn} onPress={() => navigation.navigate("EditProfileScreen")} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Edit profile">
             <Ionicons name="create-outline" size={17} color={T.ink} />
-            <Text style={styles.editBtnText}>Edit profile</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.editBtnText}>Edit profile</Text>
           </TouchableOpacity>
         </View>
 
@@ -544,7 +544,7 @@ export default function ProfileScreen() {
               accessibilityRole="tab"
               accessibilityState={{ selected: activeTab === tab }}
             >
-              <Text style={[styles.tabText, activeTab === tab && styles.activeTabText]}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.tabText, activeTab === tab && styles.activeTabText]}>
                 {tab}
               </Text>
             </TouchableOpacity>

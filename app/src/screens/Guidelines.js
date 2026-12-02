@@ -14,7 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { color as T, font as F } from "../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 const C = {
   bg: T.paper,
   dark: T.ink,
@@ -143,7 +143,7 @@ export default function CommunityGuidelinesScreen({ navigation }) {
 
           <View style={styles.chip}>
             <Ionicons name="heart-outline" size={16} color={C.dark} />
-            <Text style={styles.chipText}>Keeping our community safe and respectful</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.chipText}>Keeping our community safe and respectful</Text>
           </View>
 
           <View style={styles.card}>
@@ -151,13 +151,13 @@ export default function CommunityGuidelinesScreen({ navigation }) {
               <View style={styles.smallTile}>
                 <Ionicons name="hand-left" size={14} color={C.gold} />
               </View>
-              <Text style={styles.cardTitle}>We do not tolerate</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardTitle}>We do not tolerate</Text>
             </View>
             <View style={styles.tagWrap}>
               {PROHIBITED.map((t) => (
                 <View key={t} style={styles.tag}>
                   <Ionicons name="close" size={13} color={C.danger} />
-                  <Text style={styles.tagText}>{t}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.tagText}>{t}</Text>
                 </View>
               ))}
             </View>
@@ -168,7 +168,7 @@ export default function CommunityGuidelinesScreen({ navigation }) {
               <View style={styles.smallTile}>
                 <Ionicons name="flag" size={14} color={C.gold} />
               </View>
-              <Text style={styles.cardTitle}>Reporting & Moderation</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardTitle}>Reporting & Moderation</Text>
             </View>
             {MODERATION.map((m, i) => (
               <View key={m.text} style={[styles.modRow, i === MODERATION.length - 1 && styles.modRowLast]}>
@@ -213,7 +213,7 @@ export default function CommunityGuidelinesScreen({ navigation }) {
             <View style={styles.iconTile}>
               <Ionicons name="checkmark-circle" size={26} color={C.gold} />
             </View>
-            <Text style={styles.modalTitle}>you're all set</Text>
+            <Text style={styles.modalTitle}>you&apos;re all set</Text>
             <Text style={styles.modalText}>
               Thanks for reading the Community Guidelines. Sign in to get started.
             </Text>

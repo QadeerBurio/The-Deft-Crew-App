@@ -19,7 +19,7 @@ import { Audio } from "expo-av";
 import * as ImagePicker from "expo-image-picker";
 import * as Haptics from 'expo-haptics';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { HeaderIconButton, EmptyState, SkeletonBlock } from "../../ui";
 import { plainText, plainError } from "../../utils/plainError";
 import { copyToClipboard } from '../../utils/clipboard';
@@ -216,7 +216,7 @@ const MessageRow = React.memo(({ item, isMe, showDate, grouped, isPlaying, fresh
       {showDate && item.createdAt ? (
         <View style={styles.datePillWrap}>
           <View style={styles.datePill}>
-            <Text style={styles.datePillText}>{formatDateHeader(item.createdAt)}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.datePillText}>{formatDateHeader(item.createdAt)}</Text>
           </View>
         </View>
       ) : null}
@@ -1185,7 +1185,7 @@ export default function ChatDetailScreen() {
               <Ionicons name="chevron-down" size={20} color={C.dark} />
               {newCount > 0 ? (
                 <View style={styles.scrollBadge}>
-                  <Text style={styles.scrollBadgeText}>{newCount > 99 ? '99+' : newCount}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.scrollBadgeText}>{newCount > 99 ? '99+' : newCount}</Text>
                 </View>
               ) : null}
             </TouchableOpacity>

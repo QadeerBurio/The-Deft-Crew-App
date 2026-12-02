@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { color as T, font as F } from "../../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../../theme/tokens";
 import { LinearGradient } from "../../../ui/FlatGradient"; // flat fills, no gradients (design system)
 
 const BRAND = T.yellow;
@@ -77,7 +77,7 @@ export default function ProfileWelcomeScreen({ navigation }) {
       <View style={styles.content}>
         <View style={styles.pill}>
           <Ionicons name="school-outline" size={14} color={T.ink} />
-          <Text style={styles.pillText}>welcome to skillshare</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.pillText}>welcome to skillshare</Text>
         </View>
 
         <Text style={styles.title}>

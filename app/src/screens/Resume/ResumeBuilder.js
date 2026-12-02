@@ -31,7 +31,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import ResumeStrength from '../../components/ResumeStrength';
 import { finishErrors as requiredForFinish, defaultResumeName } from '../../utils/resumeRules';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import ScreenHeader, { HeaderIconButton } from "../../ui/ScreenHeader";
 import { plainError } from "../../utils/plainError";
 import { INDUSTRIES, keyOf, indexOfKey, styles } from './steps/builderShared';
@@ -909,7 +909,7 @@ const ResumeBuilderScreen = () => {
             onPress={handlePrevStep}
           >
             <Ionicons name="arrow-back" size={16} color={T.white} />
-            <Text style={styles.backButtonText}>back</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.backButtonText}>back</Text>
           </TouchableOpacity>
 
           <TouchableOpacity 
@@ -930,7 +930,7 @@ const ResumeBuilderScreen = () => {
     }
   }}
 >
-            <Text style={[styles.continueButtonText, activeStep === lastStep && { color: T.white }]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.continueButtonText, activeStep === lastStep && { color: T.white }]}>
               {activeStep === lastStep ? 'Finish & Preview 🚀' : 'Continue'}
             </Text>
             <Ionicons 
@@ -1011,9 +1011,9 @@ const ResumeBuilderScreen = () => {
       <KeyboardAwareScrollView style={styles.scrollContainer} contentContainerStyle={styles.scrollContent} bottomOffset={24} keyboardShouldPersistTaps="handled">
         <View style={styles.cardContainer}>
           <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>{stepDef(activeStep).title}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardTitle}>{stepDef(activeStep).title}</Text>
             <View style={styles.cardStepBadge}>
-              <Text style={styles.cardStepBadgeText}>{v2 ? `${order.indexOf(activeStep) + 1}/${order.length}` : `${activeStep}/7`}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardStepBadgeText}>{v2 ? `${order.indexOf(activeStep) + 1}/${order.length}` : `${activeStep}/7`}</Text>
             </View>
           </View>
           <Text style={styles.cardSubtitle}>{stepDef(activeStep).desc}</Text>

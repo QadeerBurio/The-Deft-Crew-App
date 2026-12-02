@@ -32,7 +32,7 @@ export default function WhyPoints() {
             <View style={s.head}>
               <Text style={s.title} maxFontSizeMultiplier={MAX_FONT_SCALE}>{b.title}</Text>
               <View style={s.tag}>
-                <Text style={s.tagText}>{b.category.toLowerCase()}</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={s.tagText}>{b.category.toLowerCase()}</Text>
               </View>
             </View>
             <Text style={s.desc} maxFontSizeMultiplier={MAX_FONT_SCALE}>{b.desc}</Text>

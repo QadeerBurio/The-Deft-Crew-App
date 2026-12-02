@@ -18,7 +18,7 @@ import { useTour } from '../../engagement/tour/TourProvider';
 import StreakSheet from '../../engagement/components/StreakSheet';
 import { useStreak } from '../../engagement/hooks/useStreak';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { APP_VERSION } from "../../utils/appVersion";
 import { ScreenHeader, ListRow } from "../../ui";
 import { useMetaConsent } from "../../analytics/MetaConsent";
@@ -37,7 +37,7 @@ const SettingItem = ({ icon, label, subLabel, onPress, danger = false, badge, la
       badge ? (
         <View style={styles.rowRight}>
           <View style={styles.badgeContainer}>
-            <Text style={styles.badgeText}>{badge}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.badgeText}>{badge}</Text>
           </View>
           <Ionicons name="chevron-forward" size={16} color={T.textFaint} />
         </View>
@@ -539,10 +539,10 @@ export default function SettingsScreen({ navigation }) {
                 </View>
                 <View style={styles.deleteModalBtns}>
                   <TouchableOpacity style={styles.cancelBtn} onPress={closeDeleteModal}>
-                    <Text style={styles.cancelBtnText}>cancel</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cancelBtnText}>cancel</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.continueBtn} onPress={handleNextStep}>
-                    <Text style={styles.continueBtnText}>continue</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.continueBtnText}>continue</Text>
                   </TouchableOpacity>
                 </View>
               </>
@@ -568,13 +568,13 @@ export default function SettingsScreen({ navigation }) {
                 </View>
                 <View style={styles.deleteModalBtns}>
                   <TouchableOpacity style={styles.cancelBtn} onPress={closeDeleteModal}>
-                    <Text style={styles.cancelBtnText}>keep account</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cancelBtnText}>keep account</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.continueBtn, { backgroundColor: T.yellow }]}
                     onPress={handleNextStep}
                   >
-                    <Text style={[styles.continueBtnText, { color: T.ink }]}>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.continueBtnText, { color: T.ink }]}>
                       still delete
                     </Text>
                   </TouchableOpacity>
@@ -591,7 +591,7 @@ export default function SettingsScreen({ navigation }) {
                     final confirmation
                   </Text>
                   <Text style={styles.deleteModalDesc}>
-                    Type "delete my account" to confirm.
+                    Type &quot;delete my account&quot; to confirm.
                   </Text>
                 </View>
                 <TextInput
@@ -609,7 +609,7 @@ export default function SettingsScreen({ navigation }) {
                     onPress={closeDeleteModal}
                     disabled={deleting}
                   >
-                    <Text style={styles.cancelBtnText}>cancel</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cancelBtnText}>cancel</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[
@@ -623,7 +623,7 @@ export default function SettingsScreen({ navigation }) {
                     {deleting ? (
                       <ActivityIndicator color={T.white} size="small" />
                     ) : (
-                      <Text style={styles.deleteFinalBtnText}>delete permanently</Text>
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.deleteFinalBtnText}>delete permanently</Text>
                     )}
                   </TouchableOpacity>
                 </View>

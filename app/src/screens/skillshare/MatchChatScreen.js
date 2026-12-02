@@ -33,7 +33,7 @@ import { Video, ResizeMode } from 'expo-av';
 import * as Linking from 'expo-linking';
 import ImagePreviewModal from '../../../../components/media/ImagePreviewModal';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { SERVER_ORIGIN } from "../../config/server";
 import { fetchWithTimeout } from "../../config/timeouts";
 // ==================== DESIGN TOKENS ====================
@@ -682,14 +682,14 @@ export default function MatchChatScreen({ route, navigation }) {
         <View style={styles.errorTile}>
           <Ionicons name="alert-circle-outline" size={32} color={C.danger} />
         </View>
-        <Text style={styles.errorTitle}>couldn't open this chat</Text>
+        <Text style={styles.errorTitle}>couldn&apos;t open this chat</Text>
         <Text style={styles.errorText}>{String(error).toLowerCase()}</Text>
         <View style={styles.errorActions}>
           <TouchableOpacity style={styles.ghostBtn} onPress={() => navigation.goBack()}>
-            <Text style={styles.ghostBtnText}>go back</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ghostBtnText}>go back</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.darkBtn} onPress={fetchMatchData}>
-            <Text style={styles.darkBtnText}>try again</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.darkBtnText}>try again</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -726,7 +726,7 @@ export default function MatchChatScreen({ route, navigation }) {
             <View style={[styles.onlineDot, isConnected && styles.onlineDotOn]} />
           </View>
           <View style={styles.headerText}>
-            <Text style={styles.headerName} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerName} numberOfLines={1}>
               {otherUser?.name || 'user'}
             </Text>
             <Text style={styles.headerSub} numberOfLines={1}>

@@ -6,6 +6,7 @@ import { View, Text, TouchableOpacity, Alert, Keyboard, StyleSheet } from 'react
 import { Ionicons } from '@expo/vector-icons';
 import api from '../api/api';
 import { AuthShell, AuthInput, AuthButton, AUTH } from '../components/AuthShell';
+import { EMAIL_QUOTA_MESSAGE, isEmailQuota } from '../utils/emailQuota';
 
 export default function ForgotPassword({ navigation }) {
   const [emailOrPhone, setEmailOrPhone] = useState('');
@@ -45,6 +46,12 @@ export default function ForgotPassword({ navigation }) {
           emailOrPhone: value,
           retryAfter: err.response.data.retryAfter || 60,
         });
+        return;
+      }
+
+      // the server's e-mail quota is used up: a clear note, not a pop-up
+      if (isEmailQuota(err)) {
+        setError(EMAIL_QUOTA_MESSAGE);
         return;
       }
 
@@ -103,7 +110,7 @@ export default function ForgotPassword({ navigation }) {
 
       <View style={styles.note}>
         <Ionicons name="time-outline" size={15} color={AUTH.text2} />
-        <Text style={styles.noteText}>The code works for 10 minutes. Check spam if it's not in your inbox.</Text>
+        <Text style={styles.noteText}>The code works for 10 minutes. Check spam if it&apos;s not in your inbox.</Text>
       </View>
 
       <AuthButton title="send code" onPress={handleSendOTP} loading={loading} disabled={!emailOrPhone.trim()} />

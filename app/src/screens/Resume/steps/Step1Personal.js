@@ -4,7 +4,7 @@
 // Keyboard: rendered inside the builder's KeyboardAwareScrollView (the focused field scrolls above the keyboard).
 import React from 'react';
 import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { color as T } from '../../../theme/tokens';
+import { color as T, MAX_FONT_SCALE } from '../../../theme/tokens';
 import { defaultResumeName } from '../../../utils/resumeRules';
 import { styles } from './builderShared';
 
@@ -19,14 +19,14 @@ export default function renderStep1(ctx) {
           </Text>
           <View style={styles.bannerButtons}>
             <TouchableOpacity style={styles.bannerUploadBtn} onPress={handleAutoFillUpload}>
-              <Text style={styles.bannerUploadBtnText}>upload & auto-fill</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.bannerUploadBtnText}>upload & auto-fill</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.bannerSkipBtn} onPress={() => {
               savePersonalQuietly();
               setPreviewTemplateId(currentResume?.template || 'modern_ats');
               setPreviewVisible(true);
             }}>
-              <Text style={styles.bannerSkipBtnText}>skip to preview</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.bannerSkipBtnText}>skip to preview</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -43,7 +43,7 @@ export default function renderStep1(ctx) {
         />
         {fieldError('name')}
 
-        <Text style={styles.inputLabel}>title (like "HR Intern")</Text>
+        <Text style={styles.inputLabel}>title (like &quot;HR Intern&quot;)</Text>
         <TextInput
           style={styles.textInput}
           placeholder="e.g. Senior Software Engineer"
@@ -146,7 +146,7 @@ export default function renderStep1(ctx) {
           onBlur={saveResumeName}
           accessibilityLabel="resume name"
         />
-        <Text style={styles.fieldHint}>only you see this. leave it empty to use "{defaultResumeName(buildLiveResume())}".</Text>
+        <Text style={styles.fieldHint}>only you see this. leave it empty to use &quot;{defaultResumeName(buildLiveResume())}&quot;.</Text>
 
         <TouchableOpacity 
           style={[styles.yellowButton, { marginTop: 20 }]} 
@@ -159,7 +159,7 @@ export default function renderStep1(ctx) {
           {saveStep1.running ? (
             <ActivityIndicator color={T.ink} size="small" />
           ) : (
-            <Text style={styles.yellowButtonText}>💾 Save Personal Information</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>💾 Save Personal Information</Text>
           )}
         </TouchableOpacity>
       </View>

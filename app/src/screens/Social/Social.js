@@ -154,7 +154,7 @@ const TabIcon = ({ name, focused, badge }) => {
             colors={[T.yellow]}
             style={styles.badgeGradient}
           >
-            <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
           </LinearGradient>
         </View>
       )}

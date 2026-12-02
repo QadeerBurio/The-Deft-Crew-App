@@ -6,7 +6,7 @@ import React from 'react';
 import { ActivityIndicator, Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { INDUSTRIES, styles } from './builderShared';
 import { Ionicons } from '@expo/vector-icons';
-import { color as T } from '../../../theme/tokens';
+import { color as T, MAX_FONT_SCALE } from '../../../theme/tokens';
 import resumeApi from '../../../api/resumeApi';
 
 export default function renderStep6(ctx) {
@@ -73,7 +73,7 @@ export default function renderStep6(ctx) {
             <View style={styles.skillsTagRow}>
               {selectedRoles.map((role, idx) => (
                 <View key={idx} style={styles.skillTag}>
-                  <Text style={styles.skillTagText}>{role.jobTitle}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.skillTagText}>{role.jobTitle}</Text>
                   <TouchableOpacity onPress={() => handleClearRole(role.jobTitle)}>
                     <Text style={{ marginLeft: 6, color: T.danger, fontWeight: 'bold' }}>✕</Text>
                   </TouchableOpacity>
@@ -94,7 +94,7 @@ export default function renderStep6(ctx) {
                   style={styles.industryHeader}
                   onPress={() => setExpandedIndustry(expandedIndustry === ind.name ? null : ind.name)}
                 >
-                  <Text style={styles.industryHeaderTitle}>{ind.name}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.industryHeaderTitle}>{ind.name}</Text>
                   <Ionicons 
                     name={expandedIndustry === ind.name ? 'chevron-up' : 'chevron-down'} 
                     size={16} 
@@ -148,7 +148,7 @@ export default function renderStep6(ctx) {
           {aiSummary.running ? (
             <ActivityIndicator color={T.ink} size="small" />
           ) : (
-            <Text style={styles.yellowButtonText}>⚡ Generate with AI</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>⚡ Generate with AI</Text>
           )}
         </TouchableOpacity>
 
@@ -163,7 +163,7 @@ export default function renderStep6(ctx) {
           {saveStep6.running ? (
             <ActivityIndicator color={T.white} size="small" />
           ) : (
-            <Text style={[styles.yellowButtonText, { color: T.white }]}>💾 Save Target Job & Summary</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.yellowButtonText, { color: T.white }]}>💾 Save Target Job & Summary</Text>
           )}
         </TouchableOpacity>
       </View>

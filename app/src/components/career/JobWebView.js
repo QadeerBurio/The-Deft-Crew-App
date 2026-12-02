@@ -7,7 +7,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Modal, ActivityIndicator, Ale
 import { WebView } from "react-native-webview";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 
 const { width } = Dimensions.get("window");
 
@@ -100,10 +100,10 @@ export const WebViewModal = ({ visible, url, title, onClose }) => {
           </TouchableOpacity>
 
           <View style={webViewStyles.headerCenter}>
-            <Text style={webViewStyles.headerTitle} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={webViewStyles.headerTitle} numberOfLines={1}>
               {title || 'Application'}
             </Text>
-            <Text style={webViewStyles.headerUrl} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={webViewStyles.headerUrl} numberOfLines={1}>
               {url ? url.replace(/^https?:\/\//, '').split('/')[0] : ''}
             </Text>
           </View>
@@ -139,7 +139,7 @@ export const WebViewModal = ({ visible, url, title, onClose }) => {
             <View style={webViewStyles.errorIconCircle}>
               <MaterialCommunityIcons name="wifi-off" size={48} color={T.yellow} />
             </View>
-            <Text style={webViewStyles.errorTitle}>couldn't load page</Text>
+            <Text style={webViewStyles.errorTitle}>couldn&apos;t load page</Text>
             <Text style={webViewStyles.errorSubtitle}>
               {error.message || "Please check your internet connection and try again."}
             </Text>

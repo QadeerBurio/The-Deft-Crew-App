@@ -82,6 +82,9 @@ const ResumeStudio = accountOnly(ResumeStudioBase, { title: "resume studio" }); 
 // old job route names (pushes already sent, installed-app notifications): replaced by the jobs list / JobDetails
 import JobRouteRedirect from '../screens/Career/JobRouteRedirect';
 import ExchangeScreen from '../components/ExchangeScreen';
+// feat/admissions (flag admissionsV1): one admission call; saved admissions + scholarships by deadline
+import AdmissionDetailScreen from '../admissions/AdmissionDetailScreen';
+import SavedDeadlinesScreen from '../admissions/SavedDeadlinesScreen';
 import ApplicationFormBase from '../components/ApplicationForm';
 const ApplicationForm = accountOnly(ApplicationFormBase, { title: "apply" });
 const JobApplicationForm = accountOnly(JobApplicationFormBase, { title: "apply" });
@@ -1343,6 +1346,8 @@ function HomeStackNavigator() {
       <HS.Screen name="MyApplications" component={JobRouteRedirect} />
       <HS.Screen name="Booking" component={BookingScreen} />
       <HS.Screen name="Exchange" component={ExchangeScreen} />
+      <HS.Screen name="AdmissionDetail" component={AdmissionDetailScreen} />
+      <HS.Screen name="SavedDeadlines" component={SavedDeadlinesScreen} />
       <HS.Screen name="ApplicationForm" component={ApplicationForm} />
       <HS.Screen name="Payment" component={PaymentScreen} />
       <HS.Screen name="Card" component={Card} />

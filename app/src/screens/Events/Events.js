@@ -113,6 +113,8 @@ const SOCKET_URL = `${SERVER_ORIGIN}`;
 // ─── Main Screen ──────────────────────────────────────────────────────────
 export default function EventsScreen() {
   const { token, user, isGuest } = useContext(AuthContext);
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
   const queryClient = useQueryClient(); // the events feed (EVENTS_FEED_KEY)
   const { requireAccount } = useGuestGate();
   // saved events: this student's own device list (none for guests)
@@ -396,6 +398,15 @@ export default function EventsScreen() {
     };
   }, []);
 
+  // fix/app-batch2: signed in / out while this screen stays mounted (a guest signs in from here): "registered" is
+  // loaded again with the new token (the first load is bootstrap's)
+  const firstToken = useRef(true);
+  useEffect(() => {
+    if (firstToken.current) { firstToken.current = false; return; }
+    fetchRegisteredEvents();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
   useEffect(() => {
     const sub = AppState.addEventListener("change", (nextState) => {
       if (nextState === "active") {
@@ -505,7 +516,10 @@ export default function EventsScreen() {
     }
   };
 
+  // reads the token through a ref: the focus refresh and the socket handlers are from the first render, and kept the
+  // token of that render (fix/app-batch2: after a guest signed in, the focus refresh cleared "registered")
   const fetchRegisteredEvents = async () => {
+    const token = tokenRef.current;
     if (!token) {
       setRegisteredEventIds([]);
       setAppliedEventsData([]);
@@ -692,7 +706,7 @@ export default function EventsScreen() {
                   setShowApplied(false);
                 }}
               >
-                <Text style={[EV.chipText, active && EV.chipTextOn]} numberOfLines={1}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[EV.chipText, active && EV.chipTextOn]} numberOfLines={1}>
                   {formatCategoryLabel(cat).toLowerCase()}
                 </Text>
               </TouchableOpacity>
@@ -724,7 +738,7 @@ export default function EventsScreen() {
                 }}
               >
                 <Ionicons name="location-outline" size={13} color={T.ink} />
-                <Text style={[EV.cityChipText, active && { fontFamily: F.bodyBold }]}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[EV.cityChipText, active && { fontFamily: F.bodyBold }]}>
                   {city === "All" ? "all cities" : String(city).toLowerCase()}
                 </Text>
               </TouchableOpacity>
@@ -966,7 +980,7 @@ export default function EventsScreen() {
                     </TouchableOpacity>
 
                     <View style={{ flex: 1, alignItems: "center" }}>
-                      <Text style={styles.sheetHeaderTitle} numberOfLines={1}>
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.sheetHeaderTitle} numberOfLines={1}>
                         event details
                       </Text>
                       {detailStatus === "loading" && (
@@ -1042,7 +1056,7 @@ export default function EventsScreen() {
                           size={12}
                           color={getCategoryTheme(selectedEvent.type).color}
                         />
-                        <Text
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE}
                           style={[
                             styles.detailTagText,
                             { color: getCategoryTheme(selectedEvent.type).color },
@@ -1056,7 +1070,7 @@ export default function EventsScreen() {
                       {isEventRegistered(selectedEvent._id) && (
                         <View style={[styles.detailTag, { backgroundColor: T.successBg }]}>
                           <Ionicons name="checkmark-circle" size={12} color={COLORS.success} />
-                          <Text style={[styles.detailTagText, { color: COLORS.success }]}>
+                          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.detailTagText, { color: COLORS.success }]}>
                             registered
                           </Text>
                         </View>
@@ -1146,7 +1160,7 @@ export default function EventsScreen() {
 
                     {detailRows(selectedEvent, templates).length > 0 && (
                       <View style={styles.sectionCard}>
-                        <Text style={styles.sectionCardTitle}>details</Text>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.sectionCardTitle}>details</Text>
                         {detailRows(selectedEvent, templates).map((row) => (
                           <View key={row.key} style={EV.detailRow}>
                             <Text style={EV.detailLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>{row.label}</Text>
@@ -1158,14 +1172,14 @@ export default function EventsScreen() {
 
                     {!!String(selectedEvent.description || "").trim() && (
                     <View style={styles.sectionCard}>
-                      <Text style={styles.sectionCardTitle}>description</Text>
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.sectionCardTitle}>description</Text>
                       <Text style={styles.sectionCardBody}>{selectedEvent.description}</Text>
                     </View>
                     )}
 
                     {!!real(selectedEvent, "location") && (
                     <View style={styles.sectionCard}>
-                      <Text style={styles.sectionCardTitle}>location</Text>
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.sectionCardTitle}>location</Text>
                       <Text style={styles.sectionCardBody}>
                         <Ionicons name="location" size={14} color={T.ink} />{" "}
                         {real(selectedEvent, "location")}
@@ -1175,7 +1189,7 @@ export default function EventsScreen() {
 
                     {selectedEvent.university ? (
                       <View style={styles.sectionCard}>
-                        <Text style={styles.sectionCardTitle}>university</Text>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.sectionCardTitle}>university</Text>
                         <Text style={styles.sectionCardBody}>
                           <Ionicons name="school" size={14} color={T.ink} />{" "}
                           {selectedEvent.university}
@@ -1185,7 +1199,7 @@ export default function EventsScreen() {
 
                     {real(selectedEvent, "prize") && !selectedEvent.details?.prizePool ? (
                       <View style={styles.sectionCard}>
-                        <Text style={styles.sectionCardTitle}>prize pool</Text>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.sectionCardTitle}>prize pool</Text>
                         <Text style={styles.sectionCardBody}>
                           <Ionicons name="trophy" size={14} color={T.ink} />{" "}
                           {real(selectedEvent, "prize")}
@@ -1195,7 +1209,7 @@ export default function EventsScreen() {
 
                     {selectedEvent.contact ? (
                       <View style={styles.sectionCard}>
-                        <Text style={styles.sectionCardTitle}>contact</Text>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.sectionCardTitle}>contact</Text>
                         <Text style={styles.sectionCardBody}>
                           <Ionicons name="call" size={14} color={T.ink} />{" "}
                           {selectedEvent.contact}
@@ -1260,7 +1274,7 @@ export default function EventsScreen() {
                         end={{ x: 1, y: 0 }}
                         style={styles.stickyButton}
                       >
-                        <Text style={styles.stickyButtonText}>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.stickyButtonText}>
                           {isImportedEvent(selectedEvent) ? "open link" : "Save my Spot"}
                         </Text>
                         <Ionicons

@@ -22,6 +22,7 @@ export const CategoryGridItem = memo(({ category, isSelected, onPress }) => (
     onPress={() => onPress(category.id)}
   />
 ));
+CategoryGridItem.displayName = "CategoryGridItem";
 // ==========================================
 // STATS BAR (not rendered; kept for reference)
 // ==========================================
@@ -53,6 +54,7 @@ export const StatsBar = memo(({ stats, loading }) => {
     </View>
   );
 });
+StatsBar.displayName = "StatsBar";
 // ==========================================
 // BRAND CARD (2-column grid: image · name · category · off pill + modes)
 // ==========================================
@@ -171,6 +173,7 @@ export const BrandCard = memo(
     );
   }
 );
+BrandCard.displayName = "BrandCard";
 // Loading: the same 2-column card shape
 export const BrandGridSkeleton = ({ cardWidth }) => (
   <View style={styles.skeletonGrid} accessible accessibilityLabel="loading brands">

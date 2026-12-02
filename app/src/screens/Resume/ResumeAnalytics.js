@@ -23,7 +23,7 @@ import { useGuestGate } from '../../guest/GuestGate';
 import { LinearGradient } from "../../ui/FlatGradient"; // flat fills, no gradients (design system)
 import { LineChart, PieChart } from 'react-native-chart-kit';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import ScreenHeader from "../../ui/ScreenHeader";
 const { width } = Dimensions.get('window');
 
@@ -357,13 +357,13 @@ ${analytics.improvements?.map(i => `- ${i.title}: ${i.description}`).join('\n') 
               <View style={styles.resumeInfoBadges}>
                 <View style={styles.resumeInfoBadge}>
                   <Ionicons name="calendar-outline" size={12} color={T.yellow} />
-                  <Text style={styles.resumeInfoBadgeText}>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.resumeInfoBadgeText}>
                     Last 30 days
                   </Text>
                 </View>
                 <View style={[styles.resumeInfoBadge, styles.resumeInfoBadgeGold]}>
                   <Ionicons name="stats-chart-outline" size={12} color={T.ink} />
-                  <Text style={[styles.resumeInfoBadgeText, styles.resumeInfoBadgeTextGold]}>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.resumeInfoBadgeText, styles.resumeInfoBadgeTextGold]}>
                     live
                   </Text>
                 </View>
@@ -466,7 +466,7 @@ ${analytics.improvements?.map(i => `- ${i.title}: ${i.description}`).join('\n') 
                     ]}
                     onPress={() => setSelectedPeriod(period)}
                   >
-                    <Text style={[
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[
                       styles.periodButtonText,
                       selectedPeriod === period && styles.periodButtonTextActive,
                     ]}>

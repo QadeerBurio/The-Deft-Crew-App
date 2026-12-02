@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { AuthContext } from '../context/AuthContext';
 import { useGuestGate } from '../guest/GuestGate';
-import { color as T, font as F } from "../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import ScreenHeader from "../ui/ScreenHeader";
 import { plainError } from "../utils/plainError";
 import { metaEvents } from "../analytics/metaEvents";
@@ -248,7 +248,7 @@ const ApplicationForm = ({ route, navigation }) => {
             <SectionHeader title="Work Experience" icon="briefcase" color={program.color} />
             <TouchableOpacity style={styles.addBtn} onPress={addExperience}>
               <FontAwesome5 name="plus" size={10} color={T.ink} />
-              <Text style={styles.addBtnText}> add exp</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.addBtnText}> add exp</Text>
             </TouchableOpacity>
           </View>
 
@@ -289,7 +289,7 @@ const ApplicationForm = ({ route, navigation }) => {
           <InputField label="Extra Curricular" icon="trophy" placeholder="Sports, Voluteering..." multiline value={formData.extraActivities} onChangeText={(txt) => updateField('extraActivities', txt)} />
 
           <TouchableOpacity style={[styles.submitButton, { backgroundColor: program.color }]} onPress={handleApply}>
-            <Text style={styles.submitButtonText}>submit application</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.submitButtonText}>submit application</Text>
             <FontAwesome5 name="paper-plane" size={16} color={T.white} style={{marginLeft: 12}} />
           </TouchableOpacity>
           

@@ -27,7 +27,7 @@ import {
 } from '../../../api/profileApi';
 import { savedProfilePhoto, uploadProfilePhoto } from '../../../api/profilePhoto';
 
-import { color as T, font as F } from "../../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../../theme/tokens";
 const BRAND = T.yellow;
 const BRAND_DARK = T.yellow;
 const INK = T.ink;
@@ -527,7 +527,7 @@ function StepSkills({ skillInput, setSkillInput, skills, addSkill, removeSkill }
       <View style={styles.chipWrap}>
         {skills.map((skill) => (
           <View key={skill} style={styles.skillChip}>
-            <Text style={styles.skillChipText}>{skill}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.skillChipText}>{skill}</Text>
             <TouchableOpacity onPress={() => removeSkill(skill)}>
               <Ionicons name="close" size={14} color={T.ink} />
             </TouchableOpacity>
@@ -541,7 +541,7 @@ function StepSkills({ skillInput, setSkillInput, skills, addSkill, removeSkill }
           <View style={styles.chipWrap}>
             {suggestions.map((s) => (
               <TouchableOpacity key={s} style={styles.suggestChip} onPress={() => addSkill(s)}>
-                <Text style={styles.suggestChipText}>+ {s}</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.suggestChipText}>+ {s}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -593,7 +593,7 @@ function StepPreferences({ interestedCategories, toggleCategory }) {
               style={[styles.serviceChip, active && styles.serviceChipActive]}
               onPress={() => toggleCategory(cat)}
             >
-              <Text style={[styles.serviceChipText, active && styles.serviceChipTextActive]}>{cat}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.serviceChipText, active && styles.serviceChipTextActive]}>{cat}</Text>
             </TouchableOpacity>
           );
         })}
@@ -622,13 +622,13 @@ function StepAvailability({
               style={[styles.serviceChip, active && styles.serviceChipActive]}
               onPress={() => toggleService(svc)}
             >
-              <Text style={[styles.serviceChipText, active && styles.serviceChipTextActive]}>{svc}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.serviceChipText, active && styles.serviceChipTextActive]}>{svc}</Text>
             </TouchableOpacity>
           );
         })}
         {!showCustomInput && (
           <TouchableOpacity style={styles.addCustomChip} onPress={() => setShowCustomInput(true)}>
-            <Text style={styles.addCustomChipText}>+ Add Custom</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.addCustomChipText}>+ Add Custom</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -695,7 +695,7 @@ function StepAvailability({
               style={[styles.serviceChip, active && styles.serviceChipActive]}
               onPress={() => setAvailabilityPerWeek(opt)}
             >
-              <Text style={[styles.serviceChipText, active && styles.serviceChipTextActive]}>{opt}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.serviceChipText, active && styles.serviceChipTextActive]}>{opt}</Text>
             </TouchableOpacity>
           );
         })}

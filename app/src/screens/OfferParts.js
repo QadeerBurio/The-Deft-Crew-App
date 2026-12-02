@@ -196,7 +196,7 @@ export const BranchDropdown = ({
                   ) : null}
                 </View>
                 <View style={styles.branchDropdownPill}>
-                  <Text style={styles.branchDropdownPillText}>{branch.discountPercentage}%</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.branchDropdownPillText}>{branch.discountPercentage}%</Text>
                 </View>
                 {isSelected && <MaterialCommunityIcons name="check" size={18} color={T.ink} />}
               </TouchableOpacity>

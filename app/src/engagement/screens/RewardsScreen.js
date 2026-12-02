@@ -451,7 +451,7 @@ export default function RewardsScreen() {
                     <Text style={R.perkTitle} numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>{r.title}</Text>
                     <View style={R.perkMeta}>
                       <View style={R.costPill}>
-                        <Text style={R.costPillText}>{r.costPoints.toLocaleString()} pts</Text>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={R.costPillText}>{r.costPoints.toLocaleString()} pts</Text>
                       </View>
                       {stockLeft !== null && (
                         <Text style={R.stock}>{soldOut ? 'sold out' : `${stockLeft} left`}</Text>

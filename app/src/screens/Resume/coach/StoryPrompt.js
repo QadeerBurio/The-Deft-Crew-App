@@ -51,7 +51,7 @@ export default function StoryPrompt({ section = "activities", role, organisation
       {project && <Input value={tools} onChangeText={typed(setTools)} placeholder="e.g. Excel, Canva, React" maxLength={160} accessibilityLabel="the tools you used" />}
       <Text style={s.q} maxFontSizeMultiplier={MAX_FONT_SCALE}>{project ? "any result or number? (users, a grade, time saved)" : "roughly how many people, or how big? (optional)"}</Text>
       <Input value={size} onChangeText={typed(setSize)} placeholder={project ? "e.g. used by 120 students, graded A" : "e.g. 200 people, 5 events"} maxLength={60} accessibilityLabel={project ? "a result or a number" : "how many or how big"} />
-      <Text style={s.q} maxFontSizeMultiplier={MAX_FONT_SCALE}>one thing you're proud of? (optional)</Text>
+      <Text style={s.q} maxFontSizeMultiplier={MAX_FONT_SCALE}>one thing you&apos;re proud of? (optional)</Text>
       <Input value={proud} onChangeText={typed(setProud)} placeholder="one line" maxLength={240} accessibilityLabel="one thing you're proud of" />
       {speak && <HoldToTalk onText={(t) => { setProud((p) => (p ? `${p} ${t}` : t)); }} />}
       {!!err && <Text style={s.err} maxFontSizeMultiplier={MAX_FONT_SCALE}>{err}</Text>}

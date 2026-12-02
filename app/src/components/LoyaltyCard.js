@@ -82,7 +82,7 @@ export default function LoyaltyCard({ brandId, brandName, refreshKey }) {
         {program.tiers.map((t) => `${rule(t)}: ${t.discountPct}%`).join("  ·  ")}
       </Text>
       <Text style={styles.terms} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-        a visit counts when the brand confirms your bill. claiming or showing your qr doesn't count.
+        a visit counts when the brand confirms your bill. claiming or showing your qr doesn&apos;t count.
         {program.maxVisitsPerDay ? ` ${plural(program.maxVisitsPerDay, "visit")} a day count${program.maxVisitsPerDay === 1 ? "s" : ""}.` : ""}
         {program.resetMonths ? ` visits count for ${program.resetMonths} months.` : ""}
         {program.terms ? ` ${program.terms}` : ""}

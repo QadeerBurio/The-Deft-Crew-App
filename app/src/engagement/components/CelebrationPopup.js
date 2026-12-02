@@ -15,7 +15,7 @@ import {
 import Dot from './Dot';
 import { pop, success as hapticSuccess } from '../utils/haptics';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 const GOLD = T.yellow;
 const BLACK = T.ink;
 const WHITE = T.white;
@@ -153,7 +153,7 @@ export default function CelebrationPopup({ popup, onClose, onNotNow, onClosed })
             onPress={handleCta}
             activeOpacity={0.85}
           >
-            <Text style={styles.ctaText}>{popup.cta?.label || 'ok'}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.ctaText}>{popup.cta?.label || 'ok'}</Text>
           </TouchableOpacity>
 
           {hasShare && (

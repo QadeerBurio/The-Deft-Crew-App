@@ -16,7 +16,7 @@ import {
 import RemoteImage from "../ui/RemoteImage";
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
-import { color, font, color as T, font as F } from '../theme/tokens';
+import { color, font, color as T, font as F, MAX_FONT_SCALE } from '../theme/tokens';
 import { readHomeCache, writeHomeCache } from '../lib/homeCache';
 import { SERVER_ORIGIN } from "../config/server";
 
@@ -87,6 +87,7 @@ const FastSkeleton = React.memo(() => {
     </Animated.View>
   );
 });
+FastSkeleton.displayName = "FastSkeleton";
 
 // ==========================================
 // FAST CACHE SYSTEM
@@ -508,7 +509,7 @@ export default function Slider({ route } = {}) {
                         {/* Server types: 'slider' (default) | 'offer' → badge only for non-slider */}
                         {!!selectedOffer.type && String(selectedOffer.type).toLowerCase() !== "slider" && (
                           <View style={styles.modalBadge}>
-                            <Text style={styles.modalBadgeText}>
+                            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.modalBadgeText}>
                               {String(selectedOffer.type).toLowerCase()}
                             </Text>
                           </View>
@@ -535,7 +536,7 @@ export default function Slider({ route } = {}) {
                         accessibilityRole="button"
                         accessibilityLabel="close"
                       >
-                        <Text style={styles.bottomCloseBtnText}>close</Text>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.bottomCloseBtnText}>close</Text>
                       </TouchableOpacity>
                     </ScrollView>
                   )}
@@ -565,7 +566,7 @@ export default function Slider({ route } = {}) {
         accessibilityRole="button"
         accessibilityLabel="retry"
       >
-        <Text style={styles.retryBtnText}>retry</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.retryBtnText}>retry</Text>
       </TouchableOpacity>
     </View>
   );

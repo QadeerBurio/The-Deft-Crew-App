@@ -5,7 +5,7 @@
 import React from 'react';
 import { ActivityIndicator, Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { color as T } from '../../../theme/tokens';
+import { color as T, MAX_FONT_SCALE } from '../../../theme/tokens';
 import { indexOfKey, keyOf, styles } from './builderShared';
 
 export default function renderStep5(ctx) {
@@ -42,7 +42,7 @@ export default function renderStep5(ctx) {
         {items.map((item, index) => (
           <View key={item?._id || `i${index}`} style={styles.itemRowBadge}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.itemBadgeTitle}>{item.name}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.itemBadgeTitle}>{item.name}</Text>
               <Text style={styles.itemBadgeSub}>{item.organization} • {item.date}</Text>
             </View>
             <View style={{ flexDirection: 'row' }}>
@@ -116,7 +116,7 @@ export default function renderStep5(ctx) {
         />
 
         <TouchableOpacity style={styles.yellowButton} onPress={handleAddCertification} disabled={saveItem.running} accessibilityRole="button" accessibilityLabel={editingCertIndex !== null ? 'update certification' : 'add certification'} accessibilityState={{ busy: saveItem.running }}>
-          {saveItem.running ? <ActivityIndicator color={T.ink} size="small" /> : <Text style={styles.yellowButtonText}>
+          {saveItem.running ? <ActivityIndicator color={T.ink} size="small" /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>
             {editingCertIndex !== null ? 'Update Certification' : 'Add Certification'}
           </Text>}
         </TouchableOpacity>

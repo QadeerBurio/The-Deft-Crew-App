@@ -49,7 +49,7 @@ const ToolCell = React.memo(function ToolCell({ feature, sorted, onPress }) {
       {sorted && (
         <Animated.View style={[styles.pill, { opacity: pillFade, transform: [{ scale: pillScale }] }]}>
           <Text style={styles.pillText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-            sorted<Text style={styles.pillDot}>.</Text>
+            sorted<Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.pillDot}>.</Text>
           </Text>
         </Animated.View>
       )}

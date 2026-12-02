@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { getMyListings } from '../../api/api';
 import ListingCard from '../../components/ListingCard';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import ScreenHeader from "../../ui/ScreenHeader";
 const BRAND = T.yellow;
 const INK = T.ink;
@@ -124,7 +124,7 @@ export default function MyPostsByType({ route, navigation }) {
           const active = tab === i;
           return (
             <TouchableOpacity key={t} style={[styles.tab, active && styles.tabActive]} onPress={() => setTab(i)}>
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>{t}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.tabText, active && styles.tabTextActive]}>{t}</Text>
             </TouchableOpacity>
           );
         })}

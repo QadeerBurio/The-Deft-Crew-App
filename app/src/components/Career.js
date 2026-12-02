@@ -42,7 +42,7 @@ import { BASE_URL } from '../api/api';
 const { width, height } = Dimensions.get("window");
 const API_URL = `${BASE_URL}/jobs`;
 
-import { color as T, font as F } from "../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { useGuestGate } from '../guest/GuestGate';
 import { plainError } from "../utils/plainError";
 import { copyToClipboard } from "../utils/clipboard";
@@ -119,7 +119,7 @@ const CareerCard = React.memo(({ item, index, onPress, onLocationPress, hasAppli
       ) : hasApplied ? (
         <View style={styles.appliedBanner}>
           <Ionicons name="checkmark-circle" size={14} color={T.success} />
-          <Text style={styles.appliedBannerText}>you've applied</Text>
+          <Text style={styles.appliedBannerText}>you&apos;ve applied</Text>
         </View>
       ) : null}
 
@@ -138,35 +138,35 @@ const CareerCard = React.memo(({ item, index, onPress, onLocationPress, hasAppli
         {/* Real match score from the jobs API (Career design "86% match") */}
         {typeof item.matchPercentage === "number" && item.matchPercentage > 0 && (
           <View style={styles.matchBadge}>
-            <Text style={styles.matchBadgeText}>{Math.round(item.matchPercentage)}% match</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.matchBadgeText}>{Math.round(item.matchPercentage)}% match</Text>
           </View>
         )}
         {isTDC && !isExternal && (
           <View style={styles.tdcBadge}>
             <Ionicons name="sparkles" size={11} color={T.yellow} />
-            <Text style={styles.tdcBadgeText}>easy apply</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.tdcBadgeText}>easy apply</Text>
           </View>
         )}
         {isExternal && (
           <View style={styles.externalBadge}>
             <Ionicons name="open-outline" size={11} color={T.ink} />
-            <Text style={styles.externalBadgeText}>external</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.externalBadgeText}>external</Text>
           </View>
         )}
         <View style={styles.typeBadge}>
           <Ionicons name="briefcase-outline" size={11} color={T.yellow} />
-          <Text style={styles.typeBadgeText}>{item.type || "Full-time"}</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.typeBadgeText}>{item.type || "Full-time"}</Text>
         </View>
         {item.experienceLevel && (
           <View style={styles.expBadge}>
             <Ionicons name="trending-up-outline" size={11} color={T.ink} />
-            <Text style={styles.expBadgeText}>{item.experienceLevel}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.expBadgeText}>{item.experienceLevel}</Text>
           </View>
         )}
         {item.locationType && (
           <View style={styles.locTypeBadge}>
             <Ionicons name={item.locationType === "Remote" ? "laptop-outline" : item.locationType === "Hybrid" ? "git-branch-outline" : "business-outline"} size={11} color={T.success} />
-            <Text style={styles.locTypeBadgeText}>{item.locationType}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.locTypeBadgeText}>{item.locationType}</Text>
           </View>
         )}
       </View>
@@ -250,7 +250,7 @@ const CareerCard = React.memo(({ item, index, onPress, onLocationPress, hasAppli
           }}
         >
           <Ionicons name="sparkles" size={14} color={T.ink} />
-          <Text style={styles.optimizeCardBtnText}>optimize resume</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.optimizeCardBtnText}>optimize resume</Text>
         </TouchableOpacity>
       )}
 
@@ -267,6 +267,7 @@ const CareerCard = React.memo(({ item, index, onPress, onLocationPress, hasAppli
     </AnimatedTouchable>
   );
 });
+CareerCard.displayName = "CareerCard";
 
 // ==================== WEBVIEW MODAL ====================
 
@@ -505,7 +506,7 @@ const FilterModal = React.memo(({ visible, filters, setFilters, onClose, onApply
             <View style={styles.filterOptions}>
               {[{ label: "Any Time", value: "all" }, { label: "Past 24 Hours", value: "24h" }, { label: "Past Week", value: "week" }, { label: "Past Month", value: "month" }].map(o => (
                 <TouchableOpacity key={o.value} style={[styles.filterChip, filters.datePosted === o.value && styles.filterChipActive]} onPress={() => setFilters(p => ({ ...p, datePosted: o.value }))}>
-                  <Text style={[styles.filterChipText, filters.datePosted === o.value && styles.filterChipTextActive]}>{o.label}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.filterChipText, filters.datePosted === o.value && styles.filterChipTextActive]}>{o.label}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -515,7 +516,7 @@ const FilterModal = React.memo(({ visible, filters, setFilters, onClose, onApply
             <View style={styles.filterOptions}>
               {["Full-time", "Part-time", "Contract", "Internship"].map(t => (
                 <TouchableOpacity key={t} style={[styles.filterChip, filters.type === t && styles.filterChipActive]} onPress={() => setFilters(p => ({ ...p, type: p.type === t ? "" : t }))}>
-                  <Text style={[styles.filterChipText, filters.type === t && styles.filterChipTextActive]}>{t}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.filterChipText, filters.type === t && styles.filterChipTextActive]}>{t}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -525,7 +526,7 @@ const FilterModal = React.memo(({ visible, filters, setFilters, onClose, onApply
             <View style={styles.filterOptions}>
               {["Remote", "On-site", "Hybrid"].map(t => (
                 <TouchableOpacity key={t} style={[styles.filterChip, filters.locationType === t && styles.filterChipActive]} onPress={() => setFilters(p => ({ ...p, locationType: p.locationType === t ? "" : t }))}>
-                  <Text style={[styles.filterChipText, filters.locationType === t && styles.filterChipTextActive]}>{t}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.filterChipText, filters.locationType === t && styles.filterChipTextActive]}>{t}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -535,7 +536,7 @@ const FilterModal = React.memo(({ visible, filters, setFilters, onClose, onApply
             <View style={styles.filterOptions}>
               {["Entry Level", "Mid Level", "Senior Level", "Executive"].map(t => (
                 <TouchableOpacity key={t} style={[styles.filterChip, filters.experienceLevel === t && styles.filterChipActive]} onPress={() => setFilters(p => ({ ...p, experienceLevel: p.experienceLevel === t ? "" : t }))}>
-                  <Text style={[styles.filterChipText, filters.experienceLevel === t && styles.filterChipTextActive]}>{t}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.filterChipText, filters.experienceLevel === t && styles.filterChipTextActive]}>{t}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -549,6 +550,7 @@ const FilterModal = React.memo(({ visible, filters, setFilters, onClose, onApply
     </View>
   </Modal>
 ));
+FilterModal.displayName = "FilterModal";
 
 // ==================== MAIN CAREER SCREEN ====================
 const Career = ({ navigation, route }) => {
@@ -871,7 +873,7 @@ const Career = ({ navigation, route }) => {
           <Ionicons name="chevron-back" size={22} color={T.ink} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle} accessibilityRole="header">jobs<Text style={{ color: T.yellow }}>.</Text></Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerTitle} accessibilityRole="header">jobs<Text style={{ color: T.yellow }}>.</Text></Text>
           <Text style={styles.headerSub}>careers, internships and easy apply</Text>
         </View>
         <TouchableOpacity style={styles.headerBtn} onPress={() => {
@@ -879,7 +881,7 @@ const Career = ({ navigation, route }) => {
           setShowApplicationsModal(true);
         }}>
           <Ionicons name="document-text-outline" size={22} color={T.yellow} />
-          {myApplications.length > 0 && <View style={styles.headerBadge}><Text style={styles.headerBadgeText}>{myApplications.length}</Text></View>}
+          {myApplications.length > 0 && <View style={styles.headerBadge}><Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerBadgeText}>{myApplications.length}</Text></View>}
         </TouchableOpacity>
       </Animated.View>
 
@@ -904,7 +906,7 @@ const Career = ({ navigation, route }) => {
             onPress={() => setFilters(prev => ({ ...prev, isTdc: false }))}
           >
             <Ionicons name="grid-outline" size={13} color={!filters.isTdc ? T.ink : T.textMuted} />
-            <Text style={[styles.topTabChipText, !filters.isTdc && styles.topTabChipTextActive]}>all listings</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.topTabChipText, !filters.isTdc && styles.topTabChipTextActive]}>all listings</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -912,7 +914,7 @@ const Career = ({ navigation, route }) => {
             onPress={() => setFilters(prev => ({ ...prev, isTdc: true }))}
           >
             <Ionicons name="sparkles" size={14} color={filters.isTdc ? T.ink : T.yellow} />
-            <Text style={[styles.topTabChipText, filters.isTdc && styles.topTabChipTdcTextActive]}> easy apply</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.topTabChipText, filters.isTdc && styles.topTabChipTdcTextActive]}> easy apply</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -953,7 +955,7 @@ const Career = ({ navigation, route }) => {
                   activeOpacity={0.8}
                 >
                   <Ionicons name="sparkles" size={16} color={T.ink} />
-                  <Text style={styles.showMoreButtonText}>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.showMoreButtonText}>
                     Show All Listings ({totalJobsCount - filteredData.length} remaining)
                   </Text>
                   <Ionicons name="chevron-down" size={16} color={T.ink} />

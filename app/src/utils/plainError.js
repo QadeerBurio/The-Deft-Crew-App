@@ -4,6 +4,7 @@
 // server stack / database messages, JSON) is never shown.
 
 import { isTimeout, TOO_LONG } from "../config/timeouts";
+import { EMAIL_QUOTA_MESSAGE, isEmailQuota } from "./emailQuota";
 
 const CONNECTION = "please check your connection and try again.";
 
@@ -25,6 +26,8 @@ export function plainError(err, fallback = "something went wrong. please try aga
   // ran out of time (axios timeout, fetchWithTimeout, withTimeout, useAction): say so plainly
   if (isTimeout(err)) return TOO_LONG;
   const res = err?.response;
+  // the server couldn't send a code: its e-mail quota is used up (a 503 with code EMAIL_QUOTA)
+  if (isEmailQuota(res?.data)) return EMAIL_QUOTA_MESSAGE;
   if (res) {
     // 4xx messages are written for the user (e.g. "event is full"); 5xx are not
     if (res.status >= 400 && res.status < 500) {

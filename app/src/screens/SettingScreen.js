@@ -25,7 +25,7 @@ import StreakSheet from "../engagement/components/StreakSheet";
 import { useStreak } from "../engagement/hooks/useStreak";
 import { useTour } from "../engagement/tour/TourProvider";
 
-import { color as T, font as F } from "../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { APP_VERSION } from "../utils/appVersion";
 import { ScreenHeader, ListRow } from "../ui";
 export default function SettingsScreen({ navigation }) {
@@ -231,7 +231,7 @@ export default function SettingsScreen({ navigation }) {
             {!!user?.email && <Text style={styles.userEmail}>{user.email}</Text>}
           </View>
           <View style={styles.userBadge}>
-            <Text style={styles.userBadgeText}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.userBadgeText}>
               {user?.isAlumni ? "alumni" : "student"}
             </Text>
           </View>
@@ -253,7 +253,7 @@ export default function SettingsScreen({ navigation }) {
               right={
                 option.badge ? (
                   <View style={styles.badgePill}>
-                    <Text style={styles.badgePillText}>{String(option.badge).toLowerCase()}</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.badgePillText}>{String(option.badge).toLowerCase()}</Text>
                   </View>
                 ) : undefined
               }
@@ -378,14 +378,14 @@ export default function SettingsScreen({ navigation }) {
                     onPress={closeDeleteModal}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.cancelButtonText}>cancel</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cancelButtonText}>cancel</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.continueButton}
                     onPress={handleNextStep}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.continueButtonText}>continue</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.continueButtonText}>continue</Text>
                   </TouchableOpacity>
                 </View>
               </>
@@ -464,14 +464,14 @@ export default function SettingsScreen({ navigation }) {
                     onPress={closeDeleteModal}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.cancelButtonText}>keep account</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cancelButtonText}>keep account</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.continueButton}
                     onPress={handleNextStep}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.continueButtonText}>still delete</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.continueButtonText}>still delete</Text>
                   </TouchableOpacity>
                 </View>
               </>
@@ -496,7 +496,7 @@ export default function SettingsScreen({ navigation }) {
                     final confirmation
                   </Text>
                   <Text style={styles.modalDescription}>
-                    This is your last chance. Type "delete my account" below to
+                    This is your last chance. Type &quot;delete my account&quot; below to
                     confirm.
                   </Text>
                 </View>
@@ -519,7 +519,7 @@ export default function SettingsScreen({ navigation }) {
                     activeOpacity={0.7}
                     disabled={deleting}
                   >
-                    <Text style={styles.cancelButtonText}>cancel</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cancelButtonText}>cancel</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[
@@ -534,7 +534,7 @@ export default function SettingsScreen({ navigation }) {
                     {deleting ? (
                       <ActivityIndicator color={T.white} size="small" />
                     ) : (
-                      <Text style={styles.deleteFinalButtonText}>
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.deleteFinalButtonText}>
                         delete permanently
                       </Text>
                     )}

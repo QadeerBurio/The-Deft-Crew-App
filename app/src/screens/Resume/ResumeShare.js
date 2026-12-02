@@ -24,7 +24,7 @@ import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import QRCode from 'react-native-qrcode-svg';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import ScreenHeader from "../../ui/ScreenHeader";
 import { copyToClipboard } from '../../utils/clipboard';
 import { resumeStrength, resumeName } from '../../utils/resumeRules';
@@ -229,7 +229,7 @@ View full resume: ${shareLink}
       disabled={disabled}
     >
       <Ionicons name={icon} size={20} color={T.white} />
-      <Text style={styles.shareButtonText}>{label}</Text>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.shareButtonText}>{label}</Text>
     </TouchableOpacity>
   );
 
@@ -255,7 +255,7 @@ View full resume: ${shareLink}
             style={styles.createButton}
             onPress={() => navigation.navigate('ResumeBuilder')}
           >
-            <Text style={styles.createButtonText}>create resume</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.createButtonText}>create resume</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -372,7 +372,7 @@ View full resume: ${shareLink}
 
         {/* Share Buttons */}
         <View style={styles.shareButtonsContainer}>
-          <Text style={styles.shareButtonsTitle}>share via</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.shareButtonsTitle}>share via</Text>
           <View style={styles.shareButtonsGrid}>
             {linkReady && (
             <ShareButton

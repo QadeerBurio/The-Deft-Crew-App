@@ -10,6 +10,8 @@ const reqApp = Module.createRequire(path.join(APP, "package.json"));
 const babel = reqApp("@babel/core");
 const H = require("../harness/tickets-harness.js");
 const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
+// waits until cond() holds (checked every 10 ms), at most ms: a slow machine waits longer, a fast one doesn't wait
+const until = async (cond, ms = 5000) => { const end = Date.now() + ms; while (!cond() && Date.now() < end) await tick(10); };
 
 let failed = 0, passed = 0;
 const ok = (c, label, extra = "") => { c ? passed++ : failed++; console.log(`${c ? "ok  " : "FAIL"}  ${label}${!c && extra ? "  → " + String(extra).slice(0, 400) : ""}`); };
@@ -118,11 +120,13 @@ const cards = (t) => all(t, (n) => n.type === "View" && n.props.collapsable === 
 const qrs = (t) => all(t, (n) => n.type === "QRCode");
 const emptyState = (t) => all(t, (n) => n.type === "EmptyState")[0];
 const header = (t) => all(t, (n) => n.type === "ScreenHeader")[0];
+// the screen is done loading: no spinner, and not "checking for changes…" (a saved copy being refreshed)
+const settled = (t) => all(t, (n) => n.type === "ActivityIndicator").length === 0 && !text(t).includes("checking for changes…");
 const nav = { navigated: [], canGoBack: () => true, goBack() { this.navigated.push("back"); }, navigate(r, p) { this.navigated.push([r, p]); } };
 async function show(registrationId, who) {
   auth = who ? { token: who.token, user: { _id: String(who._id), name: who.name } } : {};
   const m = mount(React.createElement(EventTicket, { route: { params: { registrationId } }, navigation: nav }));
-  await tick(80);
+  await until(() => settled(m.tree));
   return m;
 }
 
@@ -144,7 +148,7 @@ async function show(registrationId, who) {
   await call("POST", "/register", s1, v2(gig._id, s1, { ticket: { tier: "VIP", quantity: 2 }, payment: { method: "easypaisa", transactionId: "TXN-777001", receiptUrl: "https://res.cloudinary.com/decaxpera/image/upload/v1/r/a.jpg" } }));
   const regPaid = regOf(s1, gig._id);
   await call("PATCH", `/registrations/${regPaid._id}/payment`, admin, { action: "verify" });
-  await tick(60);
+  await until(() => (regOf(s1, gig._id)?.tickets || []).length === 2); // the two seats' tickets issued
   const codes = regOf(s1, gig._id).tickets.map((t) => t.code);
 
   console.log("── real ticket, all fields");
@@ -162,14 +166,14 @@ async function show(registrationId, who) {
   console.log("── save / share as an image");
   cards(m.tree).forEach((c, i) => c.props.ref({ code: codes[i] })); // the native views
   await buttons(m.tree).filter((b) => b.props.title === "download ticket")[1].props.onPress();
-  await tick();
+  await until(() => calls.save.length === 1 && text(m.tree).includes("saved to your gallery"));
   ok(calls.perm[0] === true && calls.capture[0]?.node.code === codes[1] && calls.capture[0].opts.format === "png" && calls.save[0] === `file:///cache/ticket-${codes[1]}.png` && alerts.at(-1) === "ticket saved: your ticket is in your gallery.", "download: write-only permission, captures seat 2's card, saves it, says 'ticket saved'", JSON.stringify({ calls, a: alerts.at(-1) }));
   ok(text(m.tree).includes("saved to your gallery"), "plain success line under the saved seat");
   permStatus = "denied";
   await buttons(m.tree).filter((b) => b.props.title === "download ticket")[0].props.onPress();
   ok(calls.capture.length === 1 && /^allow saving photos: tdc needs permission to save your ticket to the gallery/.test(alerts.at(-1)), "permission denied: nothing captured, plain-word message", alerts.at(-1));
   lastButtons.find((b) => b.text === "open settings").onPress();
-  await tick();
+  await until(() => calls.settings === 1);
   ok(calls.settings === 1 && lastButtons.some((b) => b.text === "not now"), "permission denied: 'open settings' opens the phone settings");
   permStatus = "granted";
   await buttons(m.tree).filter((b) => b.props.title === "share")[0].props.onPress();
@@ -178,7 +182,7 @@ async function show(registrationId, who) {
 
   m.unmount();
   m = mount(React.createElement(EventTicket, { route: { params: { registrationId: String(regPaid._id), download: true } }, navigation: nav }));
-  await tick(80);
+  await until(() => settled(m.tree));
   ok(text(m.tree).includes("tap download ticket under each seat to save it to your gallery."), "opened from 'download tickets': the download hint shows first");
   console.log("── cancelled seat");
   await call("PATCH", `/registrations/${regPaid._id}/tickets/${codes[0]}`, admin, { action: "cancel" });

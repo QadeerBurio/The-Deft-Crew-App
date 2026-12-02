@@ -23,7 +23,7 @@ import { getMatchConversation, getConversationMessages, markMessagesRead } from 
 import { AuthContext } from '../../context/AuthContext';
 import { timeAgo } from '../../utils/time';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 const { width, height } = Dimensions.get('window');
 
 // last loaded thread per match, so reopening a chat is instant
@@ -76,6 +76,7 @@ const MessageBubble = React.memo(({ message, isOwn }) => {
     </View>
   );
 });
+MessageBubble.displayName = 'MessageBubble';
 
 const keyExtractor = (item, index) => String(item._id || item.id || `${item.createdAt}-${index}`);
 
@@ -256,16 +257,16 @@ export default function ChatMatch({ route, navigation }) {
                   colors={[T.yellow, T.yellow]}
                   style={styles.headerAvatarGradient}
                 >
-                  <Text style={styles.headerAvatarText}>{displayInitial}</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerAvatarText}>{displayInitial}</Text>
                 </LinearGradient>
               )}
               <View style={styles.onlineIndicator} />
             </View>
             <View style={styles.headerUserText}>
-              <Text style={styles.headerUserName} numberOfLines={1}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerUserName} numberOfLines={1}>
                 {displayName}
               </Text>
-              <Text style={styles.headerListingTitle} numberOfLines={1}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerListingTitle} numberOfLines={1}>
                 {listing?.title || 'Match Conversation'}
               </Text>
             </View>

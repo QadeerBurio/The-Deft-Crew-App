@@ -21,7 +21,7 @@ import { getMyListings, getMySkillOffers, getMyMatches, getMyInquiries } from '.
 import { timeAgo } from '../../utils/time';
 import { goToAuth } from '../../utils/goToAuth';
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import ScreenHeader, { HeaderIconButton } from "../../ui/ScreenHeader";
 // Last loaded activity per user, so coming back shows it instantly.
 const activityCache = {};
@@ -90,6 +90,7 @@ const ActivityItem = React.memo(({ item, onPress }) => {
     </View>
   );
 });
+ActivityItem.displayName = 'ActivityItem';
 
 export default function ActivityScreen({ navigation }) {
   const { getCurrentUserId, isGuest, setIsGuest } = useContext(AuthContext);
@@ -271,10 +272,10 @@ export default function ActivityScreen({ navigation }) {
         onPress={() => setFilter(value)}
         activeOpacity={0.7}
       >
-        <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
           {label}
           {count > 0 && (
-            <Text style={[styles.filterChipCount, isActive && styles.filterChipCountActive]}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.filterChipCount, isActive && styles.filterChipCountActive]}>
               {count}
             </Text>
           )}
@@ -308,7 +309,7 @@ export default function ActivityScreen({ navigation }) {
             colors={[T.yellow, T.yellow]}
             style={styles.loginGradient}
           >
-            <Text style={styles.loginButtonText}>login</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.loginButtonText}>login</Text>
           </LinearGradient>
         </TouchableOpacity>
       </SafeAreaView>

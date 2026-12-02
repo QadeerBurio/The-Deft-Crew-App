@@ -31,6 +31,10 @@ import { engagementBus, ENGAGEMENT_EVENTS } from '../engagement/engagementBus';
 import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { ScreenHeader, HeaderIconButton, Input, Chip, EmptyState, Skeleton } from "../ui";
 import { copyToClipboard } from '../utils/clipboard';
+// feat/admissions (flag admissionsV1, off by default): an "admissions" tab, bookmarks with deadline reminders on
+// scholarship programmes and admission calls, and "saved deadlines". Flag off: this screen is exactly as before.
+import AdmissionsList from '../admissions/AdmissionsList';
+import * as Admissions from '../admissions/admissionsApi';
 
 // empty date fields are hidden, never shown as a placeholder
 const isBlank = (v) => v === null || v === undefined || v === '';
@@ -97,6 +101,12 @@ const ExchangeScreen = ({ navigation }) => {
   const [selectedDegree, setSelectedDegree] = useState('Bachelors');
   const [searchQuery, setSearchQuery] = useState('');
   const [error, setError] = useState(null);
+
+  // feat/admissions: the flag, the tab, and what's saved (programme ids / admission ids)
+  const [admissionsOn, setAdmissionsOn] = useState(false);
+  const [tab, setTab] = useState('scholarships');
+  const [savedPrograms, setSavedPrograms] = useState(() => new Set());
+  const [savedAdmissions, setSavedAdmissions] = useState(() => new Set());
 
   // Details Modal State
   const [detailsVisible, setDetailsVisible] = useState(false);
@@ -226,6 +236,40 @@ const ExchangeScreen = ({ navigation }) => {
   useEffect(() => {
     fetchPrograms();
   }, []);
+
+  // feat/admissions: signed in with the flag on → the tab and the bookmarks
+  const loadSaved = async () => {
+    try {
+      const items = await Admissions.savedMine();
+      setSavedPrograms(new Set(items.filter((i) => i.kind === 'scholarship').map((i) => String(i.id))));
+      setSavedAdmissions(new Set(items.filter((i) => i.kind === 'admission').map((i) => String(i.id))));
+    } catch (e) {
+      console.log('[admissions] saved list not loaded:', e?.message);
+    }
+  };
+  useEffect(() => {
+    let live = true;
+    if (isGuest) { setAdmissionsOn(false); return undefined; }
+    Admissions.enabled().then((on) => { if (!live) return; setAdmissionsOn(!!on); if (on) loadSaved(); }).catch(() => {});
+    return () => { live = false; };
+  }, [isGuest]);
+
+  // save / unsave (optimistic); reminders 14, 7 and 1 days before the deadline come from the server
+  const toggleSave = async (kind, id) => {
+    const key = String(id);
+    const [set, setSet] = kind === 'admission' ? [savedAdmissions, setSavedAdmissions] : [savedPrograms, setSavedPrograms];
+    const was = set.has(key);
+    const next = new Set(set);
+    if (was) next.delete(key); else next.add(key);
+    setSet(next);
+    try {
+      if (was) await Admissions.unsave(kind, key);
+      else await Admissions.save(kind, key);
+    } catch (e) {
+      setSet(set);
+      Alert.alert('not saved', 'check your connection and try again.');
+    }
+  };
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -382,7 +426,7 @@ const ExchangeScreen = ({ navigation }) => {
               {!!item.university && !!item.title && (
                 <Text style={EX.cardSub} numberOfLines={1}>{item.university}</Text>
               )}
-              {!!meta && <Text style={EX.cardMeta} numberOfLines={1}>{meta}</Text>}
+              {!!meta && <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={EX.cardMeta} numberOfLines={1}>{meta}</Text>}
             </View>
             {!!item.degree && (
               <View style={[EX.degreePill, { backgroundColor: bg }]}>
@@ -404,7 +448,18 @@ const ExchangeScreen = ({ navigation }) => {
 
           <View style={EX.cardFoot}>
             <Text style={EX.cardFootText}>view details</Text>
-            <Ionicons name="arrow-forward" size={16} color={T.ink} />
+            {admissionsOn ? (
+              <TouchableOpacity
+                onPress={() => toggleSave('scholarship', item._id)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={savedPrograms.has(String(item._id)) ? `remove ${item.title || 'program'} from saved` : `save ${item.title || 'program'} and get deadline reminders`}
+              >
+                <Ionicons name={savedPrograms.has(String(item._id)) ? 'bookmark' : 'bookmark-outline'} size={20} color={T.ink} />
+              </TouchableOpacity>
+            ) : (
+              <Ionicons name="arrow-forward" size={16} color={T.ink} />
+            )}
           </View>
         </TouchableOpacity>
       </Animated.View>
@@ -444,9 +499,22 @@ const ExchangeScreen = ({ navigation }) => {
       {/* Header */}
       <ScreenHeader
         title="study abroad"
-        
+        right={admissionsOn ? <HeaderIconButton icon="bookmark-outline" label="saved deadlines" onPress={() => navigation.navigate('SavedDeadlines')} /> : undefined}
       />
 
+      {admissionsOn && (
+        <View style={EX.tabs} accessibilityRole="tablist">
+          {[['scholarships', 'scholarships'], ['admissions', 'admissions']].map(([id, label]) => (
+            <Chip key={id} label={label} selected={tab === id} onPress={() => setTab(id)} />
+          ))}
+        </View>
+      )}
+
+      {admissionsOn && tab === 'admissions' ? (
+        <View style={styles.content}>
+          <AdmissionsList navigation={navigation} savedIds={savedAdmissions} onToggleSave={toggleSave} />
+        </View>
+      ) : (<>
       <Animated.View style={[EX.top, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
         <Text style={EX.lead} maxFontSizeMultiplier={MAX_FONT_SCALE}>
           programs, deadlines and university links in one place.
@@ -529,6 +597,7 @@ const ExchangeScreen = ({ navigation }) => {
           />
         )}
       </View>
+      </>)}
 
       {/* Modern Details Modal */}
       <Modal
@@ -670,7 +739,7 @@ const ExchangeScreen = ({ navigation }) => {
               }}
               activeOpacity={0.8}
             >
-              <Text style={styles.applyModalBtnText}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.applyModalBtnText}>
                 {isGuest ? 'sign up to apply' : 'apply now · +50 pts'}
               </Text>
               <Ionicons
@@ -705,7 +774,7 @@ const ExchangeScreen = ({ navigation }) => {
               </TouchableOpacity>
 
               <View style={styles.webViewHeaderCenter}>
-                <Text style={styles.webViewHeaderTitle}>university website</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.webViewHeaderTitle}>university website</Text>
                 <Text style={styles.webViewHeaderSubtitle} numberOfLines={1}>
                   {selectedProgram?.university || 'loading…'}
                 </Text>
@@ -1023,6 +1092,7 @@ const EX = StyleSheet.create({
   },
   guestText: { flex: 1, fontFamily: F.bodyMedium, fontSize: 13, color: T.ink },
   guestLink: { fontFamily: F.bodyBold, textDecorationLine: 'underline' },
+  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 4 },
   filterHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 20 },
   h2: { fontFamily: F.heading, fontSize: 19, color: T.ink },
   count: { fontFamily: F.bodySemi, fontSize: 12.5, color: T.textMuted },

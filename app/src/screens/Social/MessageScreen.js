@@ -21,7 +21,7 @@ import { setMessageUnread } from "../../hooks/useMessageUnread";
 import io from "socket.io-client";
 import useSocketAuth from "../../hooks/useSocketAuth";
 
-import { color as T, font as F } from "../../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { ScreenHeader, HeaderIconButton, Input, Chip, EmptyState, SkeletonBlock } from "../../ui";
 import { plainError } from "../../utils/plainError";
 import { SERVER_ORIGIN } from "../../config/server";
@@ -504,7 +504,7 @@ export default function MessagesScreen() {
           <>
             {totalUnread > 0 ? (
               <View style={styles.titlePill} accessibilityLabel={`${totalUnread} unread`}>
-                <Text style={styles.titlePillText}>{totalUnread > 99 ? '99+' : totalUnread}</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.titlePillText}>{totalUnread > 99 ? '99+' : totalUnread}</Text>
               </View>
             ) : null}
             <HeaderIconButton dark icon="create-outline" label="new chat" onPress={() => navigation.navigate('Search')} />

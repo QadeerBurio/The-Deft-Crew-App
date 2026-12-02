@@ -122,7 +122,7 @@ export default function ResumeStart() {
         {asking ? (
           <View>
             <Text style={s.q} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>have you done an internship or job yet?</Text>
-            <Text style={s.line} maxFontSizeMultiplier={MAX_FONT_SCALE}>no experience is fine. we'll lead with your studies, projects and activities, and score it fairly.</Text>
+            <Text style={s.line} maxFontSizeMultiplier={MAX_FONT_SCALE}>no experience is fine. we&apos;ll lead with your studies, projects and activities, and score it fairly.</Text>
             <Button title="not yet" variant="accent" onPress={() => withTrack("fresher")} loading={busy === "fresher"} disabled={!!busy} style={{ marginTop: 16 }} accessibilityLabel="not yet: build a fresher resume" testID="track-fresher" />
             <Button title="yes" variant="secondary" onPress={() => withTrack("experienced")} loading={busy === "experienced"} disabled={!!busy} style={{ marginTop: 10 }} accessibilityLabel="yes: I've done an internship or job" testID="track-experienced" />
             <Button title="back" variant="ghost" onPress={() => { setAsking(null); setNote(""); }} disabled={!!busy} style={{ marginTop: 6 }} />

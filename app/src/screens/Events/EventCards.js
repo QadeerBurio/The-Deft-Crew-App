@@ -301,7 +301,7 @@ export const ModernHeader = ({ onBack, onMenuPress, showApplied, appliedCount })
         accessibilityLabel={showApplied ? "show all events" : `my events, ${appliedCount} registered or saved`}
       >
         <Ionicons name={showApplied ? "close" : "checkmark-circle-outline"} size={16} color={showApplied ? T.white : T.ink} />
-        <Text style={[EV.myBtnText, showApplied && { color: T.white }]}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[EV.myBtnText, showApplied && { color: T.white }]}>
           {showApplied ? "all" : "mine"}
         </Text>
         {appliedCount > 0 && !showApplied && (

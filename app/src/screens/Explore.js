@@ -298,7 +298,7 @@ const AnimatedGridCard = ({ item, index, navigation, missionKey, sorted }) => {
             </View>
 
             <View style={[styles.cardNumberBadge, item.badgeStyle]}>
-              <Text style={[styles.cardNumberText, item.badgeTextStyle]}>{item.number}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.cardNumberText, item.badgeTextStyle]}>{item.number}</Text>
             </View>
           </View>
 

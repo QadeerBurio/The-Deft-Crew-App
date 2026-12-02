@@ -37,7 +37,7 @@ export default function SurpriseBoxCard({ onOpen, onOpenAll, refreshKey }) {
         <View style={{ flex: 1 }}>
           <Text style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE}>surprise boxes near you</Text>
           <Text style={styles.sub} maxFontSizeMultiplier={MAX_FONT_SCALE}>{sub}</Text>
-          <Text style={styles.note} maxFontSizeMultiplier={MAX_FONT_SCALE}>today's surplus food, pick up and pay at the brand</Text>
+          <Text style={styles.note} maxFontSizeMultiplier={MAX_FONT_SCALE}>today&apos;s surplus food, pick up and pay at the brand</Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={T.ink} />
       </TouchableOpacity>

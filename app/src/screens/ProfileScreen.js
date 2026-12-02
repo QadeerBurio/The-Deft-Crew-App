@@ -125,7 +125,7 @@ const MenuItem = ({ item, index, isLast }) => {
         </View>
         {item.rightText !== undefined && item.rightText !== null ? (
           <View style={P.rowBadge}>
-            <Text style={P.rowBadgeText}>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={P.rowBadgeText}>
               {typeof item.rightText === 'number' && item.rightText > 99 ? '99+' : item.rightText}
             </Text>
           </View>
@@ -621,7 +621,7 @@ export default function ProfileScreen() {
                   {isSaving ? (
                     <ActivityIndicator size="small" color={T.ink} />
                   ) : (
-                    <Text style={P.saveBtnText}>save photo</Text>
+                    <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={P.saveBtnText}>save photo</Text>
                   )}
                 </TouchableOpacity>
               )}
@@ -676,7 +676,7 @@ export default function ProfileScreen() {
             accessibilityRole="button"
             accessibilityLabel="savings details"
           >
-            <Text style={P.detailsBtnText}>details</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={P.detailsBtnText}>details</Text>
           </TouchableOpacity>
         </Animated.View>
 
@@ -766,7 +766,7 @@ export default function ProfileScreen() {
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
             >
-              <Text style={styles.cardTitle}>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardTitle}>
                 tdc<Text style={{ color: T.yellow }}>.</Text> premium
               </Text>
               <View style={styles.cardBody}>
@@ -778,7 +778,7 @@ export default function ProfileScreen() {
                     <Icon name="diamond" size={44} color={T.ink} />
                   </LinearGradient>
                 </View>
-                <Text style={styles.cardPromoTitle}>unlock full access</Text>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardPromoTitle}>unlock full access</Text>
                 <Text style={styles.cardPromoDesc}>
                   Get exclusive student discounts for just{" "}
                   <Text style={styles.priceHighlight}>750-Rs / year</Text>
@@ -797,7 +797,7 @@ export default function ProfileScreen() {
                   colors={[T.yellow, "#e6b800"]}
                   style={styles.cardBtnGradient}
                 >
-                  <Text style={styles.cardBtnText}>get membership</Text>
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardBtnText}>get membership</Text>
                   <Icon
                     name="arrow-forward"
                     size={18}
@@ -955,7 +955,7 @@ export default function ProfileScreen() {
                     final confirmation
                   </Text>
                   <Text style={styles.modalDesc}>
-                    Type "delete my account" to confirm.
+                    Type &quot;delete my account&quot; to confirm.
                   </Text>
                 </View>
                 <TextInput

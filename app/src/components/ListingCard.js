@@ -4,7 +4,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import RemoteImage from "../ui/RemoteImage";
 import { Ionicons } from '@expo/vector-icons';
 
-import { color as T, font as F } from "../theme/tokens";
+import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 const BRAND = T.yellow;
 const INK = T.ink;
 const MUTED = T.textMuted;
@@ -53,11 +53,11 @@ export function PaidListingCard({ item, onPress, showOwner = true, ctaLabel = 'V
         )}
         <View style={styles.paidBadgeLeft}>
           <Ionicons name="pricetag" size={11} color={T.white} />
-          <Text style={styles.paidBadgeLeftText}>paid</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.paidBadgeLeftText}>paid</Text>
         </View>
         {item.status === 'matched' && (
           <View style={styles.paidBadgeRight}>
-            <Text style={styles.paidBadgeRightText}>active</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.paidBadgeRightText}>active</Text>
           </View>
         )}
       </View>
@@ -82,7 +82,7 @@ export function PaidListingCard({ item, onPress, showOwner = true, ctaLabel = 'V
             <Text style={styles.paidPrice}>Rs. {item.price?.toLocaleString?.() ?? item.price ?? 0}</Text>
           </View>
           <View style={styles.pillBtn}>
-            <Text style={styles.pillBtnText}>{ctaLabel}</Text>
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.pillBtnText}>{ctaLabel}</Text>
           </View>
         </View>
       </View>
@@ -100,12 +100,12 @@ export function BarterListingCard({ item, onPress, onPropose, showOwner = true, 
         {showOwner ? <OwnerRow owner={owner} /> : <View />}
         <View style={styles.badge}>
           <Ionicons name="swap-horizontal" size={12} color={INK} />
-          <Text style={styles.badgeText}>exchange</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.badgeText}>exchange</Text>
         </View>
       </View>
 
       <View style={styles.barterBlock}>
-        <Text style={styles.barterBlockLabel}>i'll do</Text>
+        <Text style={styles.barterBlockLabel}>i&apos;ll do</Text>
         <Text style={styles.barterBlockValue} numberOfLines={2}>
           {item.skillOffered?.skillName || item.title}
         </Text>
@@ -119,7 +119,7 @@ export function BarterListingCard({ item, onPress, onPropose, showOwner = true, 
       </View>
 
       <TouchableOpacity style={styles.proposeBtn} onPress={onPropose || onPress} activeOpacity={0.85}>
-        <Text style={styles.proposeBtnText}>{ctaLabel}</Text>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.proposeBtnText}>{ctaLabel}</Text>
       </TouchableOpacity>
     </TouchableOpacity>
   );
@@ -135,7 +135,7 @@ export function HireListingCard({ item, onPress, showOwner = true, ctaLabel = 'V
         {showOwner ? <OwnerRow owner={owner} /> : <View />}
         <View style={styles.badge}>
           <Ionicons name="briefcase" size={12} color={INK} />
-          <Text style={styles.badgeText}>hire</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.badgeText}>hire</Text>
         </View>
       </View>
 
@@ -152,7 +152,7 @@ export function HireListingCard({ item, onPress, showOwner = true, ctaLabel = 'V
           <Text style={styles.paidPrice}>Rs. {item.budget?.toLocaleString?.() ?? item.budget ?? 0}</Text>
         </View>
         <View style={styles.pillBtn}>
-          <Text style={styles.pillBtnText}>{ctaLabel}</Text>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.pillBtnText}>{ctaLabel}</Text>
         </View>
       </View>
     </TouchableOpacity>
