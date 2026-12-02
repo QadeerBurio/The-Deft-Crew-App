@@ -108,7 +108,7 @@ export default function UniversityPicker({ value, onChange, error, label = "Univ
               }}
             />
             <TouchableOpacity onPress={contactSupport} style={s.support} accessibilityRole="link" accessibilityLabel="can't find your university? contact support" testID="university-support">
-              <Text style={s.supportText} maxFontSizeMultiplier={M}>can't find your university? <Text style={s.supportLink}>contact support</Text></Text>
+              <Text style={s.supportText} maxFontSizeMultiplier={M}>can&apos;t find your university? <Text style={s.supportLink}>contact support</Text></Text>
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>

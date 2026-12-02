@@ -90,6 +90,7 @@ const ActivityItem = React.memo(({ item, onPress }) => {
     </View>
   );
 });
+ActivityItem.displayName = 'ActivityItem';
 
 export default function ActivityScreen({ navigation }) {
   const { getCurrentUserId, isGuest, setIsGuest } = useContext(AuthContext);

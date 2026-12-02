@@ -591,7 +591,7 @@ export default function SettingsScreen({ navigation }) {
                     final confirmation
                   </Text>
                   <Text style={styles.deleteModalDesc}>
-                    Type "delete my account" to confirm.
+                    Type &quot;delete my account&quot; to confirm.
                   </Text>
                 </View>
                 <TextInput

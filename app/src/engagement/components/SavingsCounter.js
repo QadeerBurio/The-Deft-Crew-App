@@ -54,7 +54,7 @@ export default function SavingsCounter({ onShare, compact = false }) {
         ]}
       >
         <Text style={styles.compactText}>
-          you've saved{' '}
+          you&apos;ve saved{' '}
           <Text style={styles.compactHighlight}>
             {formatted}
           </Text>{' '}
@@ -79,7 +79,7 @@ export default function SavingsCounter({ onShare, compact = false }) {
 
       {/* Text block */}
       <View style={styles.textCol}>
-        <Text style={styles.label}>you've saved</Text>
+        <Text style={styles.label}>you&apos;ve saved</Text>
         <Text style={styles.amountRow} numberOfLines={1}>
           <Text style={styles.amount}>{formatted}</Text>
           <Text style={styles.suffix}> on tdc</Text>

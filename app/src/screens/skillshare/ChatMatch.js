@@ -76,6 +76,7 @@ const MessageBubble = React.memo(({ message, isOwn }) => {
     </View>
   );
 });
+MessageBubble.displayName = 'MessageBubble';
 
 const keyExtractor = (item, index) => String(item._id || item.id || `${item.createdAt}-${index}`);
 

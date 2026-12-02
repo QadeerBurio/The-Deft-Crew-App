@@ -682,7 +682,7 @@ export default function MatchChatScreen({ route, navigation }) {
         <View style={styles.errorTile}>
           <Ionicons name="alert-circle-outline" size={32} color={C.danger} />
         </View>
-        <Text style={styles.errorTitle}>couldn't open this chat</Text>
+        <Text style={styles.errorTitle}>couldn&apos;t open this chat</Text>
         <Text style={styles.errorText}>{String(error).toLowerCase()}</Text>
         <View style={styles.errorActions}>
           <TouchableOpacity style={styles.ghostBtn} onPress={() => navigation.goBack()}>

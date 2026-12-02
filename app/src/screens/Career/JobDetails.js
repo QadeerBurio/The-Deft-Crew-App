@@ -120,7 +120,7 @@ export function YourMatch({ data }) {
           ))}
         </View>
       )}
-      <Text style={styles.matchNote} maxFontSizeMultiplier={MAX_FONT_SCALE}>an estimate from your resume's skills, not a promise of an interview. check the job yourself before deciding.</Text>
+      <Text style={styles.matchNote} maxFontSizeMultiplier={MAX_FONT_SCALE}>an estimate from your resume&apos;s skills, not a promise of an interview. check the job yourself before deciding.</Text>
     </View>
   );
 }

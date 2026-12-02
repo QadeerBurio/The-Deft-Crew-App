@@ -82,7 +82,7 @@ const OfferCard = memo(function OfferCard({ item, isBarter, busy, onAction, onOp
 
       {item.message && (
         <View style={styles.messageBox}>
-          <Text style={styles.messageText}>"{item.message}"</Text>
+          <Text style={styles.messageText}>&quot;{item.message}&quot;</Text>
         </View>
       )}
 

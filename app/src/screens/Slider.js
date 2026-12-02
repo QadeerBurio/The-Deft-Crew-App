@@ -87,6 +87,7 @@ const FastSkeleton = React.memo(() => {
     </Animated.View>
   );
 });
+FastSkeleton.displayName = "FastSkeleton";
 
 // ==========================================
 // FAST CACHE SYSTEM

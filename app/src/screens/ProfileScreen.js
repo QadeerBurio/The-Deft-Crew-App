@@ -955,7 +955,7 @@ export default function ProfileScreen() {
                     final confirmation
                   </Text>
                   <Text style={styles.modalDesc}>
-                    Type "delete my account" to confirm.
+                    Type &quot;delete my account&quot; to confirm.
                   </Text>
                 </View>
                 <TextInput

@@ -157,6 +157,7 @@ const Markdown = React.memo(({ text }) => {
     </View>
   );
 });
+Markdown.displayName = 'Markdown';
 
 /* ---------------- typing dots ---------------- */
 const TypingDots = () => {
@@ -303,7 +304,7 @@ const ChatBotInterface = ({ onClose }) => {
               {item.message}
             </Text>
           </TouchableOpacity>
-          {item.isOffline ? <Text style={styles.queued}>queued, sends when you're online</Text> : null}
+          {item.isOffline ? <Text style={styles.queued}>queued, sends when you&apos;re online</Text> : null}
         </View>
       );
     }

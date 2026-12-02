@@ -51,7 +51,7 @@ export default function PublicPageCard({ resume, onLink, style }) {
       {on && (
         <>
           <Text style={s.link} selectable maxFontSizeMultiplier={M} accessibilityLabel={`your link: ${page.url}`}>{page.url}</Text>
-          <Text style={s.views} maxFontSizeMultiplier={M}>{page.views === 1 ? '1 view' : `${page.views} views`} · your own visits aren't counted</Text>
+          <Text style={s.views} maxFontSizeMultiplier={M}>{page.views === 1 ? '1 view' : `${page.views} views`} · your own visits aren&apos;t counted</Text>
           <View style={s.toggles}>
             <View style={s.toggle}>
               <Text style={s.tLabel} maxFontSizeMultiplier={M}>show my phone</Text>
@@ -62,7 +62,7 @@ export default function PublicPageCard({ resume, onLink, style }) {
               <Switch value={!!page.showEmail} onValueChange={(v) => run(() => setPublicPage(id, { showEmail: v }))} disabled={busy} accessibilityLabel="show my e-mail on the page" trackColor={{ false: T.sand, true: T.ink }} thumbColor={T.white} />
             </View>
           </View>
-          <Text style={s.hint} maxFontSizeMultiplier={M}>your street address and postal code never show. your city shows only if it's on your resume.</Text>
+          <Text style={s.hint} maxFontSizeMultiplier={M}>your street address and postal code never show. your city shows only if it&apos;s on your resume.</Text>
           <View style={s.actions}>
             <Button title="open my page" size="small" variant="secondary" full={false} onPress={() => Linking.openURL(page.selfUrl || page.url).catch(() => {})} accessibilityLabel="open my resume page" />
             <Button title="new link" size="small" variant="ghost" full={false} onPress={newLink} disabled={busy} accessibilityLabel="make a new link" />

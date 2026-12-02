@@ -119,7 +119,7 @@ const CareerCard = React.memo(({ item, index, onPress, onLocationPress, hasAppli
       ) : hasApplied ? (
         <View style={styles.appliedBanner}>
           <Ionicons name="checkmark-circle" size={14} color={T.success} />
-          <Text style={styles.appliedBannerText}>you've applied</Text>
+          <Text style={styles.appliedBannerText}>you&apos;ve applied</Text>
         </View>
       ) : null}
 
@@ -267,6 +267,7 @@ const CareerCard = React.memo(({ item, index, onPress, onLocationPress, hasAppli
     </AnimatedTouchable>
   );
 });
+CareerCard.displayName = "CareerCard";
 
 // ==================== WEBVIEW MODAL ====================
 
@@ -549,6 +550,7 @@ const FilterModal = React.memo(({ visible, filters, setFilters, onClose, onApply
     </View>
   </Modal>
 ));
+FilterModal.displayName = "FilterModal";
 
 // ==================== MAIN CAREER SCREEN ====================
 const Career = ({ navigation, route }) => {

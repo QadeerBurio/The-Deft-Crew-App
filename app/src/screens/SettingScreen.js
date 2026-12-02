@@ -496,7 +496,7 @@ export default function SettingsScreen({ navigation }) {
                     final confirmation
                   </Text>
                   <Text style={styles.modalDescription}>
-                    This is your last chance. Type "delete my account" below to
+                    This is your last chance. Type &quot;delete my account&quot; below to
                     confirm.
                   </Text>
                 </View>

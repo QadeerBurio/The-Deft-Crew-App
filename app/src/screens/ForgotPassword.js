@@ -110,7 +110,7 @@ export default function ForgotPassword({ navigation }) {
 
       <View style={styles.note}>
         <Ionicons name="time-outline" size={15} color={AUTH.text2} />
-        <Text style={styles.noteText}>The code works for 10 minutes. Check spam if it's not in your inbox.</Text>
+        <Text style={styles.noteText}>The code works for 10 minutes. Check spam if it&apos;s not in your inbox.</Text>
       </View>
 
       <AuthButton title="send code" onPress={handleSendOTP} loading={loading} disabled={!emailOrPhone.trim()} />

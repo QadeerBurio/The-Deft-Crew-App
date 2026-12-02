@@ -47,7 +47,7 @@ export default function ReferralLeaderboard({ universityId = null }) {
       </View>
 
       {error ? (
-        <Text style={{ fontFamily: F.body, fontSize: 14, color: T.textMuted, marginTop: 8 }}>couldn't load the list. pull down to try again.</Text>
+        <Text style={{ fontFamily: F.body, fontSize: 14, color: T.textMuted, marginTop: 8 }}>couldn&apos;t load the list. pull down to try again.</Text>
       ) : !data ? (
         <ActivityIndicator style={{ marginVertical: 14 }} color={T.ink} />
       ) : list.length === 0 ? (
@@ -68,7 +68,7 @@ export default function ReferralLeaderboard({ universityId = null }) {
 
       {data && (data.me || data.next) && (
         <View style={{ marginTop: 10, backgroundColor: T.yellowSoft, borderRadius: 14, padding: 10 }}>
-          {data.me && <Text style={{ fontFamily: F.bodySemi, fontSize: 14, color: T.ink }} maxFontSizeMultiplier={1.3}>you're #{data.me.rank} with {data.me.count}</Text>}
+          {data.me && <Text style={{ fontFamily: F.bodySemi, fontSize: 14, color: T.ink }} maxFontSizeMultiplier={1.3}>you&apos;re #{data.me.rank} with {data.me.count}</Text>}
           {data.next && <Text style={{ fontFamily: F.body, fontSize: 13, color: T.ink }} maxFontSizeMultiplier={1.3}>invite {data.next.more} more to pass {String(data.next.name).toLowerCase()}</Text>}
         </View>
       )}

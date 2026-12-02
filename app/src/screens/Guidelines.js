@@ -213,7 +213,7 @@ export default function CommunityGuidelinesScreen({ navigation }) {
             <View style={styles.iconTile}>
               <Ionicons name="checkmark-circle" size={26} color={C.gold} />
             </View>
-            <Text style={styles.modalTitle}>you're all set</Text>
+            <Text style={styles.modalTitle}>you&apos;re all set</Text>
             <Text style={styles.modalText}>
               Thanks for reading the Community Guidelines. Sign in to get started.
             </Text>

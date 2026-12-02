@@ -392,7 +392,7 @@ export default function DailyDropCard({ variant } = {}) {
             <View style={styles.liveDot} />
           </Animated.View>
           <Text style={styles.title}>
-            today's drop<Text style={styles.titleDot}>.</Text>
+            today&apos;s drop<Text style={styles.titleDot}>.</Text>
           </Text>
         </View>
 

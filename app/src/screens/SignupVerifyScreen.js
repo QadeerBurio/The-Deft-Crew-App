@@ -161,7 +161,7 @@ export default function SignupVerifyScreen({ route, navigation }) {
       footer={
         <View style={{ alignItems: "center" }}>
           <View style={styles.resendRow}>
-            <Text style={styles.resendText}>didn't get it? </Text>
+            <Text style={styles.resendText}>didn&apos;t get it? </Text>
             <TouchableOpacity onPress={resend} disabled={resendOff} hitSlop={8}>
               <Text style={[styles.resendLink, resendOff && styles.resendOff]}>
                 {resending ? "sending…" : cooldown > 0 ? `resend in ${mm}:${ss}` : "resend code"}

@@ -352,6 +352,7 @@ const UserResultItem = React.memo(
     );
   }
 );
+UserResultItem.displayName = "UserResultItem";
 
 // ============================================================
 // RECENT PEOPLE ITEM
@@ -504,6 +505,7 @@ const RecentPeopleItem = React.memo(
     );
   }
 );
+RecentPeopleItem.displayName = "RecentPeopleItem";
 
 // ============================================================
 // MAIN COMPONENT

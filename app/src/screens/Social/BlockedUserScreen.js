@@ -154,6 +154,7 @@ const BlockedUserItem = React.memo(({ item, index, onUnblock, onNavigate, unbloc
     </Animated.View>
   );
 });
+BlockedUserItem.displayName = 'BlockedUserItem';
 
 export default function BlockedUsersScreen() {
   const insets = useSafeAreaInsets();

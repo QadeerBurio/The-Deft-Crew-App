@@ -139,7 +139,7 @@ export const WebViewModal = ({ visible, url, title, onClose }) => {
             <View style={webViewStyles.errorIconCircle}>
               <MaterialCommunityIcons name="wifi-off" size={48} color={T.yellow} />
             </View>
-            <Text style={webViewStyles.errorTitle}>couldn't load page</Text>
+            <Text style={webViewStyles.errorTitle}>couldn&apos;t load page</Text>
             <Text style={webViewStyles.errorSubtitle}>
               {error.message || "Please check your internet connection and try again."}
             </Text>

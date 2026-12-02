@@ -238,6 +238,7 @@ const StatCard = React.memo(({ title, value, icon, gradientColors, delay, isCurr
     </Animated.View>
   );
 });
+StatCard.displayName = 'StatCard';
 
 // ==================== PROMO CODE MODAL ====================
 const PromoCodeModal = React.memo(({
@@ -481,6 +482,7 @@ const PromoCodeModal = React.memo(({
     </Modal>
   );
 });
+PromoCodeModal.displayName = 'PromoCodeModal';
 
 // ==================== DISCOUNT CARD ====================
 const DiscountCard = React.memo(({
@@ -746,6 +748,7 @@ const DiscountCard = React.memo(({
     prevProps.item.promoStatus === nextProps.item.promoStatus &&
     prevProps.item.isClaimed === nextProps.item.isClaimed;
 });
+DiscountCard.displayName = 'DiscountCard';
 
 // ==================== QR SCANNER MODAL ====================
 const QRScannerModal = React.memo(({ visible, onClose, onScanComplete, offer }) => {
@@ -988,6 +991,7 @@ const QRScannerModal = React.memo(({ visible, onClose, onScanComplete, offer }) 
     </Modal>
   );
 });
+QRScannerModal.displayName = 'QRScannerModal';
 
 // ==================== USE NOW MODAL ====================
 const UseNowModal = React.memo(({ visible, onClose, item }) => {
@@ -1092,6 +1096,7 @@ const UseNowModal = React.memo(({ visible, onClose, item }) => {
     </Modal>
   );
 });
+UseNowModal.displayName = 'UseNowModal';
 
 // ==================== LOADING OVERLAY ====================
 const LoadingOverlay = ({ visible, message }) => {
@@ -1164,6 +1169,7 @@ const EmptyState = React.memo(({ navigation }) => {
     </Animated.View>
   );
 });
+EmptyState.displayName = 'EmptyState';
 
 // ==================== MAIN SCREEN ====================
 export default function MyDiscountScreen() {

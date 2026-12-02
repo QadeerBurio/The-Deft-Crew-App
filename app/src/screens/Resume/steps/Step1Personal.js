@@ -43,7 +43,7 @@ export default function renderStep1(ctx) {
         />
         {fieldError('name')}
 
-        <Text style={styles.inputLabel}>title (like "HR Intern")</Text>
+        <Text style={styles.inputLabel}>title (like &quot;HR Intern&quot;)</Text>
         <TextInput
           style={styles.textInput}
           placeholder="e.g. Senior Software Engineer"
@@ -146,7 +146,7 @@ export default function renderStep1(ctx) {
           onBlur={saveResumeName}
           accessibilityLabel="resume name"
         />
-        <Text style={styles.fieldHint}>only you see this. leave it empty to use "{defaultResumeName(buildLiveResume())}".</Text>
+        <Text style={styles.fieldHint}>only you see this. leave it empty to use &quot;{defaultResumeName(buildLiveResume())}&quot;.</Text>
 
         <TouchableOpacity 
           style={[styles.yellowButton, { marginTop: 20 }]} 

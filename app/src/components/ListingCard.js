@@ -105,7 +105,7 @@ export function BarterListingCard({ item, onPress, onPropose, showOwner = true, 
       </View>
 
       <View style={styles.barterBlock}>
-        <Text style={styles.barterBlockLabel}>i'll do</Text>
+        <Text style={styles.barterBlockLabel}>i&apos;ll do</Text>
         <Text style={styles.barterBlockValue} numberOfLines={2}>
           {item.skillOffered?.skillName || item.title}
         </Text>

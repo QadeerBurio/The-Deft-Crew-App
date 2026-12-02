@@ -229,7 +229,7 @@ export default function CreateOfferScreen({ route, navigation }) {
 
             {isJob && (
               <>
-                <Text style={styles.label}>why you're a good fit</Text>
+                <Text style={styles.label}>why you&apos;re a good fit</Text>
                 <TextInput
                   style={[styles.input, styles.textArea]}
                   placeholder="Describe your experience and qualifications..."

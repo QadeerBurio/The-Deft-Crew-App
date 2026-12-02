@@ -111,6 +111,7 @@ const VideoSplash = React.memo(({ onDone }) => (
     />
   </View>
 ));
+VideoSplash.displayName = 'VideoSplash';
 
 // One intro card
 const SlideCard = ({ item, index, total }) => (

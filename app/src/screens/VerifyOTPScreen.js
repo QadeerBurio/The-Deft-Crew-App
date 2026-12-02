@@ -100,7 +100,7 @@ export default function VerifyOTP({ route, navigation }) {
       onBack={() => navigation.goBack()}
       footer={
         <View style={styles.resendRow}>
-          <Text style={styles.resendText}>didn't get it? </Text>
+          <Text style={styles.resendText}>didn&apos;t get it? </Text>
           <TouchableOpacity onPress={handleResend} disabled={cooldown > 0 || resending} hitSlop={8}>
             <Text style={[styles.resendLink, (cooldown > 0 || resending) && styles.resendOff]}>
               {resending ? 'sending…' : cooldown > 0 ? `resend in ${mm}:${ss}` : 'resend code'}

@@ -287,7 +287,7 @@ export default function ResumeStudio({ route, navigation }) {
     </View>
   );
   if (enabled === null) return frame(<View style={styles.center}><ActivityIndicator color={T.ink} accessibilityLabel="loading" /></View>);
-  if (!enabled) return frame(<View style={styles.center}><Text style={styles.muted} maxFontSizeMultiplier={M}>resume studio isn't available for your account yet.</Text></View>);
+  if (!enabled) return frame(<View style={styles.center}><Text style={styles.muted} maxFontSizeMultiplier={M}>resume studio isn&apos;t available for your account yet.</Text></View>);
 
   return frame(
     <KeyboardAwareScrollView style={styles.screen} contentContainerStyle={{ padding: 16, paddingBottom: 40 + insets.bottom }} bottomOffset={24} keyboardShouldPersistTaps="handled">
@@ -301,7 +301,7 @@ export default function ResumeStudio({ route, navigation }) {
       {step === "start" && (
         <View>
           <Text style={styles.h1} accessibilityRole="header" maxFontSizeMultiplier={M}>{jobId ? `tailor for ${jobTitle || "this job"}` : "tailor for a job"}</Text>
-          <Text style={styles.muted} maxFontSizeMultiplier={M}>we only reword and reorder what's already in your resume. you review every change; nothing is added without you.</Text>
+          <Text style={styles.muted} maxFontSizeMultiplier={M}>we only reword and reorder what&apos;s already in your resume. you review every change; nothing is added without you.</Text>
           <Text style={styles.h2} maxFontSizeMultiplier={M}>your resume</Text>
           {resumes.length === 0 && <Text style={styles.muted} maxFontSizeMultiplier={M}>build or upload a resume first.</Text>}
           {resumes.map((r) => (
@@ -316,7 +316,7 @@ export default function ResumeStudio({ route, navigation }) {
               <TextInput style={styles.inputLine} value={pasteTitle} onChangeText={setPasteTitle} placeholder="job title" placeholderTextColor={T.textFaint} accessibilityLabel="job title" maxFontSizeMultiplier={M} />
               <TextInput style={styles.inputLine} value={pasteCompany} onChangeText={setPasteCompany} placeholder="company (optional)" placeholderTextColor={T.textFaint} accessibilityLabel="company" maxFontSizeMultiplier={M} />
               <TextInput style={styles.input} value={pasteText} onChangeText={setPasteText} multiline placeholder="paste the job description" placeholderTextColor={T.textFaint} accessibilityLabel="job description" maxFontSizeMultiplier={M} />
-              <Text style={styles.muted} maxFontSizeMultiplier={M}>a pasted job isn't linked to a tdc application.</Text>
+              <Text style={styles.muted} maxFontSizeMultiplier={M}>a pasted job isn&apos;t linked to a tdc application.</Text>
             </View>
           )}
           <View style={styles.actions}><Button primary label="tailor my resume" disabled={busy || !resumeId} onPress={startTailoring} /></View>
@@ -350,7 +350,7 @@ export default function ResumeStudio({ route, navigation }) {
         <View>
           <Text style={styles.h1} accessibilityRole="header" maxFontSizeMultiplier={M}>review the changes</Text>
           <Text style={styles.muted} maxFontSizeMultiplier={M}>{draft.target?.title ? `for ${draft.target.title} · ` : ""}{draft.unresolved ? `${draft.unresolved} left to review` : "all reviewed"}</Text>
-          {queued && <Text style={styles.notice} accessibilityLiveRegion="polite" maxFontSizeMultiplier={M}>saved on your phone; it syncs when you're back online.</Text>}
+          {queued && <Text style={styles.notice} accessibilityLiveRegion="polite" maxFontSizeMultiplier={M}>saved on your phone; it syncs when you&apos;re back online.</Text>}
           {draft.warnings?.map((w, i) => <Text key={i} style={styles.notice} maxFontSizeMultiplier={M}>{w}</Text>)}
 
           <Scores draft={draft} />
@@ -494,7 +494,7 @@ export default function ResumeStudio({ route, navigation }) {
             : confirmExport(draft?.pdf, () => pdfAction.run(() => openPdf(`versions/${version.id}/export.pdf`, version.label || "resume"))))} />}
           {version?.target?.kind === "tdc_job" && application === null && (
             <View style={styles.box}>
-              <Text style={styles.body} maxFontSizeMultiplier={M}>you haven't applied for this job yet. apply, then send this version with your application.</Text>
+              <Text style={styles.body} maxFontSizeMultiplier={M}>you haven&apos;t applied for this job yet. apply, then send this version with your application.</Text>
               <Button primary label="apply for this job" onPress={() => navigation?.navigate?.("Career", { openJobId: version.target.jobId })} />
             </View>
           )}
@@ -508,7 +508,7 @@ export default function ResumeStudio({ route, navigation }) {
             <View style={styles.box} accessibilityLiveRegion="polite">
               <Text style={styles.title} maxFontSizeMultiplier={M}>{attached.versionId === version?.id ? "sent with your application" : "another version was already sent with this application"}</Text>
               <Text style={styles.muted} maxFontSizeMultiplier={M}>{attached.label} · snapshot {String(attached.contentHash || "").slice(0, 8)} · {new Date(attached.attachedAt).toLocaleDateString()}</Text>
-              <Text style={styles.muted} maxFontSizeMultiplier={M}>it's kept for 2 years with your application. follow it on your application timeline.</Text>
+              <Text style={styles.muted} maxFontSizeMultiplier={M}>it&apos;s kept for 2 years with your application. follow it on your application timeline.</Text>
             </View>
           )}
           {version?.target?.kind === "pasted" && <Text style={styles.muted} maxFontSizeMultiplier={M}>tailored for a pasted job: download the pdf to apply there.</Text>}
@@ -590,7 +590,7 @@ function AddedSkills({ draft }) {
   return (
     <View style={styles.card} testID="studio-surfaced">
       <Text style={styles.h2} maxFontSizeMultiplier={M}>added to your skills</Text>
-      <Text style={styles.muted} maxFontSizeMultiplier={M}>these are already in your experience or projects; now they're in your skills too.</Text>
+      <Text style={styles.muted} maxFontSizeMultiplier={M}>these are already in your experience or projects; now they&apos;re in your skills too.</Text>
       {list.map((s) => <Text key={s.skill} style={styles.body} maxFontSizeMultiplier={M}>{`${s.skill}${s.evidence?.[0] ? ` · from "${s.evidence[0]}"` : ""}`}</Text>)}
     </View>
   );
@@ -602,7 +602,7 @@ function MissingSkills({ draft, state, setState, busy, onConfirm }) {
   if (!missing.length && !confirmed.length) return null;
   return (
     <View style={styles.card} testID="studio-missing">
-      <Text style={styles.h2} maxFontSizeMultiplier={M}>skills this job asks for that your resume doesn't show</Text>
+      <Text style={styles.h2} maxFontSizeMultiplier={M}>skills this job asks for that your resume doesn&apos;t show</Text>
       <Text style={styles.muted} maxFontSizeMultiplier={M}>tick only the ones you really have, and say where you used it. we never add a skill for you.</Text>
       {confirmed.map((c) => (
         <View key={c.skill} style={styles.skillRow}>
@@ -669,7 +669,7 @@ function Coaching({ draft }) {
               {!!x.coachingNote && <Text style={styles.muted} maxFontSizeMultiplier={M}>{x.coachingNote}</Text>}
             </View>
           ))}
-          {(m.unknown || []).length > 0 && <Text style={styles.label} maxFontSizeMultiplier={M}>we can't tell</Text>}
+          {(m.unknown || []).length > 0 && <Text style={styles.label} maxFontSizeMultiplier={M}>we can&apos;t tell</Text>}
           {(m.unknown || []).map((x) => <Text key={`u-${x.requirement}`} style={styles.body} maxFontSizeMultiplier={M}>? {x.requirement}</Text>)}
         </View>
       )}

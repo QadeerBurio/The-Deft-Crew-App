@@ -786,7 +786,7 @@ export default function CreateListingScreen({ route, navigation }) {
           </View>
           <Text style={styles.sectionTitle}>Service Roadmap (Optional)</Text>
         </View>
-        <Text style={styles.roadmapHint}>Break down the steps you'll take to complete the service.</Text>
+        <Text style={styles.roadmapHint}>Break down the steps you&apos;ll take to complete the service.</Text>
 
         <TextInput
           style={[styles.input, styles.textArea]}

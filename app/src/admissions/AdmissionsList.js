@@ -104,7 +104,7 @@ export default function AdmissionsList({ navigation, savedIds, onToggleSave }) {
       </ScrollView>
       {cgpaOpen && (
         <View style={S.cgpaBox}>
-          <Text style={S.cgpaHint} maxFontSizeMultiplier={MAX_FONT_SCALE}>your CGPA stays on this phone. calls whose minimum you don't meet are hidden.</Text>
+          <Text style={S.cgpaHint} maxFontSizeMultiplier={MAX_FONT_SCALE}>your CGPA stays on this phone. calls whose minimum you don&apos;t meet are hidden.</Text>
           <View style={S.cgpaRow}>
             <TextInput
               value={cgpaText}

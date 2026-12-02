@@ -109,7 +109,7 @@ export default function AdmissionDetailScreen({ route, navigation }) {
         {a.isEstimate && (
           <View style={S.note} accessibilityRole="text">
             <Ionicons name="information-circle-outline" size={18} color={T.ink} />
-            <Text style={S.noteText} maxFontSizeMultiplier={MAX_FONT_SCALE}>these dates are an estimate from last year's call. they aren't confirmed: check the official page. if you save it, we'll tell you when the real dates are published.</Text>
+            <Text style={S.noteText} maxFontSizeMultiplier={MAX_FONT_SCALE}>these dates are an estimate from last year&apos;s call. they aren&apos;t confirmed: check the official page. if you save it, we&apos;ll tell you when the real dates are published.shed.shed.</Text>
           </View>
         )}
 
@@ -160,7 +160,7 @@ export default function AdmissionDetailScreen({ route, navigation }) {
           </View>
         )}
 
-        <Text style={S.meta} maxFontSizeMultiplier={MAX_FONT_SCALE}>{checked ? `checked against the official page ${checked}.` : "not checked against the official page yet."} always confirm on the university's own site before you apply.</Text>
+        <Text style={S.meta} maxFontSizeMultiplier={MAX_FONT_SCALE}>{checked ? `checked against the official page ${checked}.` : "not checked against the official page yet."} always confirm on the university&apos;s own site before you apply.</Text>
         {!!safeUrl(a.applyUrl) && <Button title="apply on the official site" onPress={() => open(a.applyUrl)} style={{ marginTop: 16 }} accessibilityLabel="apply on the official site" />}
         {!!safeUrl(a.sourceUrl) && <Button title="see the official notice" variant="secondary" onPress={() => open(a.sourceUrl)} style={{ marginTop: 10 }} accessibilityLabel="see the official notice" />}
       </ScrollView>

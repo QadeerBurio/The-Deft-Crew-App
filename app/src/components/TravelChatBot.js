@@ -187,6 +187,7 @@ const MessageBubble = React.memo(({ item, onCopy, onShare, isLast }) => {
     </Animated.View>
   );
 });
+MessageBubble.displayName = 'MessageBubble';
 
 // ─── TYPING INDICATOR ────────────────────────────────────────────────
 const TypingIndicator = () => {
@@ -925,6 +926,7 @@ const TravelChatBot = forwardRef((props, ref) => {
     </>
   );
 });
+TravelChatBot.displayName = 'TravelChatBot';
 
 // ─── MESSAGE STYLES ──────────────────────────────────────────────────
 const msgStyles = StyleSheet.create({

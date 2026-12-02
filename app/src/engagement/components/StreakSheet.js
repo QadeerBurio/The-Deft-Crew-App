@@ -127,7 +127,7 @@ export default function StreakSheet({ visible, onClose }) {
           <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerTitle}>streak</Text>
             <Text style={{ marginTop: 12, color: MUTED }}>
-              streaks aren't available right now.
+              streaks aren&apos;t available right now.
             </Text>
           </Pressable>
         </Pressable>
