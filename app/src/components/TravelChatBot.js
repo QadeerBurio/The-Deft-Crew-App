@@ -698,7 +698,7 @@ const TravelChatBot = forwardRef((props, ref) => {
 
       <View style={styles.mascotAnimationContainer}>
         <Animated.Image
-          source={require('../../../assets/travel_mascot.png')}
+          source={require('../../../assets/travel_mascot.webp')}
           style={[
             styles.emptyMascotImage,
             { transform: [{ translateY: mascotFloatY }, { scale: mascotScale }] },
@@ -733,7 +733,7 @@ const TravelChatBot = forwardRef((props, ref) => {
         >
           <TouchableOpacity onPress={openChat} activeOpacity={0.85} style={styles.fabBareTouch}>
             <Image
-              source={require('../../../assets/travel.png')}
+              source={require('../../../assets/travel_mascot.webp')}
               style={styles.fabBareMascotImage}
               resizeMode="contain"
             />
@@ -784,7 +784,7 @@ const TravelChatBot = forwardRef((props, ref) => {
                       </Animated.View>
                     ) : (
                       <Image
-                        source={require('../../../assets/travel_mascot.png')}
+                        source={require('../../../assets/travel_mascot.webp')}
                         style={styles.headerMascotImageSmall}
                         resizeMode="contain"
                       />

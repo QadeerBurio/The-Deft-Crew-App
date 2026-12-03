@@ -113,7 +113,7 @@ const TravelingScreen = () => {
             </TouchableOpacity>
           </View>
           <Image
-            source={require('../../../assets/travel_mascot.png')}
+            source={require('../../../assets/travel_mascot.webp')}
             style={styles.heroMascot}
             resizeMode="contain"
           />

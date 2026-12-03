@@ -359,7 +359,7 @@ export default function CreateListingScreen({ route, navigation }) {
         <View style={styles.sectionHeader}>
           <View style={styles.sectionIcon}>
             <Image
-              source={require('../../../../assets/icons/offer-hand-stars.png')}
+              source={require('../../../../assets/icons/offer-hand-stars.webp')}
               style={styles.sectionIconImg}
               resizeMode="contain"
             />
