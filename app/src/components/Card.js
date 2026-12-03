@@ -38,8 +38,8 @@ import { plainError } from "../utils/plainError";
 const { width } = Dimensions.get("window");
 const CARD_W = width - 32;
 const CARD_H = 216;
-const CHIP_IMAGE = require("../../../assets/images/chip.png");
-const BACKGROUND_IMAGE = require("../../../assets/images/background.jpeg");
+const CHIP_IMAGE = require("../../../assets/images/chip.webp");
+const BACKGROUND_IMAGE = require("../../../assets/images/background.webp");
 
 // ─── Theme ───
 const GOLD = T.yellow;

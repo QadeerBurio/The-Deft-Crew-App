@@ -129,7 +129,7 @@ const MOCKS = {
   "./ReportModal": "ReportModal",
   "../../utils/goToAuth": { goToAuth() {} },
   "../../hooks/useMyProfessionalProfile": { __esModule: true, default: () => ({ fullName: "Me", photoUrl: null }), useMyProfessionalProfile: () => ({ fullName: "Me", photoUrl: null }) },
-  "../../../../assets/icons/offer-hand-stars.png": 1,
+  "../../../../assets/icons/offer-hand-stars.webp": 1, // (WebP since fix/app-batch3)
   "../../utils/cloudinaryUpload": { pickImageFromLibrary: async () => "file:///r.jpg", uploadImageToCloudinary: async () => "https://res.cloudinary.com/decaxpera/image/upload/r.jpg" },
 };
 const cache = new Map();
@@ -411,7 +411,7 @@ const press = async (node) => { await node.props.onPress(); await tick(40); };
   global.XMLHttpRequest = class { constructor() { this.readyState = 0; this.status = 0; this.responseText = ""; xhrs.push(this); } open(m, u) { this.url = u; } setRequestHeader() {} send(b) { this.body = b; } feed(textIn, state = 3, status = 200) { this.status = status; this.responseText += textIn; this.readyState = state; this.onreadystatechange && this.onreadystatechange(); } };
   MOCKS["../api/api"] = { __esModule: true, default: { defaults: { baseURL: "https://tdc.test/api" }, post: async () => ({ data: {} }), get: async () => ({ data: {} }) } };
   MOCKS["react-native-svg"] = new Proxy({ __esModule: true }, { get: (t, k) => (k in t ? t[k] : typeof k === "string" ? k : undefined) });
-  MOCKS["../../../assets/travel_mascot.png"] = 1; MOCKS["../../../assets/travel.png"] = 1;
+  MOCKS["../../../assets/travel_mascot.webp"] = 1; // (one WebP since fix/app-batch3; travel.png was the same image)
   MOCKS["../engagement/engagementBus"] = { engagementBus: { emit() {} }, ENGAGEMENT_EVENTS: {} };
   MOCKS["../utils/clipboard"] = { copyToClipboard: async () => true };
   ctxValue = { token: "tok", user: { _id: "u1" }, isGuest: false };

@@ -25,20 +25,20 @@ const MOOD_META = {
 // Leave commented until PNG files exist in assets/dots/.
 // Metro can't wrap `require()` in try/catch for missing files.
 const MOOD_ICONS = {
-  sorted:   require('./assets/sorted.png'),
-  panic:    require('./assets/panic.png'),
-  excited:  require('./assets/excited.png'),
-  broke:    require('./assets/broke.png'),
-  sleepy:   require('./assets/sleepy.png'),
-  shook:    require('./assets/shook.png'),
-  sus:      require('./assets/sus.png'),
-  cheeky:   require('./assets/cheeky.png'),
-  hype:     require('./assets/hype.png'),
-  smug:     require('./assets/smug.png'),
-  shock:    require('./assets/shock.png'),
-  urgent:   require('./assets/urgent.png'),
-  money:    require('./assets/money.png'),
-  ghost:    require('./assets/ghost.png'),
+  sorted:   require('./assets/sorted.webp'),
+  panic:    require('./assets/panic.webp'),
+  excited:  require('./assets/excited.webp'),
+  broke:    require('./assets/broke.webp'),
+  sleepy:   require('./assets/sleepy.webp'),
+  shook:    require('./assets/shook.webp'),
+  sus:      require('./assets/sus.webp'),
+  cheeky:   require('./assets/cheeky.webp'),
+  hype:     require('./assets/hype.webp'),
+  smug:     require('./assets/smug.webp'),
+  shock:    require('./assets/shock.webp'),
+  urgent:   require('./assets/urgent.webp'),
+  money:    require('./assets/money.webp'),
+  ghost:    require('./assets/ghost.webp'),
 };
 
 // ─── Public API ───

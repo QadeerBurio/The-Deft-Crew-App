@@ -11,6 +11,11 @@ if (!__DEV__) { console.log = () => {}; console.info = () => {}; console.debug =
 // P5a: …and what warn / error print in release is scrubbed (no request bodies, tokens or Authorization headers)
 if (!__DEV__) installSafeConsole(console);
 
+// fix/app-batch3: crash reporting (Sentry), started before anything renders. Off without EXPO_PUBLIC_SENTRY_DSN and in
+// development builds; what it sends is scrubbed (app/src/monitoring)
+import { initSentry } from "./app/src/monitoring/sentry";
+initSentry();
+
 import React, { useEffect, useState, useRef, useContext, useCallback } from "react";
 import * as SplashScreen from "expo-splash-screen";
 import * as Notifications from "expo-notifications";

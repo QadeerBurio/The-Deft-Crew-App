@@ -70,6 +70,11 @@ export function AuthProvider({ children }) {
   const userRef = useRef(null);
   const tokenRef = useRef(null);
   useEffect(() => { userRef.current = user; }, [user]);
+  // fix/app-batch3: crash reports carry the account id only (never the e-mail or name); none for guests / signed out
+  const reportUserId = isGuest ? null : user?._id || user?.id || null;
+  useEffect(() => {
+    try { require("../monitoring/sentry").setReportUser(reportUserId); } catch { /* reporting is optional */ }
+  }, [reportUserId]);
   useEffect(() => { tokenRef.current = token; }, [token]);
 
   // ─────────────────────────────────────────────────────────

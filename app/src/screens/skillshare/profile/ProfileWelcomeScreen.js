@@ -18,7 +18,7 @@ const BRAND = T.yellow;
 const BRAND_DARK = T.ink;
 
 // Local hero illustration — replace with your own asset at this path.
-const HERO_IMAGE = require('../../../../../assets/images/welcome_hero.png');
+const HERO_IMAGE = require('../../../../../assets/images/welcome_hero.webp');
 
 export default function ProfileWelcomeScreen({ navigation }) {
   const insets = useSafeAreaInsets();

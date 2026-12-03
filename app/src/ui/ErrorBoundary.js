@@ -2,7 +2,8 @@
 // A render error shows "something went wrong" with "try again" and "go home" instead of a white screen.
 //   <ErrorBoundary scope="root" onHome={...}>        the whole app (App.js): "go home" remounts it
 //   screenBoundary                                    for a navigator's screenLayout: one boundary per screen
-// The error is logged ("[error-boundary] <scope>: ..."); crash reporting comes later (batch 3). The fallback uses
+// The error is logged ("[error-boundary] <scope>: ...") and sent to crash reporting (monitoring/sentry, batch 3: with the
+// scope and the component stack; nothing when reporting is off). The fallback uses
 // react-native primitives and the design tokens only, so it can't fail the way the screen did.
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
@@ -23,6 +24,8 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     console.error(`[error-boundary] ${this.props.scope || "screen"}: ${error?.message || error}`, info?.componentStack || "");
+    // loaded here (like the navigation pieces): the ui kit has no load-time link to the SDK, and reporting can't break the fallback
+    try { require("../monitoring/sentry").reportError(error, { scope: this.props.scope || "screen", componentStack: info?.componentStack }); } catch { /* reporting is optional */ }
   }
 
   retry() {

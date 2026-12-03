@@ -29,18 +29,18 @@ export const getMoodColor = (mood) =>
 // Static require map — React Native needs literal paths, cannot be dynamic.
 // These resolve from app/src/engagement/utils/ → ../../assets/dots/
 export const MOOD_IMAGES = {
-  broke:   require('../../../../assets/dots/broke.png'),
-  cheeky:  require('../../../../assets/dots/cheeky.png'),
-  excited: require('../../../../assets/dots/excited.png'),
-  panic:   require('../../../../assets/dots/panic.png'),
-  shook:   require('../../../../assets/dots/shook.png'),
-  sleepy:  require('../../../../assets/dots/sleepy.png'),
-  sorted:  require('../../../../assets/dots/sorted.png'),
-  sus:     require('../../../../assets/dots/sus.png'),
+  broke:   require('../../../../assets/dots/broke.webp'),
+  cheeky:  require('../../../../assets/dots/cheeky.webp'),
+  excited: require('../../../../assets/dots/excited.webp'),
+  panic:   require('../../../../assets/dots/panic.webp'),
+  shook:   require('../../../../assets/dots/shook.webp'),
+  sleepy:  require('../../../../assets/dots/sleepy.webp'),
+  sorted:  require('../../../../assets/dots/sorted.webp'),
+  sus:     require('../../../../assets/dots/sus.webp'),
 };
 
-export const YELLOW_DOT = require('../../../../assets/dots/dot.png');
-export const RS_COIN = require('../../../../assets/rs-coin.png');
+export const YELLOW_DOT = require('../../../../assets/dots/dot.webp');
+export const RS_COIN = require('../../../../assets/rs-coin.webp');
 
 // Home FEATURES.id → mission feature key (source: Home.js L34-43)
 export const FEATURE_ID_TO_MISSION = {
