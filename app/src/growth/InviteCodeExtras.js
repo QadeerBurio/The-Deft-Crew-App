@@ -3,10 +3,11 @@
 //   - a code saved from an invite link fills the field in (only when it's empty), checked with the server:
 //     "invited by aisha ✓ code AISHA1" (the field stays editable)
 //   - "paste invite code" (iPhone flow from the invite page): reads the clipboard only when tapped, never on its own;
-//     shown when the server's invite features are on (GET /api/invites/config) and the field is empty
+//     shown when the field is empty: always on iPhone / iPad (fix/invite-links: no install referrer there, the invite
+//     page copies the code), on Android when the server's invite features are on (GET /api/invites/config)
 // Nothing shows for a student who came without an invite and before the server turns the features on.
 import React, { useEffect, useState } from "react";
-import { View, Text, TouchableOpacity } from "react-native";
+import { View, Text, TouchableOpacity, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import api from "../api/api";
@@ -15,14 +16,15 @@ import { readPendingRef, codeFromText } from "./inviteLinks";
 
 export default function InviteCodeExtras({ code, onCode, disabled = false }) {
   const [inviter, setInviter] = useState(null); // { code, name }
-  const [pasteOn, setPasteOn] = useState(false);
+  const ios = Platform.OS === "ios";
+  const [pasteOn, setPasteOn] = useState(ios);
   const [note, setNote] = useState("");
 
   // a code saved from an invite link: fill it in once
   useEffect(() => {
     let live = true;
     readPendingRef().then((pending) => { if (live && pending && !code) onCode(pending); });
-    api.get("/invites/config", { timeout: 8000 }).then((r) => { if (live) setPasteOn(r?.data?.enabled === true); }).catch(() => {});
+    if (!ios) api.get("/invites/config", { timeout: 8000 }).then((r) => { if (live) setPasteOn(r?.data?.enabled === true); }).catch(() => {});
     return () => { live = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

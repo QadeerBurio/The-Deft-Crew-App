@@ -1,8 +1,8 @@
 // P5b polish (flags off by default):
 //   cityCheck: Home no longer shows "is your city right?" (owner, e1a6769); CityCheckCard.js was deleted
 //              (fix/app-batch1). Home keeps the nearby section.
-//   headerSearch: the header's brand search button (the search box and its submit already existed; Brands reads
-//              the query); a close button while searching; no button with the flag off
+//   headerSearch: removed (owner, 2b032e1: the drawer header has no search button, no search box and no close button;
+//              fix/invite-links: nothing in the app reads the flag any more). Brands keeps its own search box.
 // Source checks on DrawerNavigator / Home.
 //   node tests/app/p5b-polish.test.js
 const path = require("path");
@@ -106,5 +106,10 @@ global.__DEV__ = false;
   const drawer = H.read("app/src/navigation/DrawerNavigator.js");
   const header = drawer.slice(drawer.indexOf("function CustomHeader"), drawer.indexOf("const AnimatedScreenWrapper"));
   ok(!/toggleSearch|search brands|close search/.test(header) && header.includes("handleNotificationPress"), "drawer header hides search and keeps notifications");
+  ok(!/searchVisible|setSearchVisible|searchWidth|searchScale|headerSearch/i.test(drawer), "the drawer has no header-search state, animation, style or flag left (no half-wired close button)");
+  const fs = require("fs");
+  const files = []; (function walk(d) { for (const n of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, n.name); if (n.isDirectory()) walk(p); else if (n.name.endsWith(".js")) files.push(p); } })(H.SRC);
+  const readers = files.filter((f) => /['"]headerSearch['"]/.test(fs.readFileSync(f, "utf8"))).map((f) => path.relative(H.SRC, f));
+  ok(readers.length === 0 && !/headerSearch/.test(H.read("App.js")), "nothing in the app reads the headerSearch flag", readers.join(", "));
   done();
 })().catch((e) => { console.error("CRASH", e); process.exit(1); });

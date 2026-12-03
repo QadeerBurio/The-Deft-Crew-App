@@ -71,7 +71,6 @@
         },
         {
           "action": "VIEW",
-          "autoVerify": true,
           "data": [
             {
               "scheme": "tdcapp"

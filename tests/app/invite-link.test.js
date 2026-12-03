@@ -2,7 +2,8 @@
 //   growth/inviteLinks.js: links (gettdc.pk/i/CODE?c=), the owner's share text, link parsing, opening a link by state
 //     (signed out → saved + Signup; guest → saved; signed in → nothing), pasted-text parsing
 //   growth/InviteCodeExtras: a saved code fills the empty field, "invited by <first name> ✓ code X", "paste invite
-//     code" only when the server's invite features are on and the field is empty, the clipboard read only on tap
+//     code" when the field is empty: always on iPhone (fix/invite-links), on Android only when the server's invite
+//     features are on; the clipboard read only on tap
 //   components/crew/ReferralLeaderboard: this month by default, first names, my rank / who to pass, empty month, campus
 //   ui/ShareCard: invite card with the code and a QR of the link; confession card with the text only; share = capture
 //     + expo-sharing
@@ -84,7 +85,26 @@ const asMock = { "@react-native-async-storage/async-storage": { __esModule: true
     config = { enabled: false };
     const m3 = mount(React.createElement(Host));
     await tick(80); m3.rerender();
-    ok(!H.byLabel(m3.tree, "paste invite code") && !H.textOf(m3.tree).includes("invited by"), "features off and no invite: nothing shows (today's signup)");
+    ok(!!H.byLabel(m3.tree, "paste invite code") && !H.textOf(m3.tree).includes("invited by"),"iPhone, invite features off: 'paste invite code' still shows (fix/invite-links: no install referrer on iOS)");
+    m3.unmount();
+    // Android: the gate stays (the install referrer carries the code there)
+    {
+      const A = H.makeReact();
+      const { rn: rnA } = H.makeRN({ Platform: { OS: "android", select: (o) => o.android ?? o.default } });
+      const loadA = H.loader({ react: A.React, "react-native": rnA, "@expo/vector-icons": { Ionicons: "Icon" }, "expo-clipboard": { getStringAsync: async () => { clipReads++; return clip; } }, "../api/api": api, ...asMock });
+      const XA = loadA(path.join(H.SRC, "growth/InviteCodeExtras.js")).default;
+      const HostA = () => { const [c, setC] = A.React.useState(""); return A.React.createElement(XA, { code: c, onCode: setC }); };
+      config = { enabled: false };
+      const a1 = A.mount(A.React.createElement(HostA));
+      await tick(80); a1.rerender();
+      ok(!H.byLabel(a1.tree, "paste invite code") && !H.textOf(a1.tree).includes("invited by"), "Android, invite features off and no invite: nothing shows (as before)");
+      a1.unmount();
+      config = { enabled: true };
+      const a2 = A.mount(A.React.createElement(HostA));
+      await tick(80); a2.rerender();
+      ok(!!H.byLabel(a2.tree, "paste invite code"), "Android, invite features on: the button shows");
+      a2.unmount();
+    }
   }
 
   console.log("── components/crew/ReferralLeaderboard.js");

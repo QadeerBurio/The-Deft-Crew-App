@@ -85,6 +85,7 @@ import { holdTour, releaseTour } from "./app/src/engagement/tour/tourGate";
 // ─── Guest mode: one gate + sign-in return ───
 import { GuestGateProvider, openTarget } from "./app/src/guest";
 import { inviteCodeFromUrl, handleInviteUrl } from "./app/src/growth/inviteLinks";
+import { readInstallReferrerOnce } from "./app/src/growth/installReferrer"; // fix/invite-links (Android)
 
 // ═══════════════════════════════════════════════════════════════
 // 1. NOTIFICATION HANDLER — set ONCE at module load.
@@ -347,6 +348,10 @@ function ExternalDeepLink() {
         console.warn("[ExternalDeepLink] parse error:", e.message);
       }
     };
+
+    // fix/invite-links: installed from an invite link on Android → the Play install referrer has the code; read once
+    // at the first launch and kept for signup (growth/installReferrer). An opened invite link (below) wins.
+    readInstallReferrerOnce().catch(() => {});
 
     // Cold start via URL
     Linking.getInitialURL()

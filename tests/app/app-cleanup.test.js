@@ -21,7 +21,8 @@ const importsOf = (f) => {
   const out = new Set();
   for (const m of src[f].matchAll(/(?:from\s*|require\(\s*|import\(\s*)['"](\.[^'"]+)['"]/g)) {
     const p = path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1]));
-    for (const c of [p, p + ".js", p + ".jsx", p + ".ts", p + ".tsx", p + "/index.js"]) out.add(c);
+    // Metro's platform files count too: an import of ./x also uses x.web.js / x.ios.js / x.android.js / x.native.js
+    for (const c of [p, p + ".js", p + ".jsx", p + ".ts", p + ".tsx", p + "/index.js", ...["web", "ios", "android", "native"].map((s) => `${p}.${s}.js`)]) out.add(c);
   }
   return out;
 };
