@@ -21,8 +21,11 @@ export function useReferrals() {
   } = useQuery({
     queryKey: ['engagement', 'referrals', 'me', userId || 'anon'],
     queryFn: async () => {
-      // Pass userId through so React Query can't mix caches
-      return await engagementApi.getMyReferrals();
+      const result = await engagementApi.getMyReferrals();
+      if (!Number.isInteger(result?.rawCount) || result.rawCount < 0) {
+        throw new Error("Referral count unavailable");
+      }
+      return result;
     },
     enabled,
     staleTime: 15_000,
@@ -108,6 +111,7 @@ export function useReferrals() {
     heldCount: data?.heldCount || 0, // over the daily cap, waiting for an admin (an older server: 0)
     lifetimeReferral: data?.lifetimeReferral || 0,
     referees: data?.referees || [],
+    hasReferralData: !!data,
     isLoading,
     isError,
     error,

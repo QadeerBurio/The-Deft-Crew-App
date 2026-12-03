@@ -249,6 +249,8 @@ const PointsScreen = () => {
     verifiedCount,
     pendingCount,
     heldCount,
+    hasReferralData,
+    isError: referralsFailed,
     refresh: refreshReferrals,
   } = useReferrals();
 
@@ -418,13 +420,25 @@ const PointsScreen = () => {
             />
 
             {/* ── MEMBERS — joined (rawCount), verified, waiting for the e-mail code, held by the daily cap ── */}
-            <MembersCard
+            {hasReferralData ? <MembersCard
               referralCount={rawCount}
               verifiedCount={verifiedCount}
               pendingCount={pendingCount}
               heldCount={heldCount}
               onShare={onShare}
-            />
+            /> : (
+              <View style={styles.membersCard}>
+                <Text style={styles.membersLabel}>your crew</Text>
+                <Text style={styles.membersSub} accessibilityLiveRegion="polite">
+                  {referralsFailed ? 'Could not load your referrals.' : 'Loading your referrals...'}
+                </Text>
+                {referralsFailed && (
+                  <TouchableOpacity onPress={() => refreshReferrals()} style={styles.shareBtn} accessibilityRole="button">
+                    <Text style={styles.shareText}>Retry</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
 
             {/* ── CODE CARD ── */}
             <View style={styles.codeCard}>

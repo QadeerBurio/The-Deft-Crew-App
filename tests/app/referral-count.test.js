@@ -41,7 +41,8 @@ const text = (props) => H.textOf(mount(React.createElement(MembersCard, { onShar
   const hook = H.read("app/src/engagement/hooks/useReferrals.js");
   ok(/heldCount: data\?\.heldCount \|\| 0,/.test(hook) && /heldCount: 0,/.test(hook), "useReferrals passes heldCount on (0 when the server doesn't send it)");
   const pts = H.read("app/src/components/Points.js").replace(/\r\n/g, "\n");
-  ok(/pendingCount,\n\s*heldCount,\n\s*refresh: refreshReferrals,/.test(pts) && /heldCount=\{heldCount\}/.test(pts), "the crew screen gives the card the held count");
+  ok(/pendingCount,\n\s*heldCount,\n\s*hasReferralData,\n\s*isError: referralsFailed,\n\s*refresh: refreshReferrals,/.test(pts) && /heldCount=\{heldCount\}/.test(pts), "the crew screen gives the card the held count");
   ok(/referralCount=\{rawCount\}/.test(pts) && /verifiedCount=\{verifiedCount\}/.test(pts), "…joined is rawCount, verified is verifiedCount");
+  ok(pts.includes("hasReferralData ? <MembersCard") && pts.includes("Could not load your referrals."), "the crew card waits for confirmed referral data before showing a count");
   done();
 })();

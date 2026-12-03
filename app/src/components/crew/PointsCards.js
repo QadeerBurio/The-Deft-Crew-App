@@ -125,7 +125,7 @@ const MembersCard = memo(({ referralCount, verifiedCount = 0, heldCount = 0, pen
   const AVATAR_COLORS = [T.ink, T.yellow, T.inkSoft, T.yellow, T.ink];
 
   // ── Empty state ──
-  if (referralCount === 0) {
+  if (referralCount === 0 && !verifiedCount && !pendingCount && !heldCount) {
     return (
       <View style={styles.membersCard}>
         <View style={styles.membersTopRow}>
@@ -205,7 +205,7 @@ const MembersCard = memo(({ referralCount, verifiedCount = 0, heldCount = 0, pen
             </Text>
           ) : (
             <Text style={styles.membersSub}>
-              All {referralCount} referrals are verified.
+              {verifiedCount === referralCount ? `All ${referralCount} referrals are verified.` : "Verification status is available for linked signups."}
             </Text>
           )}
         </View>
