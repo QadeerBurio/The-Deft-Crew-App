@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "tdc",
-    "slug": "Testting",
+    "slug": "tdc",
     "version": "1.3.1",
     "orientation": "portrait",
     "icon": "./assets/tdc.png",
@@ -155,10 +155,10 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "112506b0-7553-4a1b-afeb-6a37019cc15f"
+        "projectId": "d14cdf3a-2494-4d4f-bee0-90f862bf3389"
       }
     },
-    "owner": "aqkhan622",
+    "owner": "aqkhan621",
     "runtimeVersion": {
       "policy": "appVersion"
     },

@@ -4,7 +4,17 @@ For the owner. A test APK of what is on `main` (release r9), installed next to n
 the live server, so the launch can be tried before switching it on for students. Nothing here touches the store
 listing, the live app or over-the-air updates. The developer has not run any build.
 
-## What was checked (read-only, 25 Nov 2026)
+## The Expo project
+
+**d14cdf3a (`@aqkhan621/tdc`) is the only project** (fix/eas-project, 3 Dec 2026): `app.json` has owner `aqkhan621`,
+slug `tdc`, projectId and updates.url both on `d14cdf3a-2494-4d4f-bee0-90f862bf3389`, and
+`tests/app/eas-project.test.js` keeps them together. Every build, test APK or store, lands in d14cdf3a, and its phones
+ask d14cdf3a for updates. The EAS environment variables a build reads (Meta, Sentry, the API URL) must be set in
+d14cdf3a's environments. The iOS store builds 1.2.1 / 1.2.2 were made in the old project 112506b0; the first iOS
+build in d14cdf3a may ask to set up or reuse the iOS credentials (distribution certificate, provisioning profile) there.
+Android has always been built in d14cdf3a.
+
+## What was checked (read-only, 25 Nov 2026; history, before the projects were unified)
 
 | check | result |
 |---|---|
@@ -15,8 +25,8 @@ listing, the live app or over-the-air updates. The developer has not run any bui
 | the `updates.url` inside those iOS builds (their commits' app.json) | `https://u.expo.dev/d14cdf3a-…` in both |
 | channel / runtime on the iOS build record | not set on the record (see OTA note below) |
 
-So: a build from this checkout lands in project **112506b0 under aqkhan622**. The live store apps listen for updates to
-**d14cdf3a (aqkhan621)**. That matters for over-the-air updates (OTA-PLAN.md step 0), not for this test APK.
+So, then: a build from this checkout landed in project **112506b0 under aqkhan622** while the live store apps listened for
+updates to **d14cdf3a (aqkhan621)**. Fixed: both are d14cdf3a now.
 
 ## 1. Before the build (once)
 
@@ -24,11 +34,11 @@ So: a build from this checkout lands in project **112506b0 under aqkhan622**. Th
    ```sh
    git clone https://github.com/QadeerBurio/The-Deft-Crew-App.git tdc-apk && cd tdc-apk && npm ci
    ```
-2. Log in as the account that owns this checkout's project:
+2. Log in as the account that owns the project:
    ```sh
-   eas login            # aqkhan622
-   eas whoami           # must print aqkhan622
-   eas project:info     # must print 112506b0-7553-4a1b-afeb-6a37019cc15f
+   eas login            # aqkhan621
+   eas whoami           # must print aqkhan621
+   eas project:info     # must print @aqkhan621/tdc, d14cdf3a-2494-4d4f-bee0-90f862bf3389
    ```
 3. Check `eas.json` (you; the developer doesn't open it) has a `preview` build profile that makes an **APK** for
    internal install. If it's missing, add it:
@@ -73,7 +83,7 @@ command prints a link and a QR code at the end.
 
 ## OTA note (for OTA-PLAN.md)
 
-The iOS store builds' records show no update channel. If the EAS dashboard also shows none for the production builds
-(both projects), over-the-air updates can't reach those phones at all, whichever project they listen to: the fix is the
-1.3.0 store build with a channel in its profile and one project (release-1.3.0.md §1). Check: EAS dashboard → project
-d14cdf3a (aqkhan621) and 112506b0 (aqkhan622) → Builds → each production build → "Channel".
+The older iOS store builds' records show no update channel. If the EAS dashboard also shows none for their production
+builds, over-the-air updates can't reach those phones at all: the fix is a store build from 1.3.1 on, with a channel in
+its profile and the one project (d14cdf3a). Check: EAS dashboard → d14cdf3a (and, for the old iOS builds, 112506b0) →
+Builds → each production build → "Channel".
