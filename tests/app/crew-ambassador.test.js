@@ -175,7 +175,8 @@ function setup({ flags = {}, auth = { token: "t", user: { _id: "U1", name: "Sana
   ok(home.includes("{signedIn && <CrewDailyCard />}"), "Home shows the daily card (signed in; the card checks the flag)");
   const pts = H.read("app/src/components/Points.js");
   ok(pts.includes("const AMBASSADOR_FORM_URL = 'https://forms.gle/") && /\) : AMBASSADOR_FORM_READY && \(\s*<AmbassadorCard applied=\{ambassadorApplied\} onPress=\{\(\) => setAmbassadorFormOpen\(true\)\} \/>/.test(pts), "Points: flag off keeps the Google Form card as today");
-  ok(pts.includes("{ mood: 'cheeky', label: 'a friend joins with your code', value: '+50' }") && pts.includes("`friend joins: you get +50. friend sorts a card: +100 more.\\n\\n`"), "…and today's copy with the flags off");
+  // owner (2b032e1): sharing from the crew screen always sends the crew invite (go.gettdc.pk link + code, growth/inviteLinks)
+  ok(pts.includes("{ mood: 'cheeky', label: 'a friend joins with your code', value: '+50' }") && /inviteMessage\(referralCode, 'direct', CREW_INVITE_OPTIONS\)/.test(pts), "…and today's rewards list with the flags off; sharing sends the crew invite");
   ok(pts.includes("'a friend joins and verifies their email', value: '+150'") && pts.includes("your friend gets 100 points and you get 150 when they join and verify their email."), "…the real amounts with the flags on");
   ok(H.read("app/src/crew/crew.js").includes("`@tdc_ambassador_applied:${userId}`") && pts.includes("`@tdc_ambassador_applied:${userId}`"), "the old 'applied' key is the same in both places");
   const hub = H.read("app/src/screens/Crew/AmbassadorHub.js");
