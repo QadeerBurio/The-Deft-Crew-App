@@ -94,6 +94,7 @@ export function useReferrals() {
       rawCount: 0,
       verifiedCount: 0,
       pendingCount: 0,
+      heldCount: 0,
       lifetimeReferral: 0,
       canApplyForTdcCard: false,
       level: 'member',
@@ -104,6 +105,7 @@ export function useReferrals() {
     rawCount: data?.rawCount || 0,
     verifiedCount: data?.verifiedCount || 0,
     pendingCount: data?.pendingCount || 0,
+    heldCount: data?.heldCount || 0, // over the daily cap, waiting for an admin (an older server: 0)
     lifetimeReferral: data?.lifetimeReferral || 0,
     referees: data?.referees || [],
     isLoading,

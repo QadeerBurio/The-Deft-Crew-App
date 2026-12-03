@@ -117,7 +117,9 @@ function buildNextTierHint(nextTier) {
 // ═══════════════════════════════════════════════════════════════════════
 // MEMBERS CARD — clear pending vs verified breakdown
 // ═══════════════════════════════════════════════════════════════════════
-const MembersCard = memo(({ referralCount, verifiedCount = 0, pendingCount = Math.max(0, referralCount - verifiedCount), onShare }) => {
+// fix/referral-count: referralCount = everyone who joined with the code; verified = past the e-mail check (counts for
+// levels and points); awaiting email = joined, code not entered yet; held = over the daily referral limit, an admin checks it
+const MembersCard = memo(({ referralCount, verifiedCount = 0, heldCount = 0, pendingCount = Math.max(0, referralCount - verifiedCount - heldCount), onShare }) => {
   const membersToShow = Math.min(referralCount, 5);
   const extras = Math.max(0, referralCount - 5);
   const AVATAR_COLORS = [T.ink, T.yellow, T.inkSoft, T.yellow, T.ink];
@@ -176,26 +178,34 @@ const MembersCard = memo(({ referralCount, verifiedCount = 0, pendingCount = Mat
             <View style={styles.membersStatusPill}>
               <View style={[styles.statusDot, { backgroundColor: T.success }]} />
               <Text style={styles.membersStatusText}>
-                {verifiedCount} completed
+                {verifiedCount} verified
               </Text>
             </View>
             {pendingCount > 0 && (
               <View style={styles.membersStatusPill}>
                 <View style={[styles.statusDot, { backgroundColor: T.yellow }]} />
                 <Text style={styles.membersStatusText}>
-                  {pendingCount} awaiting first sort
+                  {pendingCount} awaiting email
+                </Text>
+              </View>
+            )}
+            {heldCount > 0 && (
+              <View style={styles.membersStatusPill}>
+                <View style={[styles.statusDot, { backgroundColor: T.textFaint }]} />
+                <Text style={styles.membersStatusText}>
+                  {heldCount} held for review
                 </Text>
               </View>
             )}
           </View>
 
-          {pendingCount > 0 ? (
+          {pendingCount > 0 || heldCount > 0 ? (
             <Text style={styles.membersSub}>
-              A referral is complete after their first sort.
+              A referral counts once your friend verifies their email.
             </Text>
           ) : (
             <Text style={styles.membersSub}>
-              All {referralCount} referrals are complete.
+              All {referralCount} referrals are verified.
             </Text>
           )}
         </View>
