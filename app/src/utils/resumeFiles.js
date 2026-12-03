@@ -19,6 +19,7 @@ import { renderResumeHTML, canonicalTemplate } from '../services/templateService
 import { resumeHtmlWithFonts } from '../services/templates/print'; // P3-6: fonts embedded (library templates / chosen pair)
 import { pdfFileName } from './resumeRules';
 import { TIMEOUT } from '../config/timeouts';
+import { loadPdfViewer } from './resumePdfViewer';
 
 const DIR_KEY = 'resumeSaveDirUri';
 const MIME = 'application/pdf';
@@ -33,7 +34,7 @@ export function canSaveToFilesDialog() {
 /** react-native-pdf (pinch zoom, page count) needs react-native-blob-util's native module (1.2.1+) */
 export function nativePdfView() {
   if (!has('ReactNativeBlobUtil')) return null;
-  try { return require('react-native-pdf').default; } catch { return null; }
+  return loadPdfViewer();
 }
 
 const withTimeout = (p, ms) => new Promise((resolve, reject) => {

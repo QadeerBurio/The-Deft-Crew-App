@@ -117,10 +117,9 @@ function buildNextTierHint(nextTier) {
 // ═══════════════════════════════════════════════════════════════════════
 // MEMBERS CARD — clear pending vs verified breakdown
 // ═══════════════════════════════════════════════════════════════════════
-const MembersCard = memo(({ referralCount, verifiedCount = 0, onShare }) => {
+const MembersCard = memo(({ referralCount, verifiedCount = 0, pendingCount = Math.max(0, referralCount - verifiedCount), onShare }) => {
   const membersToShow = Math.min(referralCount, 5);
   const extras = Math.max(0, referralCount - 5);
-  const pendingCount = Math.max(0, referralCount - verifiedCount);
   const AVATAR_COLORS = [T.ink, T.yellow, T.inkSoft, T.yellow, T.ink];
 
   // ── Empty state ──
@@ -134,7 +133,7 @@ const MembersCard = memo(({ referralCount, verifiedCount = 0, onShare }) => {
               0<Text style={styles.membersCountSub}> members</Text>
             </Text>
             <Text style={styles.membersSub}>
-              invite friends — you earn when they sort a card.
+              Invite friends to join your crew.
             </Text>
           </View>
           <TouchableOpacity style={styles.inviteBtn} onPress={onShare} activeOpacity={0.85}>
@@ -152,7 +151,7 @@ const MembersCard = memo(({ referralCount, verifiedCount = 0, onShare }) => {
         <View style={styles.emptyMembersBox}>
           <Ionicons name="people-outline" size={16} color={T.textFaint} />
           <Text style={styles.emptyMembersText}>
-            no members yet. share your code to get started.
+            No joins yet. Share your invite link or code to get started.
           </Text>
         </View>
       </View>
@@ -177,14 +176,14 @@ const MembersCard = memo(({ referralCount, verifiedCount = 0, onShare }) => {
             <View style={styles.membersStatusPill}>
               <View style={[styles.statusDot, { backgroundColor: T.success }]} />
               <Text style={styles.membersStatusText}>
-                {verifiedCount} verified
+                {verifiedCount} completed
               </Text>
             </View>
             {pendingCount > 0 && (
               <View style={styles.membersStatusPill}>
                 <View style={[styles.statusDot, { backgroundColor: T.yellow }]} />
                 <Text style={styles.membersStatusText}>
-                  {pendingCount} pending sort
+                  {pendingCount} awaiting first sort
                 </Text>
               </View>
             )}
@@ -192,11 +191,11 @@ const MembersCard = memo(({ referralCount, verifiedCount = 0, onShare }) => {
 
           {pendingCount > 0 ? (
             <Text style={styles.membersSub}>
-              +100 lands when they sort their first card.
+              A referral is complete after their first sort.
             </Text>
           ) : (
             <Text style={styles.membersSub}>
-              all {referralCount} members verified. 🎉
+              All {referralCount} referrals are complete.
             </Text>
           )}
         </View>

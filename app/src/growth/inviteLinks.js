@@ -11,12 +11,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export const PENDING_REF_KEY = "@tdc_pending_ref";
 export const INVITE_ORIGIN = "https://gettdc.pk";
+export const CREW_INVITE_OPTIONS = Object.freeze({ links: true, crew: true });
 const CODE = /^[A-Z0-9]{4,12}$/;
-const CHANNELS = new Set(["wa", "ig", "tt", "copy", "direct"]);
+const CHANNELS = new Set(["wa", "ig", "tt", "copy", "image", "direct"]);
 
 /** The invite code in a link (tdcapp://i/CODE, https://gettdc.pk/i/CODE?c=wa), or null. */
 export function inviteCodeFromUrl(url) {
-  const m = String(url || "").match(/^(?:tdcapp:\/\/|https:\/\/(?:www\.)?gettdc\.pk\/)i\/([A-Za-z0-9]{4,12})\/?(?:[?#].*)?$/);
+  const m = String(url || "").match(/^(?:tdcapp:\/\/|https:\/\/(?:(?:www|go)\.)?gettdc\.pk\/)i\/([A-Za-z0-9]{4,12})\/?(?:[?#].*)?$/);
   const code = m ? m[1].toUpperCase() : null;
   return code && CODE.test(code) ? code : null;
 }
@@ -33,15 +34,16 @@ export function storeLink(code, os = "android") {
 }
 
 /** The share link for a code and channel (wa, ig, tt, copy, direct); opts: { links (launchLinks on), os } */
-export function inviteLink(code, channel = "direct", { links = false, os = "android" } = {}) {
+export function inviteLink(code, channel = "direct", { links = false, os = "android", crew = false } = {}) {
   if (!links) return storeLink(code, os);
   const c = CHANNELS.has(channel) ? channel : "direct";
-  return `${INVITE_ORIGIN}/i/${encodeURIComponent(String(code || "").toUpperCase())}?c=${c}`;
+  return `${crew ? "https://go.gettdc.pk" : INVITE_ORIGIN}/i/${encodeURIComponent(String(code || "").toUpperCase())}?c=${c}`;
 }
 
 /** The share text (owner's copy, lowercase voice); opts as inviteLink */
 export function inviteMessage(code, channel = "direct", opts = {}) {
   const c = String(code || "").toUpperCase();
+  if (opts.crew) return `Join me on tdc, the student app.\n\nUse my referral code: ${c}\n\n${inviteLink(c, channel, opts)}`;
   return `join me on tdc, the student app.\n\nuse my code: ${c}\nyour friend gets 100 points and you get 150 when they join and verify their email.\n\n${inviteLink(c, channel, opts)}`;
 }
 
@@ -60,7 +62,7 @@ export async function handleInviteUrl(url, { storage = AsyncStorage, navigationR
   // signed out: the sign-in stack is mounted, open Signup (a guest keeps the code for whenever they sign up)
   try {
     const names = navigationRef?.isReady?.() ? navigationRef.getRootState()?.routeNames || [] : [];
-    if (guest !== "true" && names.includes("Signup")) navigationRef.navigate("Signup");
+    if (guest !== "true" && names.includes("Signup")) navigationRef.navigate("Signup", { ref: code });
   } catch { /* the code is saved anyway */ }
   return code;
 }

@@ -47,7 +47,7 @@ import { copyToClipboard } from '../utils/clipboard';
 // P1 (flags growthV2 / shareCards): invite links, WhatsApp first, the leaderboard, share cards
 import useFlag from '../hooks/useFlag';
 import { FLAGS } from '../api/upgradeFlags';
-import { inviteLink, inviteMessage } from '../growth/inviteLinks';
+import { CREW_INVITE_OPTIONS, inviteLink, inviteMessage } from '../growth/inviteLinks';
 import ReferralLeaderboard from './crew/ReferralLeaderboard';
 import ShareCardSheet from '../ui/ShareCard';
 import { funnel } from '../analytics/funnel';
@@ -192,10 +192,6 @@ const PointsScreen = () => {
   const navigation = useNavigation();
   const { token, user } = useContext(AuthContext);
   const growth = useFlag(FLAGS.growthV2) === true;
-  const cardsOn = useFlag(FLAGS.shareCards) === true;
-  // r9: gettdc.pk/i/ links only with launchLinks (gettdc.pk on Vercel); otherwise the store link that works today
-  const linksOn = useFlag('launchLinks') === true;
-  const linkOpts = React.useMemo(() => ({ links: linksOn, os: Platform.OS }), [linksOn]);
   const [cardOpen, setCardOpen] = useState(false);
   const { me, refresh: refreshEngagement } = useEngagement();
   const [ambassadorFormOpen, setAmbassadorFormOpen] = useState(false);
@@ -252,7 +248,6 @@ const PointsScreen = () => {
     rawCount,
     verifiedCount,
     pendingCount,
-    referees,
     refresh: refreshReferrals,
   } = useReferrals();
 
@@ -325,15 +320,6 @@ const PointsScreen = () => {
     if (isMounted.current) setRefreshing(false);
   }, [refreshEngagement, refreshReferrals]);
 
-  const getShareLink = useCallback(() => {
-    const code = referralCode || 'tdc';
-    if (growth && referralCode) return inviteLink(referralCode, 'direct', linkOpts); // P1: gettdc.pk/i/CODE once launchLinks is on, else the store link (r9)
-    if (Platform.OS === 'ios') {
-      return `${APP_STORE_URL}?referrer=utm_source%3Dshare%26utm_medium%3Dreferral%26utm_campaign%3D${code}`;
-    }
-    return `${PLAY_STORE_URL}&referrer=utm_source%3Dshare%26utm_medium%3Dreferral%26utm_campaign%3D${code}`;
-  }, [referralCode, growth, linkOpts]);
-
   const onShare = useCallback(async () => {
     if (!referralCode || shareInFlight.current) return;
     shareInFlight.current = true;
@@ -343,26 +329,20 @@ const PointsScreen = () => {
     ]).start();
 
     try {
-      const msg = growth && referralCode ? inviteMessage(referralCode, 'direct', linkOpts) :
-        `join the crew.\n\n` +
-        `use my code: ${referralCode || 'TDC'}\n\n` +
-        (ambassadorV2
-          ? `your friend gets 100 points and you get 150 when they join and verify their email.\n\n`
-          : `friend joins: you get +50. friend sorts a card: +100 more.\n\n`) +
-        `${getShareLink()}`;
+      const msg = inviteMessage(referralCode, 'direct', CREW_INVITE_OPTIONS);
       await Share.share({ message: msg, title: 'The Deft Crew' });
     } catch (e) {
       if (e.message !== 'User did not share') Alert.alert('Error', plainError(e, "Couldn't open sharing. Please try again."));
     } finally {
       shareInFlight.current = false;
     }
-  }, [referralCode, getShareLink, shareScale, growth, ambassadorV2]);
+  }, [referralCode, shareScale]);
 
-  // P1 (growthV2): WhatsApp first (most used in Pakistan); without WhatsApp, the normal share sheet
+  // Fall back to the system share sheet if WhatsApp is unavailable.
   const onShareWhatsApp = useCallback(async () => {
     if (!referralCode || shareInFlight.current) return;
     shareInFlight.current = true;
-    const text = inviteMessage(referralCode, 'wa', linkOpts);
+    const text = inviteMessage(referralCode, 'wa', CREW_INVITE_OPTIONS);
     try {
       const url = `whatsapp://send?text=${encodeURIComponent(text)}`;
       await Linking.openURL(url).catch(() => Share.share({ message: text, title: 'The Deft Crew' }));
@@ -371,7 +351,7 @@ const PointsScreen = () => {
     } finally {
       shareInFlight.current = false;
     }
-  }, [referralCode, linkOpts]);
+  }, [referralCode]);
 
   const copyCode = useCallback(async () => {
     if (!referralCode) return;
@@ -440,6 +420,7 @@ const PointsScreen = () => {
             <MembersCard
               referralCount={rawCount}
               verifiedCount={verifiedCount}
+              pendingCount={pendingCount}
               onShare={onShare}
             />
 
@@ -459,31 +440,31 @@ const PointsScreen = () => {
               </Text>
 
               {!!referralCode && <View style={styles.shareActions}>
-                {growth && (
-                  <TouchableOpacity onPress={onShareWhatsApp} style={[styles.shareBtn, styles.sharePrimary]} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="share on whatsapp">
-                      <Ionicons name="logo-whatsapp" size={18} color={T.ink} />
-                      <Text style={styles.shareText}>Share on WhatsApp</Text>
-                  </TouchableOpacity>
-                )}
+                <TouchableOpacity onPress={onShareWhatsApp} style={[styles.shareBtn, styles.sharePrimary]} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="share on whatsapp">
+                  <Ionicons name="logo-whatsapp" size={18} color={T.ink} />
+                  <Text style={styles.shareText}>Share on WhatsApp</Text>
+                </TouchableOpacity>
 
                 <Animated.View style={{ transform: [{ scale: shareScale }] }}>
-                  <TouchableOpacity onPress={onShare} style={[styles.shareBtn, !growth && styles.sharePrimary]} activeOpacity={0.85} accessibilityRole="button">
+                  <TouchableOpacity onPress={onShare} style={styles.shareBtn} activeOpacity={0.85} accessibilityRole="button">
                       <Ionicons name="share-social-outline" size={18} color={T.ink} />
-                      <Text style={styles.shareText}>{growth ? 'More ways to share' : 'Share my code'}</Text>
+                      <Text style={styles.shareText}>More ways to share</Text>
                   </TouchableOpacity>
                 </Animated.View>
-                {cardsOn && (
-                  <TouchableOpacity onPress={() => { if (!shareInFlight.current) setCardOpen(true); }} accessibilityRole="button" accessibilityLabel="Share as an image" style={styles.shareBtn}>
+                <TouchableOpacity onPress={() => { if (!shareInFlight.current) setCardOpen(true); }} accessibilityRole="button" accessibilityLabel="Share as an image" style={styles.shareBtn}>
                     <Ionicons name="image-outline" size={18} color={T.ink} />
                     <Text style={styles.shareText}>Share as an image</Text>
-                  </TouchableOpacity>
-                )}
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => copyToClipboard(inviteLink(referralCode, 'copy', CREW_INVITE_OPTIONS), { title: 'Copied', message: 'Your invite link is in your clipboard.' })} style={styles.shareBtn} accessibilityRole="button">
+                  <Ionicons name="link-outline" size={18} color={T.ink} />
+                  <Text style={styles.shareText}>Copy invite link</Text>
+                </TouchableOpacity>
               </View>}
             </View>
 
             {/* ── P1-4: top inviters (growthV2) ── */}
             {growth && <ReferralLeaderboard universityId={user?.university?._id || user?.university || null} />}
-            {cardsOn && !!referralCode && (
+            {!!referralCode && (
               <ShareCardSheet visible={cardOpen} onClose={() => setCardOpen(false)} variant="invite" code={referralCode} onShared={(v) => funnel(`share_card_${String(v).toLowerCase()}`)} />
             )}
 

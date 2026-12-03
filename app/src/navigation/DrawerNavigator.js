@@ -14,7 +14,6 @@ import {
   StyleSheet,
   Alert,
   TouchableOpacity,
-  TextInput,
   Animated,
   Easing,
   Dimensions,
@@ -765,10 +764,6 @@ function CustomDrawerContent(props) {
 // CUSTOM HEADER
 // ============================================================
 function CustomHeader({ navigation }) {
-  const headerSearchOn = useFlag('headerSearch') === true; // P5-6: the search button (off: no button, as before)
-  const [searchVisible, setSearchVisible] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const searchWidth = useRef(new Animated.Value(0)).current;
   const headerOpacity = useRef(new Animated.Value(0)).current;
   const headerTranslateY = useRef(new Animated.Value(-20)).current;
   const { unreadCount, updateUnreadCount, token, isGuest } = useContext(AuthContext);
@@ -776,7 +771,6 @@ function CustomHeader({ navigation }) {
   const [notifVisible, setNotifVisible] = useState(false);
   const [streakSheetVisible, setStreakSheetVisible] = useState(false);
   const pulseAnim = useRef(new Animated.Value(1)).current;
-  const searchScale = useRef(new Animated.Value(0.8)).current;
   const { me } = useEngagement();
   const pointsBalance = typeof me?.points?.balance === 'number' ? me.points.balance : null;
 
@@ -840,59 +834,6 @@ function CustomHeader({ navigation }) {
     };
   }, [showUnreadBadge, pulseAnim]);
 
-  const toggleSearch = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-
-    if (searchVisible) {
-      Animated.parallel([
-        Animated.timing(searchWidth, {
-          toValue: 0,
-          duration: 250,
-          easing: Easing.bezier(0.22, 1, 0.36, 1),
-          useNativeDriver: false,
-        }),
-        Animated.timing(searchScale, {
-          toValue: 0.8,
-          duration: 250,
-          easing: Easing.bezier(0.22, 1, 0.36, 1),
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        setSearchVisible(false);
-        setSearchQuery('');
-        searchScale.setValue(0.8);
-      });
-    } else {
-      setSearchVisible(true);
-      Animated.parallel([
-        Animated.timing(searchWidth, {
-          toValue: width * 0.55,
-          duration: 250,
-          easing: Easing.bezier(0.22, 1, 0.36, 1),
-          useNativeDriver: false,
-        }),
-        Animated.timing(searchScale, {
-          toValue: 1,
-          duration: 250,
-          easing: Easing.bezier(0.22, 1, 0.36, 1),
-          useNativeDriver: true,
-        }),
-      ]).start();
-    }
-  }, [searchVisible, searchWidth, searchScale]);
-
-  const submitSearch = () => {
-    const trimmedQuery = searchQuery.trim();
-    if (!trimmedQuery) return;
-
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    navigation.navigate('Brands', {
-      query: trimmedQuery,
-      timestamp: Date.now(),
-    });
-    toggleSearch();
-  };
-
   useEffect(() => {
     const unsubscribe = navigation.addListener('focus', () => {
       if (token && !isGuest) {
@@ -934,92 +875,39 @@ function CustomHeader({ navigation }) {
         </TouchableOpacity>
 
         <View style={styles.headerCenter}>
-          {searchVisible ? (
-            <Animated.View
-              style={[
-                styles.headerSearchWrap,
-                {
-                  width: searchWidth,
-                  transform: [{ scale: searchScale }],
-                },
-              ]}
-            >
-              <Ionicons name="search-outline" size={18} color={T.textFaint} style={styles.searchIcon} />
-              <TextInput
-                style={styles.headerInput}
-                placeholder="search brands"
-                placeholderTextColor={T.textFaint}
-                autoFocus
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                onSubmitEditing={submitSearch}
-                returnKeyType="search"
-              />
-            </Animated.View>
-          ) : (
-            <View style={styles.logoContainer} accessibilityRole="header" accessibilityLabel="tdc">
-              <Text style={styles.headerAppTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                tdc<Text style={{ color: T.yellow }}>.</Text>
-              </Text>
-            </View>
-          )}
+          <View style={styles.logoContainer} accessibilityRole="header" accessibilityLabel="tdc">
+            <Text style={styles.headerAppTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              tdc<Text style={{ color: T.yellow }}>.</Text>
+            </Text>
+          </View>
         </View>
 
         <View style={styles.headerRight}>
-          {/* P5-6 (flag headerSearch, off): close the brand search without searching */}
-          {searchVisible && headerSearchOn && (
-            <TouchableOpacity
-              onPress={toggleSearch}
-              style={styles.headerCircleBtn}
-              hitSlop={4}
-              accessibilityRole="button"
-              accessibilityLabel="close search"
-            >
-              <Ionicons name="close" size={19} color={T.ink} />
-            </TouchableOpacity>
+          {!isGuest && (
+            <StreakChip onPress={() => setStreakSheetVisible(true)} />
           )}
-          {!searchVisible && (
-            <>
-              {/* P5-6 (flag headerSearch, off): the header's brand search (owner: add the button). fix/app-batch1:
-                  restored (377e3e5 had removed it, leaving only the close button: search couldn't be opened) */}
-              {headerSearchOn && (
-                <TouchableOpacity
-                  onPress={toggleSearch}
-                  style={styles.headerCircleBtn}
-                  hitSlop={4}
-                  accessibilityRole="button"
-                  accessibilityLabel="search brands"
-                >
-                  <Ionicons name="search-outline" size={19} color={T.ink} />
-                </TouchableOpacity>
-              )}
-              {!isGuest && (
-                <StreakChip onPress={() => setStreakSheetVisible(true)} />
-              )}
-              <TouchableOpacity
-                onPress={handleNotificationPress}
-                style={styles.headerCircleBtn}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  isGuest
-                    ? 'notifications, sign in required'
-                    : unreadCount > 0
-                    ? `notifications, ${unreadCount} new`
-                    : 'notifications'
-                }
-              >
-                <Ionicons name="notifications-outline" size={19} color={T.ink} />
-                {!isGuest && unreadCount > 0 && (
-                  <Animated.View style={[styles.badges, { transform: [{ scale: pulseAnim }] }]} />
-                )}
-                {isGuest && (
-                  <View style={styles.guestLockBadge}>
-                    <Ionicons name="lock-closed" size={8} color={T.white} />
-                  </View>
-                )}
-              </TouchableOpacity>
-            </>
-          )}
+          <TouchableOpacity
+            onPress={handleNotificationPress}
+            style={styles.headerCircleBtn}
+            accessibilityRole="button"
+            accessibilityLabel={
+              isGuest
+                ? 'notifications, sign in required'
+                : unreadCount > 0
+                ? `notifications, ${unreadCount} new`
+                : 'notifications'
+            }
+          >
+            <Ionicons name="notifications-outline" size={19} color={T.ink} />
+            {!isGuest && unreadCount > 0 && (
+              <Animated.View style={[styles.badges, { transform: [{ scale: pulseAnim }] }]} />
+            )}
+            {isGuest && (
+              <View style={styles.guestLockBadge}>
+                <Ionicons name="lock-closed" size={8} color={T.white} />
+              </View>
+            )}
+          </TouchableOpacity>
         </View>
       </Animated.View>
 
@@ -1720,27 +1608,6 @@ const styles = StyleSheet.create({
     fontFamily: F.bodyBold,
     fontSize: 14,
     color: T.ink,
-  },
-  headerSearchWrap: {
-    height: 40,
-    backgroundColor: T.card,
-    borderWidth: 1,
-    borderColor: T.line,
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  searchIcon: {
-    marginRight: 8,
-  },
-  headerInput: {
-    flex: 1,
-    fontFamily: F.body,
-    fontSize: 14,
-    color: T.ink,
-    padding: 0,
-    margin: 0,
   },
   // Unread notifications: a yellow dot (no number)
   badges: {

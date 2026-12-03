@@ -1,6 +1,6 @@
 // ui/ShareCard.js: branded share cards (P1-5, flag shareCards). One card, shown in a sheet as a preview and shared as
 // a 1080×1350 PNG (react-native-view-shot + expo-sharing). Every card has the tdc mark, a QR code and the student's
-// invite link (gettdc.pk/i/<CODE>), so each share brings people to tdc.
+// invite link (go.gettdc.pk/i/<CODE>), so each share brings people to tdc.
 // Variants (only real data; nothing personal):
 //   invite       "join me on tdc" + the code
 //   levelUp      data.level: "I just reached <level> on tdc"
@@ -18,7 +18,7 @@ import * as Sharing from "expo-sharing";
 import QRCode from "react-native-qrcode-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
-import { inviteLink } from "../growth/inviteLinks";
+import { CREW_INVITE_OPTIONS, inviteLink } from "../growth/inviteLinks";
 import useFlag from "../hooks/useFlag";
 
 const W = 300; // preview width; captured at 1080 × 1350 (4:5)
@@ -36,8 +36,8 @@ function lines(variant, data) {
 export function ShareCardView({ variant = "invite", code, data, links = false, width = W }) {
   const scale = width / W;
   const own = variant === "confession" && /^https:\/\//.test(String(data?.url || ""));
-  // r9: the QR is gettdc.pk/i/<code> only with launchLinks on; otherwise the store page (works today)
-  const link = own ? String(data.url) : inviteLink(code, "direct", { links, os: Platform.OS });
+  // Crew invitation cards always use the Crew link. Other sharing variants keep their existing link policy.
+  const link = own ? String(data.url) : variant === "invite" && code ? inviteLink(code, "image", CREW_INVITE_OPTIONS) : inviteLink(code, "direct", { links, os: Platform.OS });
   if (own) code = null;
   const t = lines(variant, data);
   return (

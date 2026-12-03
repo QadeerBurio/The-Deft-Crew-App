@@ -15,6 +15,7 @@
     },
     "ios": {  
       "supportsTablet": true,
+      "associatedDomains": ["applinks:go.gettdc.pk"],
       "bundleIdentifier": "com.aqkhan110.tdc",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "TDC uses the microphone to record and send voice messages in chats.",
@@ -65,6 +66,12 @@
         {
           "action": "VIEW",
           "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "go.gettdc.pk", "pathPrefix": "/i/" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
           "data": [
             {
               "scheme": "tdcapp"
@@ -82,7 +89,7 @@
       ]
     },
     "web": {
-      "output": "static"
+      "output": "single"
     },
     "plugins": [
       "@react-native-community/datetimepicker",
