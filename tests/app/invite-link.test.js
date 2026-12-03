@@ -33,7 +33,7 @@ const asMock = { "@react-native-async-storage/async-storage": { __esModule: true
   const msgOff = L.inviteMessage("aisha1", "wa");
   ok(msgOff.includes("use my code: AISHA1") && !msgOff.includes("gettdc.pk") && msgOff.endsWith(L.storeLink("AISHA1")), "…the share text keeps the code and has no gettdc.pk link", msgOff);
   const crewMessage = L.inviteMessage("aisha1", "wa", L.CREW_INVITE_OPTIONS);
-  ok(crewMessage.includes("referral code: AISHA1") && crewMessage.endsWith("https://go.gettdc.pk/i/AISHA1?c=wa"), "Crew share includes the code and the go.gettdc.pk link");
+  ok(crewMessage.includes("referral code at signup:\n*AISHA1*") && crewMessage.split("\n\n").includes("Download the app: https://go.gettdc.pk") && crewMessage.includes("student discounts") && L.inviteLink("AISHA1", "copy", L.CREW_INVITE_OPTIONS) === "https://go.gettdc.pk", "Crew share includes the code and the go.gettdc.pk link");
   ok(L.inviteCodeFromUrl("https://go.gettdc.pk/i/AISHA1?c=wa") === "AISHA1", "Crew link pre-fills its referral code");
   const parse = [["tdcapp://i/aisha1", "AISHA1"], ["https://gettdc.pk/i/AISHA1?c=wa", "AISHA1"], ["https://www.gettdc.pk/i/abc123/", "ABC123"], ["https://evil.example/i/AISHA1", null], ["tdcapp://post/123", null], ["https://gettdc.pk/i/a", null]];
   ok(parse.every(([u, want]) => L.inviteCodeFromUrl(u) === want), "link parsing: tdcapp:// and gettdc.pk only, codes 4–12 letters / digits", JSON.stringify(parse.map(([u]) => L.inviteCodeFromUrl(u))));
@@ -141,11 +141,11 @@ const asMock = { "@react-native-async-storage/async-storage": { __esModule: true
     await tick();
     const qr = H.find(m.tree, (x) => x.type === "QRCode");
     const shot = H.find(m.tree, (x) => x.type === "ViewShot");
-    ok(qr && qr.props.value === "https://go.gettdc.pk/i/AISHA1?c=image" && H.textOf(m.tree).includes("code AISHA1") && H.textOf(m.tree).includes("join me on tdc"), "invite card includes the code and the Crew invite QR with launchLinks off", qr && qr.props.value);
+    ok(qr && qr.props.value === "https://go.gettdc.pk" && H.textOf(m.tree).includes("code AISHA1") && H.textOf(m.tree).includes("join me on tdc"), "invite card includes the code and the Crew invite QR with launchLinks off", qr && qr.props.value);
     linksOn = true;
     const mOn = mount(React.createElement(SC.default, { visible: true, onClose() {}, variant: "invite", code: "aisha1" }));
     await tick();
-    ok(H.find(mOn.tree, (x) => x.type === "QRCode")?.props.value === "https://go.gettdc.pk/i/AISHA1?c=image", "…launchLinks on: a QR of the gettdc.pk invite link");
+    ok(H.find(mOn.tree, (x) => x.type === "QRCode")?.props.value === "https://go.gettdc.pk", "…launchLinks on: a QR of the gettdc.pk invite link");
     mOn.unmount(); linksOn = false;
     ok(shot && shot.props.options.width === 1080 && shot.props.options.height === 1350, "captured at 1080 × 1350");
     ok(qr.props.size < 64, "image preview scales down on a narrow screen");
@@ -170,9 +170,8 @@ const asMock = { "@react-native-async-storage/async-storage": { __esModule: true
   const su = H.read("app/src/screens/SignupScreen.js");
   ok(/<InviteCodeExtras code=\{referralCode\} onCode=\{setReferralCode\}/.test(su) && /await api\.post\("\/auth\/signup", body[^\n]*\n\s*clearPendingRef\(\);/.test(su), "Signup: the extras under the code field; the saved code cleared once the account exists");
   const pts = H.read("app/src/components/Points.js");
-  ok(pts.includes("inviteMessage(referralCode, 'direct', CREW_INVITE_OPTIONS)") && pts.includes("inviteMessage(referralCode, 'wa', CREW_INVITE_OPTIONS)") && pts.includes("inviteLink(referralCode, 'copy', CREW_INVITE_OPTIONS)"), "Crew uses the same referral link for system sharing, WhatsApp and copy");
-  ok(pts.includes("Share as an image") && pts.includes('variant="invite" code={referralCode}'), "Crew offers image sharing with the referral code");
-  ok(/Linking\.openURL\(url\)\.catch\(\(\) => Share\.share\(/.test(pts), "a failed WhatsApp open falls back to native sharing");
+  ok(pts.includes("inviteMessage(referralCode, 'direct', CREW_INVITE_OPTIONS)") && pts.includes("inviteLink(referralCode, 'copy', CREW_INVITE_OPTIONS)"), "Crew uses the same referral link for sharing and copy");
+  ok(pts.includes('onShareMessage={onShare}') && pts.includes('variant="invite" code={referralCode}'), "Crew opens the format chooser with the referral code");
   ok(/'friend joins: \+50 pts\. friend sorts first card: \+100 more\.'/.test(pts), "…flag off: today's code hint unchanged");
   ok(/\? 'your friend gets 100 points and you get 150 when they join and verify their email\.'/.test(pts) && !/you both get 100 points/.test(pts), "…growthV2 code hint: the owner's reward line (friend 100, you 150, after the e-mail is verified)");
   // P1 follow-up: the App Store link is country-neutral for everyone (it was the Brazil store page)

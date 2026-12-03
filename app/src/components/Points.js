@@ -260,7 +260,6 @@ const PointsScreen = () => {
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const headerFade = useRef(new Animated.Value(0)).current;
-  const shareScale = useRef(new Animated.Value(1)).current;
   const shareInFlight = useRef(false);
   const heroPulse = useRef(new Animated.Value(1)).current;
   const isMounted = useRef(true);
@@ -326,29 +325,9 @@ const PointsScreen = () => {
   const onShare = useCallback(async () => {
     if (!referralCode || shareInFlight.current) return;
     shareInFlight.current = true;
-    Animated.sequence([
-      Animated.timing(shareScale, { toValue: 0.95, duration: 60, useNativeDriver: true }),
-      Animated.timing(shareScale, { toValue: 1, duration: 60, useNativeDriver: true }),
-    ]).start();
-
     try {
       const msg = inviteMessage(referralCode, 'direct', CREW_INVITE_OPTIONS);
       await Share.share({ message: msg, title: 'The Deft Crew' });
-    } catch (e) {
-      if (e.message !== 'User did not share') Alert.alert('Error', plainError(e, "Couldn't open sharing. Please try again."));
-    } finally {
-      shareInFlight.current = false;
-    }
-  }, [referralCode, shareScale]);
-
-  // Fall back to the system share sheet if WhatsApp is unavailable.
-  const onShareWhatsApp = useCallback(async () => {
-    if (!referralCode || shareInFlight.current) return;
-    shareInFlight.current = true;
-    const text = inviteMessage(referralCode, 'wa', CREW_INVITE_OPTIONS);
-    try {
-      const url = `whatsapp://send?text=${encodeURIComponent(text)}`;
-      await Linking.openURL(url).catch(() => Share.share({ message: text, title: 'The Deft Crew' }));
     } catch (e) {
       if (e.message !== 'User did not share') Alert.alert('Error', plainError(e, "Couldn't open sharing. Please try again."));
     } finally {
@@ -425,7 +404,7 @@ const PointsScreen = () => {
               verifiedCount={verifiedCount}
               pendingCount={pendingCount}
               heldCount={heldCount}
-              onShare={onShare}
+              onShare={() => { if (referralCode) setCardOpen(true); }}
             /> : (
               <View style={styles.membersCard}>
                 <Text style={styles.membersLabel}>your crew</Text>
@@ -456,24 +435,13 @@ const PointsScreen = () => {
               </Text>
 
               {!!referralCode && <View style={styles.shareActions}>
-                <TouchableOpacity onPress={onShareWhatsApp} style={[styles.shareBtn, styles.sharePrimary]} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="share on whatsapp">
-                  <Ionicons name="logo-whatsapp" size={18} color={T.ink} />
-                  <Text style={styles.shareText}>Share on WhatsApp</Text>
+                <TouchableOpacity onPress={() => setCardOpen(true)} style={[styles.shareBtn, styles.sharePrimary, styles.shareAction]} activeOpacity={0.85} accessibilityRole="button">
+                  <Ionicons name="share-social-outline" size={18} color={T.ink} />
+                  <Text style={styles.shareText}>Share</Text>
                 </TouchableOpacity>
-
-                <Animated.View style={{ transform: [{ scale: shareScale }] }}>
-                  <TouchableOpacity onPress={onShare} style={styles.shareBtn} activeOpacity={0.85} accessibilityRole="button">
-                      <Ionicons name="share-social-outline" size={18} color={T.ink} />
-                      <Text style={styles.shareText}>More ways to share</Text>
-                  </TouchableOpacity>
-                </Animated.View>
-                <TouchableOpacity onPress={() => { if (!shareInFlight.current) setCardOpen(true); }} accessibilityRole="button" accessibilityLabel="Share as an image" style={styles.shareBtn}>
-                    <Ionicons name="image-outline" size={18} color={T.ink} />
-                    <Text style={styles.shareText}>Share as an image</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => copyToClipboard(inviteLink(referralCode, 'copy', CREW_INVITE_OPTIONS), { title: 'Copied', message: 'Your invite link is in your clipboard.' })} style={styles.shareBtn} accessibilityRole="button">
+                <TouchableOpacity onPress={() => copyToClipboard(inviteLink(referralCode, 'copy', CREW_INVITE_OPTIONS), { title: 'Copied', message: 'Your invite link is in your clipboard.' })} style={[styles.shareBtn, styles.shareAction]} accessibilityRole="button">
                   <Ionicons name="link-outline" size={18} color={T.ink} />
-                  <Text style={styles.shareText}>Copy invite link</Text>
+                  <Text style={styles.shareText}>Copy link</Text>
                 </TouchableOpacity>
               </View>}
             </View>
@@ -481,7 +449,7 @@ const PointsScreen = () => {
             {/* ── P1-4: top inviters (growthV2) ── */}
             {growth && <ReferralLeaderboard universityId={user?.university?._id || user?.university || null} />}
             {!!referralCode && (
-              <ShareCardSheet visible={cardOpen} onClose={() => setCardOpen(false)} variant="invite" code={referralCode} onShared={(v) => funnel(`share_card_${String(v).toLowerCase()}`)} />
+              <ShareCardSheet visible={cardOpen} onClose={() => setCardOpen(false)} variant="invite" code={referralCode} onShareMessage={onShare} onShared={(v) => funnel(`share_card_${String(v).toLowerCase()}`)} />
             )}
 
             {/* ── WAYS TO EARN ── */}

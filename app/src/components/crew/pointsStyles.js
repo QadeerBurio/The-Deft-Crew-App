@@ -153,7 +153,8 @@ export const styles = StyleSheet.create({
     borderWidth: 1, borderColor: T.line,
   },
   codeHint: { fontSize: 12, color: T.textMuted, fontFamily: F.bodyMedium, marginTop: 10, lineHeight: 17 },
-  shareActions: { marginTop: 14, gap: 8 },
+  shareActions: { flexDirection: "row", marginTop: 14, gap: 8 },
+  shareAction: { flex: 1 },
   shareBtn: {
     minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.sand,
     flexDirection: 'row', paddingHorizontal: 14, paddingVertical: 12,

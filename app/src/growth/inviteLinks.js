@@ -11,7 +11,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export const PENDING_REF_KEY = "@tdc_pending_ref";
 export const INVITE_ORIGIN = "https://gettdc.pk";
-export const CREW_INVITE_OPTIONS = Object.freeze({ links: true, crew: true });
+export const CREW_INVITE_OPTIONS = Object.freeze({ crew: true });
+const CREW_STORE_URL = "https://go.gettdc.pk";
 const CODE = /^[A-Z0-9]{4,12}$/;
 const CHANNELS = new Set(["wa", "ig", "tt", "copy", "image", "direct"]);
 
@@ -35,15 +36,23 @@ export function storeLink(code, os = "android") {
 
 /** The share link for a code and channel (wa, ig, tt, copy, direct); opts: { links (launchLinks on), os } */
 export function inviteLink(code, channel = "direct", { links = false, os = "android", crew = false } = {}) {
+  if (crew) return CREW_STORE_URL;
   if (!links) return storeLink(code, os);
   const c = CHANNELS.has(channel) ? channel : "direct";
-  return `${crew ? "https://go.gettdc.pk" : INVITE_ORIGIN}/i/${encodeURIComponent(String(code || "").toUpperCase())}?c=${c}`;
+  return `${INVITE_ORIGIN}/i/${encodeURIComponent(String(code || "").toUpperCase())}?c=${c}`;
 }
 
 /** The share text (owner's copy, lowercase voice); opts as inviteLink */
 export function inviteMessage(code, channel = "direct", opts = {}) {
   const c = String(code || "").toUpperCase();
-  if (opts.crew) return `Join me on tdc, the student app.\n\nUse my referral code: ${c}\n\n${inviteLink(c, channel, opts)}`;
+  if (opts.crew) {
+    return [
+      "You're invited to join tdc. The app is built for students.",
+      "Discover student discounts, explore internships and jobs, build your resume, and connect with your campus community.",
+      "Download the app: " + inviteLink(c, channel, opts),
+      "Enter my referral code at signup:\n*" + c + "*",
+    ].join("\n\n");
+  }
   return `join me on tdc, the student app.\n\nuse my code: ${c}\nyour friend gets 100 points and you get 150 when they join and verify their email.\n\n${inviteLink(c, channel, opts)}`;
 }
 
