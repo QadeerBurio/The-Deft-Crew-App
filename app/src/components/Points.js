@@ -248,6 +248,7 @@ const PointsScreen = () => {
     rawCount,
     verifiedCount,
     pendingCount,
+    heldCount,
     refresh: refreshReferrals,
   } = useReferrals();
 
@@ -416,11 +417,12 @@ const PointsScreen = () => {
               pulse={heroPulse}
             />
 
-            {/* ── MEMBERS — uses rawCount / verifiedCount ── */}
+            {/* ── MEMBERS — joined (rawCount), verified, waiting for the e-mail code, held by the daily cap ── */}
             <MembersCard
               referralCount={rawCount}
               verifiedCount={verifiedCount}
               pendingCount={pendingCount}
+              heldCount={heldCount}
               onShare={onShare}
             />
 
