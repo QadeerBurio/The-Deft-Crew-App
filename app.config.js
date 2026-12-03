@@ -19,11 +19,23 @@ module.exports = ({ config }) => {
     );
   }
 
+  // fix/app-batch3: Sentry source maps. The @sentry/react-native plugin (app.json) adds the upload step to the native
+  // builds; that step fails the build without its credentials. They come from the EAS environment (SENTRY_AUTH_TOKEN,
+  // SENTRY_ORG, SENTRY_PROJECT): when one is missing the plugin is left out for this build (no upload, the build
+  // succeeds) and the build log says so. Crash reporting itself works either way (EXPO_PUBLIC_SENTRY_DSN); without
+  // the upload, stack traces stay minified. Names only: a value is never printed.
+  const sentryMissing = ["SENTRY_AUTH_TOKEN", "SENTRY_ORG", "SENTRY_PROJECT"].filter((k) => !String(process.env[k] || "").trim());
+  const isSentryPlugin = (p) => (Array.isArray(p) ? p[0] : p) === "@sentry/react-native";
+  const basePlugins = (config.plugins || []).filter((p) => !(sentryMissing.length && isSentryPlugin(p)));
+  if (sentryMissing.length && process.env.EAS_BUILD === "true") {
+    console.warn(`tdc: warning: Sentry source maps will not be uploaded for this build (${sentryMissing.join(", ")} not set in the EAS environment). The build continues; crash reports will have minified stack traces.`);
+  }
+
   return {
     ...config,
 
     plugins: [
-      ...(config.plugins || []),
+      ...basePlugins,
 
       ...(configured
         ? [

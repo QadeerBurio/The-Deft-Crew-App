@@ -34,7 +34,8 @@ function makeReact() {
   const React = {
     createElement: (type, props, ...children) => ({ type, props: { ...(props || {}), children: children.length <= 1 ? children[0] : children } }),
     Fragment: "Fragment",
-    // a class component base (ui/ErrorBoundary is one; fix/app-batch1): enough to define one, not to render it here
+    // a class component base (ui/ErrorBoundary is one; fix/app-batch1). Rendered since fix/app-batch3 (one instance per
+    // place in the tree, render(); setState re-renders); error boundaries don't catch here (getDerivedStateFromError isn't run)
     Component: class Component { constructor(props) { this.props = props; this.state = {}; } setState(u) { this.state = { ...this.state, ...(typeof u === "function" ? u(this.state) : u) }; } },
     // a Provider hands its value to everything rendered after it (and keeps it on the tree as props.value)
     createContext: (dflt) => {
@@ -63,10 +64,25 @@ function makeReact() {
   };
   React.useLayoutEffect = React.useEffect;
   React.default = React;
+  const instances = new Map();
   const expand = (el, p) => {
     if (el == null || typeof el !== "object") return el;
     if (Array.isArray(el)) return el.map((c, k) => expand(c, `${p}.${k}`));
+    if (typeof el.type === "function" && el.type.prototype && typeof el.type.prototype.render === "function") {
+      const np = p + "/" + (el.type.name || "C");
+      let inst = instances.get(np);
+      if (!inst) {
+        inst = new el.type(el.props);
+        const base = inst.setState.bind(inst); const root = np.split("/")[0];
+        inst.setState = (u) => { base(u); roots.get(root)?.(); };
+        instances.set(np, inst);
+      }
+      inst.props = el.props;
+      renders[el.type.name] = (renders[el.type.name] || 0) + 1;
+      return expand(inst.render(), np);
+    }
     if (typeof el.type === "function") { const prev = cur; const np = p + "/" + (el.type.name || "C"); cur = { path: np, i: 0 }; renders[el.type.name] = (renders[el.type.name] || 0) + 1; const out = el.type(el.props); cur = prev; return expand(out, np); }
+    if (!el.props) return null; // not an element (a stand-in's return value, a promise): renders nothing
     return { type: el.type, props: { ...el.props, children: expand(el.props.children, p + "." + (el.type?.displayName || el.type)) } };
   };
   const mount = (element) => {
@@ -78,6 +94,7 @@ function makeReact() {
       rerender: (el) => { if (el) element = el; render(); },
       unmount: () => {
         roots.delete(root);
+        for (const k of [...instances.keys()]) if (k.startsWith(root)) instances.delete(k);
         for (const [p, list] of hooks) {
           if (!p.startsWith(root)) continue;
           list.forEach((s) => { if (s && s.fx && s.cleanup) { s.cleanup(); s.cleanup = null; } });
