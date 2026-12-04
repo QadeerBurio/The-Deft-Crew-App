@@ -18,27 +18,20 @@ import {
   useWindowDimensions,
   Easing,
   FlatList,
-  Image,
-  KeyboardAvoidingView,
   Linking,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
-  Keyboard,
-  TouchableWithoutFeedback,
 } from "react-native";
 import RemoteImage from "../../ui/RemoteImage";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import * as ImagePicker from "expo-image-picker";
 import axios from "axios";
 import { useQueryClient } from "@tanstack/react-query";
 import { useOpenFromParams } from "../../engagement/hooks/useOpenFromParams";
@@ -144,9 +137,6 @@ export default function EventsScreen() {
   const [showApplied, setShowApplied] = useState(false);
   const [appliedEventsData, setAppliedEventsData] = useState([]);
   const [userEventsCount, setUserEventsCount] = useState(0);
-  const [isModalVisible, setModalVisible] = useState(false);
-  const [selectedImage, setSelectedImage] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
   const [loadError, setLoadError] = useState(false);
 
   // Dynamic categories fetched from backend
@@ -157,21 +147,6 @@ export default function EventsScreen() {
   const filterOpacity = useRef(new Animated.Value(0)).current;
   const filterTranslate = useRef(new Animated.Value(20)).current;
   const listOpacity = useRef(new Animated.Value(0)).current;
-
-  const [form, setForm] = useState({
-    title: "",
-    university: "",
-    city: "",
-    type: "Hackathons",
-    prize: "",
-    deadline: "",
-    description: "",
-    location: "",
-    contact: "",
-    date: "",
-    teamSize: "",
-    registrationUrl: "",
-  });
 
   // events v2: category templates (labels for event details) and "send proof again"
   const [templates, setTemplates] = useState(cachedTemplates());
@@ -228,58 +203,6 @@ export default function EventsScreen() {
       a.localeCompare(b, undefined, { sensitivity: "base" })
     )];
   }, [events, categories]);
-
-  const pickImage = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [16, 9],
-      quality: 0.8,
-    });
-    if (!result.canceled) {
-      setSelectedImage(result.assets[0].uri);
-    }
-  };
-
-  const handlePostEvent = async () => {
-    if (!requireAccount()) return;
-    if (!form.title || !form.university || !form.date) {
-      Alert.alert("Validation Error", "Please fill required fields (Title, University, Date).");
-      return;
-    }
-    try {
-      setSubmitting(true);
-      await axios.post(
-        `${API_BASE}/create`,
-        { ...form, image: selectedImage },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      Alert.alert("Success", "Event created successfully.");
-      setModalVisible(false);
-      setForm({
-        title: "",
-        university: "",
-        city: "",
-        type: "Hackathons",
-        prize: "",
-        deadline: "",
-        description: "",
-        location: "",
-        contact: "",
-        date: "",
-        teamSize: "",
-        registrationUrl: "",
-      });
-      setSelectedImage(null);
-      fetchEvents();
-      fetchCategories();
-    } catch (error) {
-      Alert.alert("Error", plainError(error, "Failed to post event."));
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const handleRegister = (eventItem) => {
     if (!eventItem) return;
@@ -1289,300 +1212,6 @@ export default function EventsScreen() {
               </>
             )}
           </View>
-        </View>
-      </Modal>
-
-      {/* ═══════════════════════════════════════════════════════════ */}
-      {/* CREATE EVENT MODAL */}
-      {/* ═══════════════════════════════════════════════════════════ */}
-      <Modal
-        visible={isModalVisible}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setModalVisible(false)}
-        statusBarTranslucent={true}
-      >
-        <View style={styles.modalScreen}>
-          <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
-          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-            <View style={styles.modalContainer}>
-              <LinearGradient
-                colors={[COLORS.gradientStart, COLORS.gradientEnd]}
-                style={[styles.modalHero, { paddingTop: (insets.top || 0) + 12 }]}
-              >
-                <View style={styles.modalHeroTop}>
-                  <View style={styles.modalHeroTitleRow}>
-                    <Ionicons name="add-circle-outline" size={24} color={COLORS.accent} />
-                    <Text style={styles.modalHeroTitle}>create event</Text>
-                  </View>
-                  <TouchableOpacity
-                    style={styles.modalClose}
-                    onPress={() => setModalVisible(false)}
-                    activeOpacity={0.86}
-                    accessibilityRole="button"
-                    accessibilityLabel="close create event"
-                  >
-                    <Ionicons name="close" size={25} color={COLORS.accent} />
-                  </TouchableOpacity>
-                </View>
-                <Text style={styles.modalHeroSubtitle}>
-                  Publish an event and connect with your campus community
-                </Text>
-              </LinearGradient>
-
-              <KeyboardAvoidingView
-                behavior={Platform.OS === "ios" ? "padding" : "height"}
-                style={styles.keyboardAvoidView}
-                keyboardVerticalOffset={Platform.OS === "ios" ? 60 : 0}
-              >
-                <ScrollView
-                  style={styles.formScrollView}
-                  showsVerticalScrollIndicator={false}
-                  contentContainerStyle={[
-                    styles.formScrollContent,
-                    { paddingBottom: (insets.bottom || 12) + 24 },
-                  ]}
-                  keyboardShouldPersistTaps="handled"
-                >
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.inputLabel}>Event Title *</Text>
-                    <TextInput
-                      style={styles.textInput}
-                      placeholder="Enter event title"
-                      placeholderTextColor={T.textFaint}
-                      value={form.title}
-                      onChangeText={(text) => setForm({ ...form, title: text })}
-                    />
-                  </View>
-
-                  <View style={styles.row}>
-                    <View style={styles.colLeft}>
-                      <View style={styles.inputGroup}>
-                        <Text style={styles.inputLabel}>University *</Text>
-                        <TextInput
-                          style={styles.textInput}
-                          placeholder="University name"
-                          placeholderTextColor={T.textFaint}
-                          value={form.university}
-                          onChangeText={(text) => setForm({ ...form, university: text })}
-                        />
-                      </View>
-                    </View>
-                    <View style={styles.colRight}>
-                      <View style={styles.inputGroup}>
-                        <Text style={styles.inputLabel}>City *</Text>
-                        <TextInput
-                          style={styles.textInput}
-                          placeholder="City"
-                          placeholderTextColor={T.textFaint}
-                          value={form.city}
-                          onChangeText={(text) => setForm({ ...form, city: text })}
-                        />
-                      </View>
-                    </View>
-                  </View>
-
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.inputLabel}>Category *</Text>
-                    {/* ✅ FIX: long labels shrink and stay on one line inside the pill */}
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                      {availableCategories
-                        .filter((item) => item !== "All")
-                        .map((cat) => {
-                          const selected = form.type === cat;
-                          const theme = getCategoryTheme(cat);
-                          return (
-                            <TouchableOpacity
-                              key={cat}
-                              activeOpacity={0.86}
-                              onPress={() => setForm({ ...form, type: cat })}
-                              style={[
-                                styles.optionPill,
-                                selected && styles.optionPillActive,
-                                { borderColor: selected ? theme.color : COLORS.line },
-                              ]}
-                            >
-                              {selected && (
-                                <LinearGradient
-                                  colors={[theme.color, theme.color + "80"]}
-                                  style={StyleSheet.absoluteFillObject}
-                                />
-                              )}
-                              <Ionicons
-                                name={theme.icon}
-                                size={14}
-                                color={selected ? T.white : theme.color}
-                                style={{ marginRight: 4 }}
-                              />
-                              <Text
-                                style={[
-                                  styles.optionPillText,
-                                  selected && styles.optionPillTextActive,
-                                ]}
-                                numberOfLines={1}
-                                ellipsizeMode="tail"
-                                adjustsFontSizeToFit
-                                minimumFontScale={0.7}
-                                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                              >
-                                {cat}
-                              </Text>
-                            </TouchableOpacity>
-                          );
-                        })}
-                    </ScrollView>
-                  </View>
-
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.inputLabel}>description</Text>
-                    <TextInput
-                      style={[styles.textInput, styles.multiLineInput]}
-                      placeholder="Describe your event..."
-                      placeholderTextColor={T.textFaint}
-                      multiline
-                      value={form.description}
-                      onChangeText={(text) => setForm({ ...form, description: text })}
-                    />
-                  </View>
-
-                  <View style={styles.row}>
-                    <View style={styles.colLeft}>
-                      <View style={styles.inputGroup}>
-                        <Text style={styles.inputLabel}>event date</Text>
-                        <TextInput
-                          style={styles.textInput}
-                          placeholder="15 May 2026"
-                          placeholderTextColor={T.textFaint}
-                          value={form.date}
-                          onChangeText={(text) => setForm({ ...form, date: text })}
-                        />
-                      </View>
-                    </View>
-                    <View style={styles.colRight}>
-                      <View style={styles.inputGroup}>
-                        <Text style={styles.inputLabel}>team size</Text>
-                        <TextInput
-                          style={styles.textInput}
-                          placeholder="2-4 Members"
-                          placeholderTextColor={T.textFaint}
-                          value={form.teamSize}
-                          onChangeText={(text) => setForm({ ...form, teamSize: text })}
-                        />
-                      </View>
-                    </View>
-                  </View>
-
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.inputLabel}>Location / Venue</Text>
-                    <TextInput
-                      style={styles.textInput}
-                      placeholder="Auditorium, online, lab..."
-                      placeholderTextColor={T.textFaint}
-                      value={form.location}
-                      onChangeText={(text) => setForm({ ...form, location: text })}
-                    />
-                  </View>
-
-                  <View style={styles.row}>
-                    <View style={styles.colLeft}>
-                      <View style={styles.inputGroup}>
-                        <Text style={styles.inputLabel}>prize pool</Text>
-                        <TextInput
-                          style={styles.textInput}
-                          placeholder="PKR 100,000"
-                          placeholderTextColor={T.textFaint}
-                          value={form.prize}
-                          onChangeText={(text) => setForm({ ...form, prize: text })}
-                        />
-                      </View>
-                    </View>
-                    <View style={styles.colRight}>
-                      <View style={styles.inputGroup}>
-                        <Text style={styles.inputLabel}>deadline</Text>
-                        <TextInput
-                          style={styles.textInput}
-                          placeholder="30 April 2026"
-                          placeholderTextColor={T.textFaint}
-                          value={form.deadline}
-                          onChangeText={(text) => setForm({ ...form, deadline: text })}
-                        />
-                      </View>
-                    </View>
-                  </View>
-
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.inputLabel}>contact info</Text>
-                    <TextInput
-                      style={styles.textInput}
-                      placeholder="Email or phone"
-                      placeholderTextColor={T.textFaint}
-                      value={form.contact}
-                      onChangeText={(text) => setForm({ ...form, contact: text })}
-                    />
-                  </View>
-
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.inputLabel}>Original Event / Registration Link</Text>
-                    <TextInput
-                      style={styles.textInput}
-                      placeholder="https://forms.google.com/... or https://luma.com/..."
-                      placeholderTextColor={T.textFaint}
-                      value={form.registrationUrl}
-                      onChangeText={(text) => setForm({ ...form, registrationUrl: text })}
-                      autoCapitalize="none"
-                      keyboardType="url"
-                    />
-                  </View>
-
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.inputLabel}>event banner</Text>
-                    <TouchableOpacity
-                      style={styles.uploadCard}
-                      activeOpacity={0.88}
-                      onPress={pickImage}
-                    >
-                      {selectedImage ? (
-                        <Image source={{ uri: selectedImage }} style={styles.uploadPreview} />
-                      ) : (
-                        <View style={styles.uploadPlaceholder}>
-                          <View style={styles.uploadIconCircle}>
-                            <Ionicons name="image-outline" size={30} color={COLORS.primary} />
-                          </View>
-                          <Text style={styles.uploadTitle}>upload banner</Text>
-                          <Text style={styles.uploadSubtitle}>Recommended 16:9 ratio</Text>
-                        </View>
-                      )}
-                    </TouchableOpacity>
-                  </View>
-
-                  <TouchableOpacity
-                    style={styles.primaryFormButton}
-                    activeOpacity={0.88}
-                    disabled={submitting}
-                    onPress={handlePostEvent}
-                  >
-                    <LinearGradient
-                      colors={[COLORS.primary, COLORS.gradientEnd]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
-                      style={styles.primaryFormGradient}
-                    >
-                      {submitting ? (
-                        <ActivityIndicator color={COLORS.accent} />
-                      ) : (
-                        <>
-                          <Text style={styles.primaryFormText}>publish event</Text>
-                          <Ionicons name="rocket-outline" size={22} color={COLORS.accent} />
-                        </>
-                      )}
-                    </LinearGradient>
-                  </TouchableOpacity>
-
-                  <View style={styles.formBottomSpacer} />
-                </ScrollView>
-              </KeyboardAvoidingView>
-            </View>
-          </TouchableWithoutFeedback>
         </View>
       </Modal>
 
