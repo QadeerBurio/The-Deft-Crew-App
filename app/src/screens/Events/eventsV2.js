@@ -136,8 +136,13 @@ export function formatWhen(iso) {
 export const closesLabel = (event) => (event?.registrationCloses ? `registration closes ${formatWhen(event.registrationCloses)}` : null);
 
 // can a student register now? { open, reason }
+// Event Creator (Phase 1): an organizer or tdc cancelled the event. It stays visible to registered students (their
+// ticket is kept) with a "Cancelled" label, and registration is closed.
+export const isCancelled = (event) => event?.status === "cancelled";
+
 export function registrationState(event, now = new Date()) {
   if (!event) return { open: false, reason: "" };
+  if (isCancelled(event)) return { open: false, reason: "event cancelled" };
   if (event.registrationCloses && new Date(event.registrationCloses) <= now) return { open: false, reason: "registration closed" };
   if (seatsLabel(event) === "sold out") return { open: false, reason: "sold out" };
   return { open: true, reason: "" };

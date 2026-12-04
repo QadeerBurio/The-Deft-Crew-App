@@ -8,7 +8,7 @@ import * as Haptics from "expo-haptics";
 import { PressScale, SkeletonBlock } from "../../ui";
 import { color as T, MAX_FONT_SCALE } from "../../theme/tokens";
 import TicketButton from "./TicketButton";
-import { priceLabel, seatsLabel, registrationState, formatRs, PAYMENT_LABEL } from "./eventsV2";
+import { priceLabel, seatsLabel, registrationState, formatRs, PAYMENT_LABEL, isCancelled } from "./eventsV2";
 import { isImportedEvent, real, eventImage, eventWhen, eventMeta } from "./eventsFormat";
 import { styles, EV } from "./eventsStyles";
 
@@ -65,7 +65,8 @@ export const EventCard = ({ item, onOpen, onPressIn, onRegister, isRegistered, o
   // events v2: price, seats, open / closed (not for external events)
   const price = imported ? null : priceLabel(item);
   const seats = imported ? null : seatsLabel(item);
-  const closedReason = imported ? "" : registrationState(item).reason;
+  const cancelled = isCancelled(item);
+  const closedReason = imported && !cancelled ? "" : registrationState(item).reason;
   const when = eventWhen(item);
   const meta = eventMeta(item);
   const prize = real(item, "prize");
@@ -73,7 +74,8 @@ export const EventCard = ({ item, onOpen, onPressIn, onRegister, isRegistered, o
   const img = eventImage(item);
   const showImg = !!img && !imgFailed;
 
-  const action = isRegistered ? (
+  // a cancelled event: no register / cancel-registration button, even for a registered student (the ticket stays)
+  const action = isRegistered && !cancelled ? (
     <TouchableOpacity
       style={[EV.regBtn, EV.regBtnDone, !featured && EV.regBtnList]}
       onPress={() => onCancel && onCancel(item)}
@@ -120,7 +122,7 @@ export const EventCard = ({ item, onOpen, onPressIn, onRegister, isRegistered, o
       onPressIn={onPressIn ? () => onPressIn(item) : undefined}
       scaleTo={0.98}
       style={featured ? EV.featured : EV.card}
-      accessibilityLabel={[item.title, when, meta].filter(Boolean).join(", ")}
+      accessibilityLabel={[cancelled ? "cancelled" : "", item.title, when, meta].filter(Boolean).join(", ")}
     >
       {/* poster: whole image (posters carry text), never cropped */}
       <View style={EV.media}>
@@ -135,6 +137,11 @@ export const EventCard = ({ item, onOpen, onPressIn, onRegister, isRegistered, o
           />
         ) : (
           <MaterialCommunityIcons name="calendar-star" size={featured ? 36 : 28} color={T.textFaint} />
+        )}
+        {cancelled && (
+          <View style={[EV.datePill, EV.pillTopLeft, { backgroundColor: T.danger }]} accessible accessibilityLabel="cancelled">
+            <Text style={[EV.datePillText, { color: T.white }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>Cancelled</Text>
+          </View>
         )}
         {!!prize && (
           <View style={[EV.prizePill, EV.pillTopRight]}>

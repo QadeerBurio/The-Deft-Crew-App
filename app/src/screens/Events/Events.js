@@ -63,6 +63,7 @@ import {
   LIST_FRESH_MS,
   prefetchEvent,
   takePrefetchedEvent,
+  isCancelled,
 } from "./eventsV2";
 import useFlag from "../../hooks/useFlag";
 import { SERVER_ORIGIN } from "../../config/server";
@@ -206,6 +207,11 @@ export default function EventsScreen() {
 
   const handleRegister = (eventItem) => {
     if (!eventItem) return;
+    // Event Creator (Phase 1): a cancelled event takes no registrations (the server refuses too)
+    if (isCancelled(eventItem)) {
+      Alert.alert("Event cancelled", "This event was cancelled, so registration is closed.");
+      return;
+    }
     if (!requireAccount()) return;
 
     if (isEventRegistered(eventItem._id)) {
@@ -701,6 +707,8 @@ export default function EventsScreen() {
 
   // Details: show the list's copy at once, then the latest event (GET /api/events/:id).
   // The list's copy stays only while loading or when offline.
+  // the details request with the student's token: a cancelled event they registered for still loads (guests: 404)
+  const authGet = (url, cfg = {}) => axios.get(url, tokenRef.current && !isGuest ? { ...cfg, headers: { ...(cfg.headers || {}), Authorization: `Bearer ${tokenRef.current}` } } : cfg);
   const openEvent = (ev) => {
     if (!ev?._id) return;
     const id = String(ev._id);
@@ -708,7 +716,7 @@ export default function EventsScreen() {
     setSelectedEvent(ev);
     setDetailStatus("loading");
     // Q-3e: a request started when the finger touched the card (at most 5 s ago) is used; otherwise a new one
-    ((prefetchFlag && takePrefetchedEvent(id)) || fetchEvent(id))
+    ((prefetchFlag && takePrefetchedEvent(id)) || fetchEvent(id, authGet))
       .then((fresh) => {
         if (openIdRef.current !== id) return; // closed or another event opened
         setSelectedEvent((cur) => (cur && String(cur._id) === id ? { ...fresh, registration: cur.registration } : cur));
@@ -729,7 +737,8 @@ export default function EventsScreen() {
   useOpenFromParams("openEventId", async (id) => {
     let ev = events.find((e) => String(e._id) === String(id));
     if (!ev) {
-      const res = await axios.get(`${API_BASE}/${id}`);
+      // signed in: the student's own token, so a cancelled event they registered for still opens (a guest gets 404)
+      const res = await authGet(`${API_BASE}/${id}`);
       ev = res.data;
     }
     if (ev?._id) openEvent(ev);
@@ -1010,7 +1019,20 @@ export default function EventsScreen() {
                       />
                     )}
 
+                    {isCancelled(selectedEvent) && (
+                      <View style={[EV.infoPill, { backgroundColor: T.dangerBg, alignSelf: "flex-start", marginBottom: 8 }]} accessible accessibilityRole="text" accessibilityLabel="cancelled: this event was cancelled. your ticket is kept">
+                        <Text style={[EV.infoPillText, { color: T.danger }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>{"Cancelled · this event won't take place"}</Text>
+                      </View>
+                    )}
+
                     <Text style={styles.detailTitle}>{selectedEvent.title}</Text>
+
+                    {/* Event Creator (Phase 1): who runs it */}
+                    {!!real(selectedEvent, "organizer") && (
+                      <Text style={[styles.detailOrgLocationLarge, { marginBottom: 6 }]} maxFontSizeMultiplier={MAX_FONT_SCALE} accessibilityLabel={`organized by ${real(selectedEvent, "organizer")}`}>
+                        by {real(selectedEvent, "organizer")}
+                      </Text>
+                    )}
 
                     {!!real(selectedEvent, "city") && (
                     <View style={styles.detailOrgRow}>
