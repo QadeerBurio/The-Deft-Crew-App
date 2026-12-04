@@ -1,6 +1,8 @@
 // app/src/screens/Events/RegisterSheet.js
 // Event registration (events v2): the event's own form → payment (paid events) → done.
 // Also exports ProofSheet: "send payment proof again" for a pending / rejected payment.
+// Event Creator Phase 3b (paid organizer events): the organizer's refund policy is shown before the accounts, and the
+// screenshot of an organizer's event is a private upload (payment.receiptId, paidEvents.js), never a public link.
 //
 // Full-screen Modal with its OWN SafeAreaProvider: insets are measured inside the modal,
 // so the title never sits under the status bar (Android, notch, large fonts).
@@ -18,6 +20,7 @@ import { copyToClipboard } from "../../utils/clipboard";
 import { metaEvents } from "../../analytics/metaEvents";
 import useFlag from "../../hooks/useFlag";
 import { pickImageFromLibrary, uploadImageToCloudinary } from "../../utils/cloudinaryUpload";
+import { uploadPrivateProof, receiptField } from "./paidEvents";
 import {
   API_BASE,
   formFields,
@@ -287,6 +290,15 @@ function PaymentStep({ total, info, infoState, onRetry, pay, setPay, errors }) {
         <Text style={s.totalLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>pay</Text>
         <Text style={s.totalBig} maxFontSizeMultiplier={MAX_FONT_SCALE}>{formatRs(total)}</Text>
       </View>
+      {/* Phase 3b: an organizer's paid event: read the refund policy before paying (the organizer holds the money) */}
+      {!!info.refundPolicy && (
+        <View style={s.refundBox} accessible accessibilityLabel={`refund policy: ${info.refundPolicy}${info.refundContact ? `. refunds: ${info.refundContact}` : ""}`}>
+          <Text style={s.refundTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>refund policy · read before paying</Text>
+          <Text style={s.refundText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{info.refundPolicy}</Text>
+          {!!info.refundContact && <Text style={s.refundText} maxFontSizeMultiplier={MAX_FONT_SCALE}>refunds: {info.refundContact}</Text>}
+          <Text style={s.refundNote} maxFontSizeMultiplier={MAX_FONT_SCALE}>{"you pay the organizer directly. tdc doesn't hold the money; if something goes wrong you can report it from your ticket."}</Text>
+        </View>
+      )}
       <Text style={s.body} maxFontSizeMultiplier={MAX_FONT_SCALE}>
         pay the total to one of these accounts in your own banking or wallet app, then enter the transaction id and attach the screenshot.
       </Text>
@@ -420,10 +432,11 @@ function useFreshEvent(listEvent) {
   return state;
 }
 
-// upload the screenshot once; returns the https url
-async function ensureReceiptUrl(pay, setPay) {
+// upload the screenshot once; returns the https url (tdc's own events) or, for an organizer's event
+// (info.privateReceipt, Phase 3b), the private upload's id
+async function ensureReceiptUrl(pay, setPay, priv) {
   if (pay.receiptUrl) return pay.receiptUrl;
-  const url = await uploadImageToCloudinary(pay.receiptUri);
+  const url = priv?.privateReceipt ? await uploadPrivateProof(priv.eventId, pay.receiptUri, priv.token) : await uploadImageToCloudinary(pay.receiptUri);
   setPay((p) => ({ ...p, receiptUrl: url }));
   return url;
 }
@@ -555,8 +568,9 @@ function RegisterForm({ event, offline, token, user, onClose, onRegistered, onAl
     try {
       let payment;
       if (paid) {
-        const receiptUrl = await ensureReceiptUrl(pay, setPay);
-        payment = { method: pay.method, transactionId: normTxn(pay.transactionId), receiptUrl };
+        const priv = { privateReceipt: !!payInfo.info?.privateReceipt, eventId: event._id, token };
+        const ref = await ensureReceiptUrl(pay, setPay, priv);
+        payment = { method: pay.method, transactionId: normTxn(pay.transactionId), ...receiptField(priv.privateReceipt, ref) };
       }
       const body = buildRegisterBody(event, values, ticket, payment);
       if (askShare && shareContact) body.shareContact = true;
@@ -718,13 +732,14 @@ export function ProofSheet({ registration, event, token, onClose, onSent }) {
     if (Object.keys(e).length) return;
     setBusy(true);
     try {
-      const receiptUrl = await ensureReceiptUrl(pay, setPay);
+      const priv = { privateReceipt: !!payInfo.info?.privateReceipt, eventId: event?._id, token };
+      const ref = await ensureReceiptUrl(pay, setPay, priv);
       await axios.patch(
         `${API_BASE}/registrations/${registration._id}/payment-proof`,
-        { transactionId: normTxn(pay.transactionId), receiptUrl, method: pay.method },
+        { transactionId: normTxn(pay.transactionId), ...receiptField(priv.privateReceipt, ref), method: pay.method },
         auth(token)
       );
-      Alert.alert("proof sent", "we'll check your payment and let you know when it's confirmed.");
+      Alert.alert("proof sent", priv.privateReceipt ? "the organizer will check your payment. we'll let you know when it's confirmed." : "we'll check your payment and let you know when it's confirmed.");
       onSent && onSent();
     } catch (err) {
       Alert.alert("couldn't send", err?.response ? plainError(err, "couldn't send the proof. please try again.") : err?.message || "couldn't send the proof. please try again.");
@@ -752,6 +767,10 @@ export function ProofSheet({ registration, event, token, onClose, onSent }) {
 }
 
 const s = StyleSheet.create({
+  refundBox: { borderWidth: 1, borderColor: T.line, borderRadius: 16, padding: 12, marginBottom: 12, backgroundColor: T.yellowSoft },
+  refundTitle: { fontFamily: F.bodyBold, fontSize: 14, color: T.ink, marginBottom: 4 },
+  refundText: { fontFamily: F.body, fontSize: 13.5, lineHeight: 19, color: T.ink },
+  refundNote: { fontFamily: F.body, fontSize: 12.5, lineHeight: 17, color: T.textMuted, marginTop: 6 },
   consent: { flexDirection: "row", alignItems: "flex-start", gap: 10, minHeight: 44, paddingVertical: 10, marginTop: 8 },
   consentTitle: { fontFamily: F.bodyMedium, fontSize: 14.5, color: T.ink },
   consentText: { fontFamily: F.body, fontSize: 12.5, lineHeight: 18, color: T.textMuted, marginTop: 2 },

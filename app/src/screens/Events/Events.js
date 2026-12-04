@@ -49,6 +49,8 @@ import { engagementBus, ENGAGEMENT_EVENTS } from "../../engagement/engagementBus
 import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { plainError } from "../../utils/plainError";
 import RegisterSheet, { ProofSheet } from "./RegisterSheet";
+import PaidProblem from "./PaidProblem";
+import { cancelBlocked } from "./paidEvents";
 import TicketButton from "./TicketButton";
 import {
   getTemplates,
@@ -521,6 +523,12 @@ export default function EventsScreen() {
               Alert.alert("Success", "Registration cancelled successfully.");
               await fetchRegisteredEvents();
             } catch (error) {
+              // Phase 3b: a paid organizer event: the money is with the organizer (refund contact shown)
+              const blocked = cancelBlocked(error);
+              if (blocked) {
+                Alert.alert(blocked.title, blocked.message);
+                return;
+              }
               Alert.alert(
                 "Error",
                 plainError(error, "Failed to cancel registration.")
@@ -1069,6 +1077,10 @@ export default function EventsScreen() {
                         }}
                         style={{ marginBottom: 12 }}
                       />
+                    )}
+                    {/* Phase 3b (eventPaidV1): a paid organizer event: refund state and "report a problem" */}
+                    {isEventRegistered(selectedEvent._id) && !!registrationFor(selectedEvent._id)?.payment && registrationFor(selectedEvent._id).payment.status !== "not_required" && (
+                      <PaidProblem registrationId={String(registrationFor(selectedEvent._id)._id)} token={token} style={{ marginBottom: 12 }} />
                     )}
 
                     {isCancelled(selectedEvent) && (
