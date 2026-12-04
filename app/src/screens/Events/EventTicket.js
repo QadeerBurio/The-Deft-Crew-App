@@ -14,6 +14,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { Button, EmptyState, ScreenHeader } from "../../ui";
 import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { loadTicket, readCachedTicket, ticketRows, savedLabel, STATUS_LABEL, checkedInLabel } from "./ticketData";
+import PaidProblem from "./PaidProblem";
 
 const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
 
@@ -257,6 +258,8 @@ export default function EventTicket({ route, navigation }) {
                 : "tap download ticket to save it to your gallery."}
             </Text>
           )}
+          {/* Phase 3b (eventPaidV1): a paid organizer event: refund state and "report a problem" */}
+          <PaidProblem registrationId={registrationId} paid={ticket.paymentStatus === "paid"} token={token} style={{ marginBottom: 12 }} />
           {seats.map((seat) => {
             // only a valid ticket can be downloaded (not cancelled, not used)
             const canSave = seat.status === "valid";
