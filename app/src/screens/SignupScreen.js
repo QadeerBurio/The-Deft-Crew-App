@@ -35,7 +35,7 @@ import { MAX_FONT_SCALE } from "../theme/tokens";
 
 // universities: the shared list on the server (components/UniversityPicker.js), not a list in the app
 
-const GENDER_OPTIONS = ["Male", "Female"];
+const GENDER_OPTIONS = ["Male", "Female", "Prefer not to say"];
 
 const ACADEMIC_LEVELS = [
   "Metric / O-levels",
