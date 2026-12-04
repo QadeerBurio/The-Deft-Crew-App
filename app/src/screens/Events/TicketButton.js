@@ -1,7 +1,7 @@
 // app/src/screens/Events/TicketButton.js
 // "download ticket" / "download tickets (n)" on a registered event (mine card, event
-// details). Pending payment: "ticket after payment is confirmed". Rejected, cancelled or no
-// ticket yet: nothing.
+// details). Every seat checked in at the door: "checked in · view ticket". Pending payment: "ticket after payment is
+// confirmed". Rejected, cancelled or no ticket yet: nothing.
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -21,7 +21,7 @@ export default function TicketButton({ registration, onOpen, style }) {
       </View>
     );
   }
-  const label = state.count > 1 ? `download tickets (${state.count})` : "download ticket";
+  const label = state.kind === "checkedIn" ? "checked in · view ticket" : state.count > 1 ? `download tickets (${state.count})` : "download ticket";
   return (
     <TouchableOpacity
       style={[styles.btn, style]}
@@ -29,9 +29,9 @@ export default function TicketButton({ registration, onOpen, style }) {
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityHint="opens your ticket to save it to the gallery"
+      accessibilityHint={state.kind === "checkedIn" ? "opens your ticket" : "opens your ticket to save it to the gallery"}
     >
-      <Ionicons name="download-outline" size={17} color={T.ink} />
+      <Ionicons name={state.kind === "checkedIn" ? "checkmark-circle-outline" : "download-outline"} size={17} color={T.ink} />
       <Text style={styles.btnText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
         {label}
       </Text>

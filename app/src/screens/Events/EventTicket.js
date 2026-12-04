@@ -13,7 +13,7 @@ import * as MediaLibrary from "expo-media-library";
 import { AuthContext } from "../../context/AuthContext";
 import { Button, EmptyState, ScreenHeader } from "../../ui";
 import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
-import { loadTicket, readCachedTicket, ticketRows, savedLabel, STATUS_LABEL } from "./ticketData";
+import { loadTicket, readCachedTicket, ticketRows, savedLabel, STATUS_LABEL, checkedInLabel } from "./ticketData";
 
 const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
 
@@ -29,7 +29,7 @@ export function TicketCard({ ticket, seat, cardRef }) {
       collapsable={false}
       style={styles.card}
       accessible
-      accessibilityLabel={`ticket ${seat.code}${ev.cancelled ? ", event cancelled" : ""}${cancelled ? ", cancelled" : used ? ", used" : ""}`}
+      accessibilityLabel={`ticket ${seat.code}${ev.cancelled ? ", event cancelled" : ""}${cancelled ? ", cancelled" : used ? `, ${checkedInLabel(seat)}` : ""}`}
     >
       {/* top: brand, category, title */}
       <View style={styles.top}>
@@ -66,7 +66,7 @@ export function TicketCard({ ticket, seat, cardRef }) {
           {(cancelled || used) && (
             <View style={[styles.pill, cancelled ? styles.pillCancelled : styles.pillUsed]}>
               <Text style={[styles.pillText, { color: cancelled ? T.danger : T.ink }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                {STATUS_LABEL[seat.status]}
+                {used ? checkedInLabel(seat) : STATUS_LABEL[seat.status]}
               </Text>
             </View>
           )}
