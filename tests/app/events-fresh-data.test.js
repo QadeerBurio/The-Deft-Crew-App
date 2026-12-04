@@ -106,7 +106,8 @@ const MOCKS = {
   "expo-image-picker": { MediaTypeOptions: { Images: "Images" } },
   axios: axiosFake,
   // fix/app-batch1: the feed goes through React Query; the real client (query-core), not a fake
-  "@tanstack/react-query": { useQueryClient: () => eventsQueryClient },
+  // Phase 2: My Campus (useQuery) stays idle here; it has its own suite (events-campus.test.js)
+  "@tanstack/react-query": { useQueryClient: () => eventsQueryClient, useQuery: () => ({ isLoading: false, isError: false, data: undefined, refetch: async () => {} }) },
   // Meta events: recorded only (the module has its own suite)
   "../../analytics/metaEvents": { metaEvents: new Proxy({}, { get: (t, k) => (...args) => { (global.__metaCalls = global.__metaCalls || []).push([k, ...args]); return Promise.resolve("stub"); } }) },
   "../../engagement/hooks/useOpenFromParams": { useOpenFromParams: () => {} },
