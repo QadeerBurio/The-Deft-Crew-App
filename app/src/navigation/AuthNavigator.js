@@ -23,6 +23,8 @@ import CommunityGuidelinesScreen from "../screens/Guidelines";
 // the drawer's legal pages, opened from the sign up line
 import LegalTermsScreen from "../components/Terms";
 import LegalPrivacyScreen from "../components/Privacy";
+// Event Creator (Phase 1): an Events account opening the student app
+import OrganizerAccount from "../screens/OrganizerAccount";
 
 
 const Stack = createNativeStackNavigator();
@@ -35,6 +37,9 @@ export default function AppNavigator() {
       {!user && !isGuest ? (
         // Nobody yet: splash (+ intro on first install), then guest Home
         <Stack.Screen name="Splash" component={Splash} />
+      ) : user?.role === "organizer" ? (
+        // a saved Events (organizer) session: never the student screens
+        <Stack.Screen name="OrganizerHome" component={OrganizerAccount} />
       ) : (
         // Student or guest: the app
         <Stack.Screen name="Drawer" component={DrawerNavigator} />
@@ -52,6 +57,7 @@ export default function AppNavigator() {
       <Stack.Screen name="ResetPassword" component={ResetPassword}/>
       <Stack.Screen name="LegalTerms" component={LegalTermsScreen} />
       <Stack.Screen name="LegalPrivacy" component={LegalPrivacyScreen} />
+      <Stack.Screen name="OrganizerAccount" component={OrganizerAccount} />
 
       <Stack.Screen
         name="Resume"

@@ -29,7 +29,7 @@ export function TicketCard({ ticket, seat, cardRef }) {
       collapsable={false}
       style={styles.card}
       accessible
-      accessibilityLabel={`ticket ${seat.code}${cancelled ? ", cancelled" : used ? ", used" : ""}`}
+      accessibilityLabel={`ticket ${seat.code}${ev.cancelled ? ", event cancelled" : ""}${cancelled ? ", cancelled" : used ? ", used" : ""}`}
     >
       {/* top: brand, category, title */}
       <View style={styles.top}>
@@ -57,6 +57,12 @@ export function TicketCard({ ticket, seat, cardRef }) {
               {ticket.paymentStatus === "paid" ? "paid" : "free"}
             </Text>
           </View>
+          {/* Event Creator (Phase 1): the event itself was cancelled (the ticket is kept as it was) */}
+          {!!ev.cancelled && (
+            <View style={[styles.pill, styles.pillCancelled]} accessible accessibilityLabel="event cancelled">
+              <Text style={[styles.pillText, { color: T.danger }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>Cancelled</Text>
+            </View>
+          )}
           {(cancelled || used) && (
             <View style={[styles.pill, cancelled ? styles.pillCancelled : styles.pillUsed]}>
               <Text style={[styles.pillText, { color: cancelled ? T.danger : T.ink }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>

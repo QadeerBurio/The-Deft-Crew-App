@@ -153,6 +153,11 @@ export default function SignIn({ navigation }) {
         showNotification("Login failed", "Unexpected response from the server. Please try again.");
         return;
       }
+      // an Events (organizer) account: not signed in here; a screen that points to the web portal
+      if (user.role === "organizer") {
+        navigation.navigate("OrganizerAccount");
+        return;
+      }
       if (user.role && user.role !== "student") {
         showNotification("Access denied", "This app is for student accounts only.");
         return;

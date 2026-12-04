@@ -57,7 +57,7 @@ global.__DEV__ = false;
 
   const ev = H.read("app/src/screens/Events/Events.js").replace(/\r\n/g, "\n");
   ok(/const prefetchFlag = useFlag\("prefetchDetails"\) === true;/.test(ev) && /onPressIn=\{prefetchFlag \? rowPressIn : undefined\}/.test(ev), "Events: the touch handler only with prefetchDetails on");
-  ok(/\(\(prefetchFlag && takePrefetchedEvent\(id\)\) \|\| fetchEvent\(id\)\)/.test(ev), "Events: opening uses the prefetched request only with the flag on, else fetchEvent as before");
+  ok(/\(\(prefetchFlag && takePrefetchedEvent\(id\)\) \|\| fetchEvent\(id(, authGet)?\)\)/.test(ev), "Events: opening uses the prefetched request only with the flag on, else fetchEvent as before");
 
   // optimistic save
   const T = H.loader({})(path.join(H.SRC, "utils/toggleId.js"));

@@ -11,7 +11,7 @@
 //      ├─ Profile   (ProfileStack)  PROFILE
 //      └─ Dashboard (SkillShare)    SKILLSHARE
 
-export const ROOT = ["Splash", "Drawer", "CommunityGuidelines", "Signup", "SignupVerify", "Login", "ForgotPassword", "VerifyOTP", "ResetPassword", "LegalTerms", "LegalPrivacy", "Resume"];
+export const ROOT = ["Splash", "Drawer", "CommunityGuidelines", "Signup", "SignupVerify", "Login", "ForgotPassword", "VerifyOTP", "ResetPassword", "LegalTerms", "LegalPrivacy", "Resume", "OrganizerHome", "OrganizerAccount"];
 export const DRAWER = ["HomeTabs", "Profile", "Dashboard"];
 export const HOME_STACK = ["HomeTabs", "University", "ContactUs", "Home", "BrandOffers", "Points", "WhyPoints", "How It Works", "About", "Terms & Conditions", "Privacy Policy", "Disclaimer", "FAQ", "Career", "JobDetails", "JobApplicationForm", "ResumeStudio", "TDCCareers", "MyApplications", "Booking", "Exchange", "AdmissionDetail", "SavedDeadlines", "ApplicationForm", "Payment", "Card", "DigitalBadge", "MainCharacter", "DeftPro", "FounderCircle", "SocialStack", "Social", "Messages", "MessagesScreen", "ChatDetailScreen", "UserProfile", "PostDetailScreen", "CreatePostScreen", "FeedScreen", "Notifications", "SocialNotifications", "SettingsScreen", "YourAccount", "SecurityAndAccess", "PrivacyAndSafety", "HelpCenter", "EditProfileScreen", "ChangePassword", "BlockedUsers", "Terrms", "Guideline", "Events", "EventTicket", "ProfileScreen", "ProfileDetails", "MyDiscountScreen", "Explore", "Brands", "SurpriseBoxes", "Badges", "Travelling", "Rewards", "NotificationSettings", "OfferScreen", "AmbassadorIntro", "AmbassadorApply", "AmbassadorHub"];
 export const TABS = ["Home", "Explore", "Social", "Campus", "Profile"];
@@ -118,8 +118,8 @@ export function drawerSwipeOff(route, fullscreen = []) {
  */
 export const BACK = {
   ROOT: {
-    start: ["Splash", "Drawer", "Login"],
-    parent: { CommunityGuidelines: "SettingsScreen", Signup: "Login", SignupVerify: "Signup", ForgotPassword: "Login", VerifyOTP: "ForgotPassword", ResetPassword: "Login", LegalTerms: "Signup", LegalPrivacy: "Signup", Resume: "Campus" },
+    start: ["Splash", "Drawer", "Login", "OrganizerHome"],
+    parent: { CommunityGuidelines: "SettingsScreen", Signup: "Login", SignupVerify: "Signup", ForgotPassword: "Login", VerifyOTP: "ForgotPassword", ResetPassword: "Login", LegalTerms: "Signup", LegalPrivacy: "Signup", Resume: "Campus", OrganizerAccount: "Login" },
   },
   DRAWER: { tabs: true },
   TABS: { tabs: true },

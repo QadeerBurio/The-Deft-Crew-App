@@ -527,6 +527,7 @@ export const EV = StyleSheet.create({
   prizePillText: { fontFamily: F.bodyBold, fontSize: 11.5, lineHeight: 15, color: T.ink },
   pillBottomLeft: { position: "absolute", left: 8, bottom: 8 },
   pillTopRight: { position: "absolute", right: 8, top: 8 },
+  pillTopLeft: { position: "absolute", left: 8, top: 8 }, // the "Cancelled" label (Event Creator)
 
   actions: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 14 },
   regBtn: { height: 46, borderRadius: 23, backgroundColor: T.yellow, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 16 },
