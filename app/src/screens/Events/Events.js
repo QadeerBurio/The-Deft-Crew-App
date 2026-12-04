@@ -34,6 +34,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import axios from "axios";
 import { useQueryClient } from "@tanstack/react-query";
+import { useCampusEvents } from "./campus"; // Phase 2: My Campus
 import { useOpenFromParams } from "../../engagement/hooks/useOpenFromParams";
 import { AuthContext } from "../../context/AuthContext";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
@@ -139,6 +140,13 @@ export default function EventsScreen() {
   const [appliedEventsData, setAppliedEventsData] = useState([]);
   const [userEventsCount, setUserEventsCount] = useState(0);
   const [loadError, setLoadError] = useState(false);
+  // Phase 2: All Events (public) or My Campus (the student's own university's events, decided by the server)
+  const [scope, setScope] = useState("all");
+  const campus = useCampusEvents({
+    user, isGuest, apiBase: API_BASE,
+    authGet: (url, cfg = {}) => axios.get(url, tokenRef.current && !isGuest ? { ...cfg, headers: { ...(cfg.headers || {}), Authorization: `Bearer ${tokenRef.current}` } } : cfg),
+  });
+  const onCampus = scope === "campus" && !showApplied;
 
   // Dynamic categories fetched from backend
   const [categories, setCategories] = useState([]);
@@ -488,7 +496,7 @@ export default function EventsScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([fetchEvents(), fetchCategories(), fetchRegisteredEvents()]);
+    await Promise.all([fetchEvents(), fetchCategories(), fetchRegisteredEvents(), campus.view === "guest" ? null : campus.refetch()]);
   };
 
   const handleCancelRegistration = async (event) => {
@@ -569,11 +577,13 @@ export default function EventsScreen() {
         .filter((ev) => isCityMatch(ev, activeCity));
     }
 
-    let list = events;
+    let list = onCampus ? campus.events : events;
     if (activeTab && activeTab !== "All") list = list.filter((e) => isCategoryMatch(e, activeTab));
     if (activeCity && activeCity !== "All") list = list.filter((e) => isCityMatch(e, activeCity));
     return list;
-  }, [activeTab, activeCity, events, showApplied, appliedEventsData]);
+  }, [activeTab, activeCity, events, showApplied, appliedEventsData, onCampus, campus.events]);
+  // every event this screen knows: All Events + My Campus (saved events can be either)
+  const knownEvents = useMemo(() => (campus.events.length ? [...events, ...campus.events] : events), [events, campus.events]);
 
   const isEventRegistered = (eventId) => registeredEventIds.includes(eventId);
 
@@ -581,24 +591,25 @@ export default function EventsScreen() {
   // with a partial feed an id that isn't in it is kept, just not shown)
   useEffect(() => {
     if (!feedLoaded || !savedIds.length) return;
-    const byId = new Map(events.map((e) => [String(e._id), e]));
+    if (campus.view === "loading") return; // a saved campus event isn't in the public feed: wait for My Campus too
+    const byId = new Map(knownEvents.map((e) => [String(e._id), e]));
     const keep = savedIds.filter((id) => {
       const ev = byId.get(id);
       if (ev) return !isPastEvent(ev);
       return !feedComplete;
     });
     if (keep.length !== savedIds.length) pruneSaved(keep);
-  }, [feedLoaded, feedComplete, events, savedIds, pruneSaved]);
+  }, [feedLoaded, feedComplete, knownEvents, savedIds, pruneSaved, campus.view]);
 
   // live saved events (same city filter as "registered")
   const savedEvents = useMemo(() => {
     if (!savedIds.length) return [];
-    const byId = new Map(events.map((e) => [String(e._id), e]));
+    const byId = new Map(knownEvents.map((e) => [String(e._id), e]));
     return savedIds
       .map((id) => byId.get(id))
       .filter((e) => e && !isPastEvent(e))
       .filter((e) => isCityMatch(e, activeCity));
-  }, [savedIds, events, activeCity]);
+  }, [savedIds, knownEvents, activeCity]);
 
   const appliedCount = registeredEventIds.length + savedEvents.length;
 
@@ -614,6 +625,32 @@ export default function EventsScreen() {
     else rows.push({ kind: "empty", key: "e-saved", which: "saved" });
     return rows;
   }, [showApplied, filteredEvents, savedEvents]);
+
+  // Phase 2: All Events / My Campus (not on "mine")
+  const ScopeToggle = () =>
+    showApplied ? null : (
+      <View style={[EV.chips, { flexDirection: "row", gap: 8, paddingBottom: 0 }]} accessibilityRole="tablist">
+        {[["all", "all events"], ["campus", "my campus"]].map(([key, label]) => {
+          const active = scope === key;
+          return (
+            <TouchableOpacity
+              key={key}
+              style={[EV.chip, active && EV.chipOn]}
+              activeOpacity={0.8}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: active }}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setScope(key);
+              }}
+            >
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[EV.chipText, active && EV.chipTextOn]} numberOfLines={1}>{label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    );
 
   // Category chips (Events design: white pills, ink when active)
   const CategoryScroll = () => (
@@ -826,6 +863,7 @@ export default function EventsScreen() {
         appliedCount={appliedCount}
       />
 
+      <ScopeToggle />
       <CategoryScroll />
       <CityFilterScroll />
 
@@ -841,7 +879,21 @@ export default function EventsScreen() {
           onRefresh={onRefresh}
           ListEmptyComponent={
             !refreshing ? (
-              loadError && !showApplied ? (
+              onCampus && campus.view !== "list" ? (
+                campus.view === "guest" ? (
+                  <EmptyState mood="sleepy" title="log in to see your campus events." line="events for your university's students show up here." actionLabel="log in" onAction={() => navigation.navigate("Login")} />
+                ) : campus.view === "no_university" ? (
+                  <EmptyState mood="sleepy" title="update your university in your profile." line="pick it from the list so we can show your campus events." actionLabel="update profile" onAction={() => navigation.navigate("EditProfileScreen")} />
+                ) : campus.view === "error" ? (
+                  <EmptyState mood="panic" title="couldn't load campus events." line="check your connection and try again." actionLabel="try again" onAction={() => campus.refetch()} />
+                ) : campus.view === "loading" ? (
+                  <SkeletonList />
+                ) : activeCity !== "All" || activeTab !== "All" ? (
+                  <EmptyState mood="sleepy" title="no campus events match." line="try another category or city." actionLabel="show all" onAction={() => { setActiveCity("All"); setActiveTab("All"); }} />
+                ) : (
+                  <EmptyState mood="sleepy" title="no campus events yet." line="events for your university show up here. check back soon." />
+                )
+              ) : loadError && !showApplied ? (
                 <EmptyState
                   mood="panic"
                   title="couldn't load events."
