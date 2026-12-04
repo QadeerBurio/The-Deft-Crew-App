@@ -68,6 +68,7 @@ export async function loadTicket({ registrationId, token, userId, get = axios.ge
 /**
  * What a registration shows for its ticket (mine card, event details):
  *   { kind: "download", count }  valid tickets to download
+ *   { kind: "checkedIn", count } every seat was scanned at the door (Event Creator check-in): "checked in · view ticket"
  *   { kind: "pending" }          "ticket after payment is confirmed"
  *   null                         nothing (rejected, all cancelled, no ticket yet)
  */
@@ -77,13 +78,22 @@ export function ticketButtonState(registration) {
   if (status === "rejected") return null;
   if (status === "pending") return { kind: "pending" };
   if (status !== "verified" && status !== "not_required") return null;
-  const count = (Array.isArray(registration.tickets) ? registration.tickets : []).filter((t) => t?.status === "valid").length;
-  return count > 0 ? { kind: "download", count } : null;
+  const list = Array.isArray(registration.tickets) ? registration.tickets : [];
+  const count = list.filter((t) => t?.status === "valid").length;
+  if (count > 0) return { kind: "download", count };
+  const used = list.filter((t) => t?.status === "used").length;
+  return used > 0 ? { kind: "checkedIn", count: used } : null;
 }
 
 export const seatLabel = (t) => (t?.of > 1 ? `seat ${t.seat} of ${t.of}` : "admit one");
 export const amountLabel = (ticket) => (ticket?.paymentStatus === "paid" ? `${formatRs(ticket.amountPaid)} · paid` : "free");
-export const STATUS_LABEL = { valid: "valid", cancelled: "cancelled", used: "used" };
+export const STATUS_LABEL = { valid: "valid", cancelled: "cancelled", used: "checked in" };
+// "checked in · 6 dec, 18:30" (Event Creator check-in: the server sends checkedInAt with a used seat)
+export function checkedInLabel(seat) {
+  if (seat?.status !== "used") return "";
+  const at = seat.checkedInAt ? new Date(seat.checkedInAt) : null;
+  return at && !Number.isNaN(at.getTime()) ? `checked in · ${savedLabel(at.getTime())}` : "checked in";
+}
 
 const has = (v) => v != null && String(v).trim() !== "";
 

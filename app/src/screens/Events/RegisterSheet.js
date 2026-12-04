@@ -16,6 +16,7 @@ import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { plainError } from "../../utils/plainError";
 import { copyToClipboard } from "../../utils/clipboard";
 import { metaEvents } from "../../analytics/metaEvents";
+import useFlag from "../../hooks/useFlag";
 import { pickImageFromLibrary, uploadImageToCloudinary } from "../../utils/cloudinaryUpload";
 import {
   API_BASE,
@@ -532,6 +533,11 @@ function RegisterForm({ event, offline, token, user, onClose, onRegistered, onAl
   const total = totalFor(event, ticket);
   const paid = total > 0;
   const payInfo = usePaymentInfo(event?._id, token, paid && step === "pay", payOpens);
+  // Event Creator Phase 3a (flag eventTeamV1): on an organizer's event the student may share their phone and e-mail
+  // with the organizer (off by default; the organizer's export shows them only when ticked)
+  const teamOn = useFlag("eventTeamV1");
+  const askShare = teamOn === true && event?.organizerEvent === true;
+  const [shareContact, setShareContact] = useState(false);
 
   // a single account: preselect it
   useEffect(() => {
@@ -553,6 +559,7 @@ function RegisterForm({ event, offline, token, user, onClose, onRegistered, onAl
         payment = { method: pay.method, transactionId: normTxn(pay.transactionId), receiptUrl };
       }
       const body = buildRegisterBody(event, values, ticket, payment);
+      if (askShare && shareContact) body.shareContact = true;
       const res = await axios.post(`${API_BASE}/register`, body, auth(token));
       // accepted by the server (free, or paid and waiting for payment review): Meta event
       metaEvents.eventRegistered(event?._id);
@@ -671,6 +678,22 @@ function RegisterForm({ event, offline, token, user, onClose, onRegistered, onAl
           <FieldInput key={f.key} field={legacy ? { ...f, type: f.key === "whatsapp" ? "phone" : f.type } : f} value={values[f.key]} onChange={set(f.key)} error={errors[f.key]} />
         ))}
       {tiers.length > 0 && <TicketPicker event={event} ticket={ticket} setTicket={setTicket} errors={errors} />}
+      {askShare && (
+        <Pressable
+          onPress={() => setShareContact((v) => !v)}
+          style={s.consent}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: shareContact }}
+          accessibilityLabel="share my contact details with the organizer"
+          hitSlop={6}
+        >
+          <Ionicons name={shareContact ? "checkbox" : "square-outline"} size={22} color={T.ink} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.consentTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>share my contact details with the organizer</Text>
+            <Text style={s.consentText} maxFontSizeMultiplier={MAX_FONT_SCALE}>your phone and e-mail go to {event?.organizer ? String(event.organizer) : "the organizer"} with your registration. leave it off and they only see your name and university.</Text>
+          </View>
+        </Pressable>
+      )}
       {!tiers.length && paid && (
         <View style={s.totalRow}>
           <Text style={s.totalLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>fee</Text>
@@ -729,6 +752,9 @@ export function ProofSheet({ registration, event, token, onClose, onSent }) {
 }
 
 const s = StyleSheet.create({
+  consent: { flexDirection: "row", alignItems: "flex-start", gap: 10, minHeight: 44, paddingVertical: 10, marginTop: 8 },
+  consentTitle: { fontFamily: F.bodyMedium, fontSize: 14.5, color: T.ink },
+  consentText: { fontFamily: F.body, fontSize: 12.5, lineHeight: 18, color: T.textMuted, marginTop: 2 },
   // iOS date / time picker: a spinner sheet with a done bar. Light variant and ink text: app.json
   // forces the dark system style, which drew light wheel text on this light sheet.
   iosPickerSheet: { backgroundColor: T.card, borderTopWidth: 1, borderColor: T.line, borderRadius: 16, marginTop: 8, overflow: 'hidden' },
