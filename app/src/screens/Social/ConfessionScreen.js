@@ -1,6 +1,6 @@
 // ConfessionScreen.js - Optimized with fast skeleton & auto-fetch + full sound kit
 
-import React, { useState, useContext, useEffect, useCallback, useRef, useMemo, memo } from "react";
+import React, { useImperativeHandle, useState, useContext, useEffect, useCallback, useRef, useMemo, memo } from "react";
 import { 
   View, Text, FlatList, StyleSheet, TouchableOpacity, TextInput, 
   Modal, KeyboardAvoidingView, Platform, StatusBar, Dimensions, 
@@ -110,7 +110,7 @@ const ConfessionSkeleton = memo(() => {
   );
 });
 
-export default function ConfessionScreen({ focusPostId = null }) {
+export default function ConfessionScreen({ focusPostId = null, createRef }) {
   const { token, user } = useContext(AuthContext);
   
   const [confessions, setConfessions] = useState([]);
@@ -160,6 +160,7 @@ export default function ConfessionScreen({ focusPostId = null }) {
   const [postTag, setPostTag] = useState(null);
   const [postMood, setPostMood] = useState(null);
   const [postAs, setPostAs] = useState('anon');
+  const [customHandle, setCustomHandle] = useState(null);
   // P4b: polls (confessionPolls), follow (confessionFollow), the saved view (confessionsV2); hooks always called
   const pollsFlag = useFlag('confessionPolls') === true;
   const followFlag = useFlag('confessionFollow') === true;
@@ -918,7 +919,7 @@ export default function ConfessionScreen({ focusPostId = null }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(v2
-          ? { text: newConfession.trim(), image: imageUrl, visibility: postVisibility, ...(postTag ? { tag: postTag } : {}), ...(postMood ? { mood: postMood } : {}), postAs, ...(pollsFlag && pollOptions ? { poll: { options: pollOptions.map((o) => o.trim()).filter(Boolean) } } : {}) }
+          ? { text: newConfession.trim(), image: imageUrl, visibility: postVisibility, ...(postTag ? { tag: postTag } : {}), ...(postMood ? { mood: postMood } : {}), postAs, ...(postAs === 'handle' && customHandle !== null ? { customHandle } : {}), ...(pollsFlag && pollOptions ? { poll: { options: pollOptions.map((o) => o.trim()).filter(Boolean) } } : {}) }
           : { text: newConfession.trim(), image: imageUrl, visibility: postVisibility })
       });
 
@@ -945,6 +946,10 @@ export default function ConfessionScreen({ focusPostId = null }) {
           );
         }
 
+        if (postAs === 'handle' && customHandle !== null) {
+          const handle = customHandle.trim().toLowerCase().replace(/^@/, "");
+          setV2Config((config) => config ? { ...config, handle: { ...config.handle, handle } } : config);
+        }
         resetForm();
         if (postVisibility === "campus" && feedViewRef.current.audience !== "campus") {
           changeFeedView({ audience: "campus" });
@@ -970,7 +975,7 @@ export default function ConfessionScreen({ focusPostId = null }) {
     } finally {
       setPosting(false);
     }
-  }, [newConfession, selectedImage, token, fetchConfessions, postVisibility, safety, v2, postTag, postMood, postAs, pollsFlag, pollOptions, changeFeedView]);
+  }, [newConfession, selectedImage, token, fetchConfessions, postVisibility, safety, v2, postTag, postMood, postAs, customHandle, pollsFlag, pollOptions, changeFeedView]);
 
   const resetForm = useCallback(() => {
     setNewConfession("");
@@ -979,6 +984,7 @@ export default function ConfessionScreen({ focusPostId = null }) {
     setPostTag(null);
     setPostMood(null);
     setPostAs('anon');
+    setCustomHandle(null);
     setPollOptions(null);
     setModalVisible(false);
     Keyboard.dismiss();
@@ -1001,6 +1007,8 @@ export default function ConfessionScreen({ focusPostId = null }) {
     ]).start();
     setModalVisible(true);
   }, [fabScale, safety, safetyInfo]);
+
+  useImperativeHandle(createRef, () => handleFabPress, [handleFabPress]);
 
   // ============ CONFESSION SAFETY (flag confessionSafety) ============
   const handleAgreeRules = useCallback(async () => {
@@ -1124,17 +1132,17 @@ export default function ConfessionScreen({ focusPostId = null }) {
         renderConfession={renderConfession} refreshing={refreshing}
         setRefreshing={setRefreshing} fetchConfessions={fetchConfessions} firstLoad={firstLoad}
         loadMore={loadMore}
-        handleFabPress={handleFabPress}
+        handleFabPress={createRef ? undefined : handleFabPress}
       />
 
       {/* FAB */}
-      <Animated.View style={[styles.fabContainer, { transform: [{ scale: fabScale }] }]}>
+      {!createRef && <Animated.View style={[styles.fabContainer, { transform: [{ scale: fabScale }] }]}>
         <TouchableOpacity style={styles.fab} onPress={handleFabPress} accessibilityRole="button" accessibilityLabel="confess">
           <LinearGradient colors={[T.yellow]} style={styles.fabGradient}>
             <Ionicons name="add" size={28} color={T.ink} />
           </LinearGradient>
         </TouchableOpacity>
-      </Animated.View>
+      </Animated.View>}
 
       {/* CREATE MODAL */}
       <ConfessionComposer
@@ -1152,7 +1160,7 @@ export default function ConfessionScreen({ focusPostId = null }) {
         setSelectedImage={setSelectedImage}
         handlePost={handlePost}
         posting={posting}
-        {...(v2 ? { v2: v2Config, tag: postTag, setTag: setPostTag, mood: postMood, setMood: setPostMood, postAs, setPostAs, ...(pollsFlag ? { pollOptions, setPollOptions } : {}) } : {})}
+        {...(v2 ? { v2: v2Config, tag: postTag, setTag: setPostTag, mood: postMood, setMood: setPostMood, postAs, setPostAs, customHandle, setCustomHandle, ...(pollsFlag ? { pollOptions, setPollOptions } : {}) } : {})}
       />
 
       {/* P4c: the confession share card (text only; the QR is its own page, never an invite code) */}

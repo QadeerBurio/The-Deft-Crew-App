@@ -181,7 +181,7 @@ const ProfileIcon = ({ focused }) => {
 };
 
 // ============ CENTER CREATE BUTTON ============
-const CreateButton = ({ onPress, navigation, isGuest }) => {
+const CreateButton = ({ onPress, isGuest }) => {
   const { requireAccount } = useGuestGate();
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const rotateAnim = useRef(new Animated.Value(0)).current;
@@ -226,7 +226,7 @@ const CreateButton = ({ onPress, navigation, isGuest }) => {
       return;
     }
     
-    navigation.navigate('CreatePostScreen');
+    onPress();
   };
 
   const rotation = rotateAnim.interpolate({
@@ -243,7 +243,7 @@ const CreateButton = ({ onPress, navigation, isGuest }) => {
         activeOpacity={0.9}
         style={styles.createButtonTouchable}
         accessibilityRole="button"
-        accessibilityLabel="create post"
+        accessibilityLabel="create"
       >
         <Animated.View style={[
           styles.createButtonContainer,
@@ -261,7 +261,7 @@ const CreateButton = ({ onPress, navigation, isGuest }) => {
 };
 
 // ============ CUSTOM TAB BAR ============
-function CustomTabBar({ state, descriptors, navigation }) {
+function CustomTabBar({ state, descriptors, navigation, feedCreateRef }) {
   const insets = useSafeAreaInsets();
   const { isGuest } = useContext(AuthContext);
   
@@ -339,7 +339,13 @@ function CustomTabBar({ state, descriptors, navigation }) {
         
         {/* Center Create Button */}
         <CreateButton 
-          navigation={navigation} 
+          onPress={() => {
+            if (state.routes[state.index]?.name === "Feed" && feedCreateRef.current) {
+              feedCreateRef.current();
+            } else {
+              navigation.navigate("CreatePostScreen");
+            }
+          }}
           isGuest={isGuest}
         />
         
@@ -355,6 +361,7 @@ function CustomTabBar({ state, descriptors, navigation }) {
 
 // ============ MAIN SOCIAL COMPONENT ============
 export default function Social() {
+  const feedCreateRef = useRef(null);
   const { token, isGuest } = useContext(AuthContext);
   // Shared with the tab bar and Messages (hooks/useMessageUnread). Was its own 30 s poll
   // from launch, which also kept the first token it saw.
@@ -366,7 +373,7 @@ export default function Social() {
       <View style={styles.content}>
         <Tab.Navigator screenLayout={screenBoundary}
           initialRouteName="Feed"
-          tabBar={(props) => <CustomTabBar {...props} />}
+          tabBar={(props) => <CustomTabBar {...props} feedCreateRef={feedCreateRef} />}
           screenOptions={{
             headerShown: false,
             tabBarActiveTintColor: T.yellow,
@@ -375,14 +382,15 @@ export default function Social() {
         >
           <Tab.Screen
             name="Feed"
-            component={FeedScreen}
             options={{
               tabBarIcon: ({ focused }) => (
                 <TabIcon name="home" focused={focused} />
               ),
               tabBarLabel: "feed",
             }}
-          />
+          >
+            {(props) => <FeedScreen {...props} feedCreateRef={feedCreateRef} />}
+          </Tab.Screen>
 
           <Tab.Screen
             name="Search"

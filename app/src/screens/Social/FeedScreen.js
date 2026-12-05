@@ -1,6 +1,6 @@
 // FeedScreen.js - Complete with back icon on header left, tdc logo centered
 
-import React, { useState, useEffect, useRef, useCallback, useContext, useMemo } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useContext, useMemo } from "react";
 import {
   View, Text, StyleSheet, StatusBar,
   FlatList, TouchableOpacity, Platform, TextInput,
@@ -61,11 +61,24 @@ const postsChanged = (oldPosts, newPosts) => {
   return false;
 };
 
-export default function FeedScreen({ navigation }) {
+export default function FeedScreen({ navigation, feedCreateRef }) {
   const { user, isGuest, updateUnreadCount, token } = useContext(AuthContext);
   const { requireAccount } = useGuestGate();
 
   const [activeTab, setActiveTab] = useState("Feed");
+  const confessionCreateRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (!feedCreateRef) return;
+    feedCreateRef.current = () => {
+      if (activeTab === "Confession") {
+        confessionCreateRef.current?.();
+      } else {
+        navigation.navigate("CreatePostScreen");
+      }
+    };
+    return () => { feedCreateRef.current = null; };
+  }, [activeTab, feedCreateRef, navigation]);
 
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -661,7 +674,7 @@ export default function FeedScreen({ navigation }) {
                 <GuestLocked compact title="sign up to see confessions" line="confessions are for students with an account." style={styles.guestConfessionsCard} />
               </View>
             ) : (
-              <ConfessionScreen navigation={navigation} focusPostId={focusConfessionId} />
+              <ConfessionScreen navigation={navigation} focusPostId={focusConfessionId} createRef={feedCreateRef ? confessionCreateRef : undefined} />
             )}
           </View>
         )}

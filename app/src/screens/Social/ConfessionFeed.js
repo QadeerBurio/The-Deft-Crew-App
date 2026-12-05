@@ -91,7 +91,7 @@ export default function ConfessionFeed({ flatListRef, listData, highlightId, vie
             <EmptyState mood="sleepy"
               title={mode === "saved" ? "no saved confessions yet" : "no confessions yet"}
               line={mode === "saved" ? "save a confession to find it here." : "confess. nobody will know it's you."}
-              actionLabel="create confession" onAction={handleFabPress} centerAction />
+              actionLabel={handleFabPress ? "create confession" : undefined} onAction={handleFabPress} centerAction />
           ) : (
           <View style={styles.emptyContainer}>
             <View style={styles.emptyIconCircle}>
@@ -103,12 +103,12 @@ export default function ConfessionFeed({ flatListRef, listData, highlightId, vie
             <Text style={styles.emptySubtitle}>
               {mode === "saved" ? "save a confession to find it here." : "confess. nobody will know it's you."}
             </Text>
-            <TouchableOpacity style={styles.emptyBtn} onPress={handleFabPress}>
+            {handleFabPress && <TouchableOpacity style={styles.emptyBtn} onPress={handleFabPress}>
               <LinearGradient colors={[T.yellow]} style={styles.emptyBtnGradient}>
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.emptyBtnText}>create confession</Text>
                 <Ionicons name="arrow-forward" size={18} color={T.ink} />
               </LinearGradient>
-            </TouchableOpacity>
+            </TouchableOpacity>}
           </View>
           )
         }

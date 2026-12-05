@@ -18,7 +18,7 @@ export default function ConfessionComposer({
   // plan P4-1 (flag confessionSafety): why the pre-post check asked for an edit; empty = nothing shown
   issues = [],
   // P4a: optional prompts, tags, moods, and anonymous posting controls.
-  v2 = null, tag = null, setTag = () => {}, mood = null, setMood = () => {}, postAs = "anon", setPostAs = () => {},
+  v2 = null, tag = null, setTag = () => {}, mood = null, setMood = () => {}, postAs = "anon", setPostAs = () => {}, customHandle = null, setCustomHandle = () => {},
   // P4b (flag confessionPolls): pollOptions null = no poll yet ("add a poll"); an array = the 2-4 option fields
   setPollOptions = null, pollOptions = null,
 }) {
@@ -211,7 +211,19 @@ export default function ConfessionComposer({
                           </TouchableOpacity>
                         ))}
                       </View>
-                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.visibilityHint}>{postAs === 'handle' ? 'your handle, never your name. your posts as @handle can be linked to each other.' : 'no name, no handle: anon., as always.'}</Text>
+                      {postAs === "handle" && (
+                        <TextInput
+                          style={[styles.input, { minHeight: 44, paddingVertical: 8, textAlignVertical: "center" }]}
+                          value={customHandle ?? v2.handle.handle}
+                          onChangeText={setCustomHandle}
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          maxLength={40}
+                          accessibilityLabel="Confession username"
+                          maxFontSizeMultiplier={MAX_FONT_SCALE}
+                        />
+                      )}
+                      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.visibilityHint}>{postAs === 'handle' ? 'your handle, never your name. edit the suggestion or try changing the three digits. posts under the same username can be linked.' : 'no name, no handle: anon., as always.'}</Text>
                     </View>
                   ) : null}
                   {selectedImage && (

@@ -47,7 +47,7 @@ import { copyToClipboard } from '../utils/clipboard';
 // P1 (flags growthV2 / shareCards): invite links, WhatsApp first, the leaderboard, share cards
 import useFlag from '../hooks/useFlag';
 import { FLAGS } from '../api/upgradeFlags';
-import { CREW_INVITE_OPTIONS, inviteLink, inviteMessage } from '../growth/inviteLinks';
+import { CREW_INVITE_OPTIONS, inviteMessage } from '../growth/inviteLinks';
 import ReferralLeaderboard from './crew/ReferralLeaderboard';
 import ShareCardSheet from '../ui/ShareCard';
 import { funnel } from '../analytics/funnel';
@@ -438,10 +438,6 @@ const PointsScreen = () => {
                 <TouchableOpacity onPress={() => setCardOpen(true)} style={[styles.shareBtn, styles.sharePrimary, styles.shareAction]} activeOpacity={0.85} accessibilityRole="button">
                   <Ionicons name="share-social-outline" size={18} color={T.ink} />
                   <Text style={styles.shareText}>Share</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => copyToClipboard(inviteLink(referralCode, 'copy', CREW_INVITE_OPTIONS), { title: 'Copied', message: 'Your invite link is in your clipboard.' })} style={[styles.shareBtn, styles.shareAction]} accessibilityRole="button">
-                  <Ionicons name="link-outline" size={18} color={T.ink} />
-                  <Text style={styles.shareText}>Copy link</Text>
                 </TouchableOpacity>
               </View>}
             </View>
