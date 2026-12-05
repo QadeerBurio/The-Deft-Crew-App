@@ -83,6 +83,9 @@ const MOCKS = {
 const origLoad = Module._load;
 Module._load = function (request, parent, isMain) {
   if (request in MOCKS) return MOCKS[request];
+  // Event Creator 3b: the seat helpers live in services/events/payments.js (and organizerPaid.js); their Event model is
+  // the same in-memory one (as in tests/harness/events-harness.js), else it waits for a database
+  if (request === "../../models/Event" && parent && parent.filename && ["payments", "organizerPaid"].some((f) => parent.filename.includes(path.join("services", "events", f)))) return MOCKS["../models/Event"];
   return origLoad.call(this, request, parent, isMain);
 };
 
@@ -200,7 +203,8 @@ const expect = async (label, method, url, who, want, body) => {
   if (!Array.isArray(mine.json)) { failed++; results.push("FAIL  my-registrations is not an array"); }
   await expect("student my-registrations/details", "GET", "/my-registrations/details", student, 200);
   await expect("student cancels", "DELETE", `/register/${ev}`, student, 200);
-  await expect("student creates (app post event)", "POST", "/create", student, 201, { title: "t", organizer: "o", city: "Karachi", type: "Workshops" });
+  // fix/events-security (Phase 0, 4 Dec 2026): POST /create is for tdc admins with events.manage only
+  await expect("student creates (app post event): refused", "POST", "/create", student, 403, { title: "t", organizer: "o", city: "Karachi", type: "Workshops" });
   await expect("track-external stays as before", "POST", `/track-external/${imp}`, student, 200);
   await expect("track-external, no token (as before)", "POST", `/track-external/${imp}`, null, [200, 401, 500]);
 

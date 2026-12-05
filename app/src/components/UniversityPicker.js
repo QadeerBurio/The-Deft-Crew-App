@@ -4,6 +4,8 @@
 // list shows at once and offline; the server's list replaces it when it loads (an admin's addition shows up).
 // Students can't add universities: "can't find your university? contact support" opens help & support.
 //   <UniversityPicker value={{ id, name, shortName, city }} onChange={(u) => …} error="…" label="University" />
+// Only the sheet, opened from elsewhere (My Campus's "pick your university", fix/university-match-contact):
+//   <UniversityPicker bare visible={open} onDismiss={() => setOpen(false)} onChange={(u) => …} />
 import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, TouchableOpacity, TextInput, Modal, FlatList, Pressable, StyleSheet, KeyboardAvoidingView, Platform, Linking } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -13,10 +15,14 @@ import { bundledUniversities, loadUniversities, filterUniversities, universityLa
 import { SUPPORT_WHATSAPP } from "./ContactUs";
 import { color as T, font as F, MAX_FONT_SCALE as M } from "../theme/tokens";
 
-export default function UniversityPicker({ value, onChange, error, label = "University", disabled = false, placeholder = "select university" }) {
+export default function UniversityPicker({ value, onChange, error, label = "University", disabled = false, placeholder = "select university", bare = false, visible, onDismiss }) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  // controlled (visible / onDismiss) when the parent opens it, else the field's own state
+  const controlled = typeof visible === "boolean";
+  const open = controlled ? visible : ownOpen;
+  const setOpen = (v) => { if (controlled) { if (!v) onDismiss?.(); } else setOwnOpen(v); };
   const [query, setQuery] = useState("");
   const [list, setList] = useState(bundledUniversities);
 
@@ -41,9 +47,9 @@ export default function UniversityPicker({ value, onChange, error, label = "Univ
 
   const text = universityLabel(value);
   return (
-    <View style={{ marginBottom: 14 }}>
-      {label ? <Text style={s.label} maxFontSizeMultiplier={M}>{label}</Text> : null}
-      <TouchableOpacity
+    <View style={bare ? null : { marginBottom: 14 }}>
+      {!bare && label ? <Text style={s.label} maxFontSizeMultiplier={M}>{label}</Text> : null}
+      {!bare && <TouchableOpacity
         onPress={() => setOpen(true)}
         disabled={disabled}
         style={[s.field, !!text && s.fieldOn, !!error && s.fieldError]}
@@ -54,8 +60,8 @@ export default function UniversityPicker({ value, onChange, error, label = "Univ
         <Ionicons name="school-outline" size={18} color={text ? T.ink : T.textMuted} />
         <Text style={[s.fieldText, !text && s.placeholder]} numberOfLines={2} maxFontSizeMultiplier={M}>{text || placeholder}</Text>
         <Ionicons name="chevron-down" size={18} color={T.textMuted} />
-      </TouchableOpacity>
-      {error ? <Text style={s.error} accessibilityRole="alert" maxFontSizeMultiplier={M}>{error}</Text> : null}
+      </TouchableOpacity>}
+      {!bare && error ? <Text style={s.error} accessibilityRole="alert" maxFontSizeMultiplier={M}>{error}</Text> : null}
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
         <KeyboardAvoidingView style={s.wrap} behavior={Platform.OS === "ios" ? "padding" : "height"}>
