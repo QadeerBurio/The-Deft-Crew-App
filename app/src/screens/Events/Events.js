@@ -35,6 +35,8 @@ import * as Haptics from "expo-haptics";
 import axios from "axios";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCampusEvents } from "./campus"; // Phase 2: My Campus
+import UniversityPicker from "../../components/UniversityPicker"; // fix/university-match-contact: My Campus's "pick your university"
+import { universitiesApi } from "../../api/universitiesApi";
 import { useOpenFromParams } from "../../engagement/hooks/useOpenFromParams";
 import { AuthContext } from "../../context/AuthContext";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
@@ -109,7 +111,7 @@ const SOCKET_URL = `${SERVER_ORIGIN}`;
 
 // ─── Main Screen ──────────────────────────────────────────────────────────
 export default function EventsScreen() {
-  const { token, user, isGuest } = useContext(AuthContext);
+  const { token, user, isGuest, setUser } = useContext(AuthContext);
   const tokenRef = useRef(token);
   tokenRef.current = token;
   const queryClient = useQueryClient(); // the events feed (EVENTS_FEED_KEY)
@@ -144,10 +146,31 @@ export default function EventsScreen() {
   const [loadError, setLoadError] = useState(false);
   // Phase 2: All Events (public) or My Campus (the student's own university's events, decided by the server)
   const [scope, setScope] = useState("all");
+  // fix/university-match-contact: a student My Campus couldn't match picks their university from the shared list
+  // right here (the same list as signup and profile edit; the account then stores its id), and My Campus reloads
+  const [uniPickerOpen, setUniPickerOpen] = useState(false);
+  const [uniSaving, setUniSaving] = useState(false);
   const campus = useCampusEvents({
     user, isGuest, apiBase: API_BASE,
     authGet: (url, cfg = {}) => axios.get(url, tokenRef.current && !isGuest ? { ...cfg, headers: { ...(cfg.headers || {}), Authorization: `Bearer ${tokenRef.current}` } } : cfg),
   });
+  const pickCampusUniversity = async (u) => {
+    setUniPickerOpen(false);
+    if (!u?.id) {
+      Alert.alert("couldn't save your university", "check your connection and pick it again.");
+      return;
+    }
+    setUniSaving(true);
+    try {
+      const saved = (await universitiesApi.setMine(u.id))?.university || { id: u.id, name: u.name, shortName: u.shortName, city: u.city };
+      setUser?.((current) => (current ? { ...current, university: { _id: saved.id, name: saved.name, shortName: saved.shortName, city: saved.city }, universityName: saved.name } : current));
+      campus.refetch?.();
+    } catch (e) {
+      Alert.alert("couldn't save your university", e?.message || "check your connection and pick it again.");
+    } finally {
+      setUniSaving(false);
+    }
+  };
   const onCampus = scope === "campus" && !showApplied;
 
   // Dynamic categories fetched from backend
@@ -891,7 +914,7 @@ export default function EventsScreen() {
                 campus.view === "guest" ? (
                   <EmptyState mood="sleepy" title="log in to see your campus events." line="events for your university's students show up here." actionLabel="log in" onAction={() => navigation.navigate("Login")} />
                 ) : campus.view === "no_university" ? (
-                  <EmptyState mood="sleepy" title="update your university in your profile." line="pick it from the list so we can show your campus events." actionLabel="update profile" onAction={() => navigation.navigate("EditProfileScreen")} />
+                  <EmptyState mood="sleepy" title="pick your university." line="choose it from the list so we can show your campus events." actionLabel={uniSaving ? "saving…" : "pick university"} onAction={() => { if (!uniSaving) setUniPickerOpen(true); }} />
                 ) : campus.view === "error" ? (
                   <EmptyState mood="panic" title="couldn't load campus events." line="check your connection and try again." actionLabel="try again" onAction={() => campus.refetch()} />
                 ) : campus.view === "loading" ? (
@@ -1300,6 +1323,9 @@ export default function EventsScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* My Campus: "pick university" (fix/university-match-contact) */}
+      <UniversityPicker bare visible={uniPickerOpen} onDismiss={() => setUniPickerOpen(false)} value={null} onChange={pickCampusUniversity} />
 
       {/* ═══════════════════════════════════════════════════════════ */}
       {/* REGISTRATION (events v2): the event's own form, tickets, payment */}

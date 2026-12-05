@@ -62,7 +62,11 @@ const { ok, done } = H.counter();
   ok(/\[\["all", "all events"\], \["campus", "my campus"\]\]/.test(ev) && /accessibilityRole="tab"/.test(ev), "an 'all events' / 'my campus' toggle (tabs)");
   ok(/let list = onCampus \? campus\.events : events;/.test(ev), "My Campus lists the campus events (category and city filters still apply)");
   ok(/title="log in to see your campus events\."[\s\S]{0,200}navigation\.navigate\("Login"\)/.test(ev), "a guest: 'log in to see your campus events' with a log-in button");
-  ok(/title="update your university in your profile\."[\s\S]{0,200}actionLabel="update profile" onAction=\{\(\) => navigation\.navigate\("EditProfileScreen"\)\}/.test(ev), "no matched university: 'update your university in your profile' with a button");
+  // fix/university-match-contact: the button opens the shared university list right here (not the profile screen)
+  ok(/title="pick your university\."[\s\S]{0,200}actionLabel=\{uniSaving \? "saving…" : "pick university"\} onAction=\{\(\) => \{ if \(!uniSaving\) setUniPickerOpen\(true\); \}\}/.test(ev), "no matched university: 'pick your university' opens the university list");
+  ok(/<UniversityPicker bare visible=\{uniPickerOpen\} onDismiss=\{\(\) => setUniPickerOpen\(false\)\} value=\{null\} onChange=\{pickCampusUniversity\} \/>/.test(ev), "…the same picker as signup and profile edit (the shared directory)");
+  ok(/if \(!u\?\.id\) \{\s*Alert\.alert\("couldn't save your university"/.test(ev) && /universitiesApi\.setMine\(u\.id\)/.test(ev) && /universityName: saved\.name/.test(ev) && /campus\.refetch\?\.\(\);/.test(ev), "…saves the picked university's id (never a bundled name without one), updates the account and reloads My Campus");
+  ok(!/navigation\.navigate\("EditProfileScreen"\)\} \/>\s*\) : campus\.view === "error"/.test(ev), "…not the profile screen any more");
   ok(/title="no campus events yet\."/.test(ev), "no campus events yet");
   ok(/if \(campus\.view === "loading"\) return;/.test(ev) && /new Map\(knownEvents\.map/.test(ev), "saved campus events aren't dropped as 'gone' while My Campus loads");
   ok(/campus\.view === "guest" \? null : campus\.refetch\(\)/.test(ev), "pull to refresh refreshes My Campus too");

@@ -111,6 +111,9 @@ const MOCKS = {
   // Meta events: recorded only (the module has its own suite)
   "../../analytics/metaEvents": { metaEvents: new Proxy({}, { get: (t, k) => (...args) => { (global.__metaCalls = global.__metaCalls || []).push([k, ...args]); return Promise.resolve("stub"); } }) },
   "../../engagement/hooks/useOpenFromParams": { useOpenFromParams: () => {} },
+  // fix/university-match-contact: My Campus's "pick university" sheet (its own suite: university-picker.test.js)
+  "../../components/UniversityPicker": { __esModule: true, default: () => null },
+  "../../api/universitiesApi": { universitiesApi: { setMine: async () => ({}) } },
   "../../context/AuthContext": { AuthContext: { get _value() { return ctxValue; } } },
   "@react-navigation/native": { useNavigation: () => navigation, useFocusEffect: (cb) => { focusCallbacks.push(cb); React.useEffect(() => cb(), []); } },
   "../../ui/FlatGradient": { LinearGradient: "LinearGradient" },

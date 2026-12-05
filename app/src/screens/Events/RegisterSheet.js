@@ -547,7 +547,8 @@ function RegisterForm({ event, offline, token, user, onClose, onRegistered, onAl
   const paid = total > 0;
   const payInfo = usePaymentInfo(event?._id, token, paid && step === "pay", payOpens);
   // Event Creator Phase 3a (flag eventTeamV1): on an organizer's event the student may share their phone and e-mail
-  // with the organizer (off by default; the organizer's export shows them only when ticked)
+  // with the organizer (off by default; the organizer's export shows them only when ticked). fix/university-match-
+  // contact: an organizer's form doesn't ask for them; the server uses the account's phone and e-mail
   const teamOn = useFlag("eventTeamV1");
   const askShare = teamOn === true && event?.organizerEvent === true;
   const [shareContact, setShareContact] = useState(false);
@@ -704,7 +705,7 @@ function RegisterForm({ event, offline, token, user, onClose, onRegistered, onAl
           <Ionicons name={shareContact ? "checkbox" : "square-outline"} size={22} color={T.ink} />
           <View style={{ flex: 1 }}>
             <Text style={s.consentTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>share my contact details with the organizer</Text>
-            <Text style={s.consentText} maxFontSizeMultiplier={MAX_FONT_SCALE}>your phone and e-mail go to {event?.organizer ? String(event.organizer) : "the organizer"} with your registration. leave it off and they only see your name and university.</Text>
+            <Text style={s.consentText} maxFontSizeMultiplier={MAX_FONT_SCALE}>the phone number and e-mail on your tdc account go to {event?.organizer ? String(event.organizer) : "the organizer"} with your registration. leave it off and they only see your name and university.</Text>
           </View>
         </Pressable>
       )}
