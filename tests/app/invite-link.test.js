@@ -170,7 +170,9 @@ const asMock = { "@react-native-async-storage/async-storage": { __esModule: true
   const su = H.read("app/src/screens/SignupScreen.js");
   ok(/<InviteCodeExtras code=\{referralCode\} onCode=\{setReferralCode\}/.test(su) && /await api\.post\("\/auth\/signup", body[^\n]*\n\s*clearPendingRef\(\);/.test(su), "Signup: the extras under the code field; the saved code cleared once the account exists");
   const pts = H.read("app/src/components/Points.js");
-  ok(pts.includes("inviteMessage(referralCode, 'direct', CREW_INVITE_OPTIONS)") && pts.includes("inviteLink(referralCode, 'copy', CREW_INVITE_OPTIONS)"), "Crew uses the same referral link for sharing and copy");
+  // 9603155: the Crew card's "Copy link" button was removed on purpose; sharing (with the link in the message) stays
+  ok(pts.includes("inviteMessage(referralCode, 'direct', CREW_INVITE_OPTIONS)"), "Crew shares the referral message (with its link)");
+  ok(!pts.includes("inviteLink(referralCode, 'copy'") && !/>Copy link</.test(pts), "Crew has no 'Copy link' button (removed in 9603155)");
   ok(pts.includes('onShareMessage={onShare}') && pts.includes('variant="invite" code={referralCode}'), "Crew opens the format chooser with the referral code");
   ok(/'friend joins: \+50 pts\. friend sorts first card: \+100 more\.'/.test(pts), "…flag off: today's code hint unchanged");
   ok(/\? 'your friend gets 100 points and you get 150 when they join and verify their email\.'/.test(pts) && !/you both get 100 points/.test(pts), "…growthV2 code hint: the owner's reward line (friend 100, you 150, after the e-mail is verified)");

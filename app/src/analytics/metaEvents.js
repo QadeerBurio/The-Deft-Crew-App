@@ -15,8 +15,11 @@
 //      - advanced matching (the student's email and phone, hashed by the SDK): both platforms only after "continue"
 //        (and on iPhone Apple's prompt allowed). Otherwise it stays off and is cleared.
 //      Measurement off turns everything off.
-// Meta also needs this build to have the Meta IDs (app.config.js → extra.meta.enabled) and the server's switch on
-// (GET /api/app/flags → metaEvents, re-read every 5 minutes and on each return to the app).
+// Meta also needs this build to have the Meta IDs (app.config.js → extra.meta.enabled). It starts at launch from what
+// the phone knows, without waiting for the network (fix/meta-health), so the install ping and the first app open are
+// never lost to a slow or failing server. The server's switch (GET /api/app/flags → metaEvents, re-read at launch,
+// every 5 minutes and on each return to the app) is a kill switch only: false stops Meta and is remembered on the
+// phone; true or no answer keeps it on.
 //
 // The pre-screen (MetaConsent.js) shows once per student, never at first launch: only after onboarding is finished and
 // the student has seen value (markValue: the first job opened, offer claimed or discount redeemed).
@@ -106,7 +109,7 @@ const state = {
   ids: null, // identifiers: "allowed" | "declined" | null (pre-screen not answered yet)
   value: null, // { kind, at } once the student has seen value
   matching: null, // { email, phone } of the signed-in student (advanced matching, only when identifiers are allowed)
-  remote: false,
+  remote: null, // the server's kill switch: null (no answer yet, on) | true | false (off)
   flagsAt: 0,
   started: false,
   tracking: null, // iPhone: "granted" | "denied" | "undetermined" | null (not read yet)
@@ -149,7 +152,9 @@ function sdk() {
 const isIOS = () => { try { return deps.platform() === "ios"; } catch { return false; } };
 const buildOn = () => { try { return deps.buildEnabled(); } catch { return false; } };
 /** Meta can be used at all (build + server switch). The UI shows the pre-screen / switches only then. */
-export const metaAvailable = () => buildOn() && state.remote === true;
+// The server's metaEvents is a kill switch (fix/meta-health): unknown (null, not answered yet) counts as on; only an
+// explicit false from the server (or the last saved one) turns Meta off.
+export const metaAvailable = () => buildOn() && state.remote !== false;
 /** Anonymous measurement is on: not switched off by the student (or on this phone while signed out). */
 const measurementOn = () => (state.userId ? state.consent !== "denied" : state.device !== "denied");
 const active = () => metaAvailable() && measurementOn() && !!sdk();
@@ -235,6 +240,7 @@ function stop() {
 
 async function applyState() {
   try {
+    await loadLocal(); // the phone's opt-out is known before the SDK can start
     if (active()) {
       if (!state.started) {
         if (await start()) await flushLegacyQueue();
@@ -272,29 +278,55 @@ async function loadDeviceChoice() {
   return null;
 }
 
-// ── the server's switch ──
-/** Reads GET /api/app/flags (cached on the phone). Unreachable and never read: off. */
+/**
+ * What the phone already knows, read once before the SDK may start (fix/meta-health): this phone's opt-out (and the
+ * identifiers no), and the server's last answer. A kill switch the server gave earlier ("off") is kept until the server
+ * says otherwise; no answer yet means unknown, which counts as on.
+ */
+let localLoad = null;
+function loadLocal() {
+  if (!localLoad) {
+    localLoad = (async () => {
+      if (state.device == null) state.device = await loadDeviceChoice();
+      if (state.deviceIds == null) state.deviceIds = await read(KEY_DEVICE_IDS, null);
+      if (state.remote == null) {
+        const cached = await read(KEY_FLAGS, null);
+        if (typeof cached?.metaEvents === "boolean") state.remote = cached.metaEvents;
+      }
+    })().catch((e) => { warn("reading the phone's Meta settings failed:", e?.message); });
+  }
+  return localLoad;
+}
+
+// ── the server's switch (a kill switch) ──
+/**
+ * Starts anonymous measurement from what the phone knows (fix/meta-health: the install ping and the app open go on the
+ * very first open, without waiting for the network), then reads GET /api/app/flags. The server can only switch Meta
+ * off: metaEvents false stops it (and is remembered), true or no answer keeps it on. Unreachable: the last answer, or
+ * unknown (on) when there never was one.
+ */
 export async function refreshFlags({ force = false } = {}) {
   try {
-    if (state.device == null) state.device = await loadDeviceChoice();
-    if (state.deviceIds == null) state.deviceIds = await read(KEY_DEVICE_IDS, null);
-    if (!force && state.flagsAt && deps.now() - state.flagsAt < FLAGS_MAX_AGE) return state.remote;
+    await loadLocal();
+    if (!state.started) await applyState(); // first: start now if allowed (don't wait for a slow or failing server)
+    if (!force && state.flagsAt && deps.now() - state.flagsAt < FLAGS_MAX_AGE) return metaAvailable();
     try {
       const res = await deps.get(deps.flagsUrl(), { timeout: 5000, headers: { "Cache-Control": "no-cache" } });
-      state.remote = res?.data?.metaEvents === true;
+      // only an explicit false switches Meta off; a missing field doesn't
+      state.remote = res?.data?.metaEvents !== false;
       state.flagsAt = deps.now();
       await write(KEY_FLAGS, { metaEvents: state.remote, at: state.flagsAt });
     } catch {
-      // offline: the last answer the server gave (none yet = off)
+      // offline or slow: the last answer the server gave (none yet: unknown, on)
       const cached = await read(KEY_FLAGS, null);
-      state.remote = cached?.metaEvents === true;
+      if (typeof cached?.metaEvents === "boolean") state.remote = cached.metaEvents;
     }
     await applyState();
     notify();
   } catch (e) {
     warn("flags failed:", e?.message);
   }
-  return state.remote;
+  return metaAvailable();
 }
 
 /**
@@ -615,9 +647,10 @@ export const _test = {
   config,
   FLAGS_EVERY,
   reset: () => {
-    Object.assign(state, { userId: null, consent: null, device: null, deviceIds: null, ids: null, value: null, matching: null, remote: false, flagsAt: 0, started: false, tracking: null, activated: false, sent: null, sdk: undefined, applied: null });
+    Object.assign(state, { userId: null, consent: null, device: null, deviceIds: null, ids: null, value: null, matching: null, remote: null, flagsAt: 0, started: false, tracking: null, activated: false, sent: null, sdk: undefined, applied: null });
     if (stopWatch) { try { stopWatch(); } catch { /* nothing useful to log here */ } }
     stopWatch = null;
+    localLoad = null;
     config.manualActivate = false;
     listeners.clear();
   },

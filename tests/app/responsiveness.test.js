@@ -31,6 +31,8 @@ function makeReact() {
     useRef(init) { const [l, i] = slot(() => ({ current: init })); return l[i]; },
     useMemo(fn, deps) { const [l, i] = slot(() => ({ deps: undefined, v: undefined })); const s = l[i]; if (!s.deps || !deps || deps.some((d, k) => !Object.is(d, s.deps[k]))) { s.v = fn(); s.deps = deps; } return s.v; },
     useCallback(fn, deps) { return React.useMemo(() => fn, deps); },
+    // ConfessionScreen hands its "+" handler to the parent through a ref (9603155): a ref object or a callback ref
+    useImperativeHandle(ref, make, deps) { React.useEffect(() => { if (!ref) return undefined; const v = make(); if (typeof ref === "function") { ref(v); return () => ref(null); } ref.current = v; return () => { ref.current = null; }; }, deps); },
     useContext(ctx) { return contexts.has(ctx) ? contexts.get(ctx) : ctx?._default ?? {}; },
     useEffect(fn, deps) { const [l, i] = slot(() => ({ deps: undefined, cleanup: null })); const s = l[i]; if (!deps || !s.deps || deps.some((d, k) => !Object.is(d, s.deps[k]))) pending.push(() => { if (s.cleanup) s.cleanup(); s.deps = deps; s.cleanup = fn() || null; }); },
     memo: (c) => c,
