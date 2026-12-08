@@ -37,6 +37,7 @@ export const useNotifications = (onNewNotification) => {
   const pollIntervalRef = useRef(null);
   const lastSeenIdRef = useRef(null);
   const isFirstPollRef = useRef(true);
+  const baselineStartedAtRef = useRef(Date.now());
   const lastNotifiedMessageTimeRef = useRef(null);
 
   // ✅ Reset baseline - call this when app foregrounds
@@ -44,6 +45,7 @@ export const useNotifications = (onNewNotification) => {
     console.log('[useNotifications] Baseline reset called');
     lastSeenIdRef.current = null;
     isFirstPollRef.current = true;
+    baselineStartedAtRef.current = Date.now();
     lastNotifiedMessageTimeRef.current = null;
   }, []);
 
@@ -198,25 +200,25 @@ export const useNotifications = (onNewNotification) => {
         (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
       );
 
-      if (merged.length === 0) return;
-
       const latest = merged[0];
-
-      // First poll after reset - just set baseline, don't notify
+      const isReward = (item) => item.metadata?.event === 'reward_available';
       if (isFirstPollRef.current) {
-        console.log('[useNotifications] First poll - setting baseline:', latest._id);
-        lastSeenIdRef.current = latest._id;
+        lastSeenIdRef.current = latest?._id || null;
         isFirstPollRef.current = false;
+        if (appIsActive() && onNewNotification) {
+          merged.filter(item => isReward(item) && isFresh(item.createdAt) &&
+            Date.parse(item.createdAt) >= baselineStartedAtRef.current).reverse().forEach(onNewNotification);
+        }
         return;
       }
 
-      // New notification detected
-      if (latest._id && latest._id !== lastSeenIdRef.current) {
-        console.log('[useNotifications] New notification detected:', latest._id);
+      if (latest?._id && latest._id !== lastSeenIdRef.current) {
+        const previousIndex = merged.findIndex(item => item._id === lastSeenIdRef.current);
+        const fresh = (previousIndex < 0 ? merged : merged.slice(0, previousIndex)).filter(item => isFresh(item.createdAt));
         lastSeenIdRef.current = latest._id;
         await fetchUnreadCount();
-        if (onNewNotification && appIsActive() && isFresh(latest.createdAt)) {
-          onNewNotification(latest);
+        if (onNewNotification && appIsActive()) {
+          fresh.filter(item => item === latest || isReward(item)).reverse().forEach(onNewNotification);
         }
       }
     } catch (error) { /* noop */ }

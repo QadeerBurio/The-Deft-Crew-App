@@ -19,7 +19,7 @@ import {
 import RemoteImage from "../../ui/RemoteImage";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import * as FileSystem from 'expo-file-system/legacy'; // SDK 54: the old API lives here
 import * as Sharing from 'expo-sharing';
 import engagementApi from '../api/engagementApi';
@@ -28,6 +28,7 @@ import { success as hapticSuccess, warn, pop } from '../utils/haptics';
 
 import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { ScreenHeader, HeaderIconButton } from "../../ui";
+import { copyToClipboard } from "../../utils/clipboard";
 import { plainError } from "../../utils/plainError";
 const GOLD = T.yellow;
 const BLACK = T.ink;
@@ -35,6 +36,19 @@ const WHITE = T.white;
 
 const RECENT_LIMIT = 10;
 const PAGE_SIZE = 200;
+
+const savedRewardStatus = (item) =>
+  item.status === 'active' && Date.parse(item.expiresAt) <= Date.now() ? 'expired' : item.status;
+
+const rewardExpiry = (value) => {
+  const date = new Date(value);
+  return value && Number.isFinite(date.getTime())
+    ? date.toLocaleString('en-PK', {
+        timeZone: 'Asia/Karachi', day: 'numeric', month: 'short', year: 'numeric',
+        hour: 'numeric', minute: '2-digit',
+      }) + ' PKT'
+    : '';
+};
 
 const LEVELS = [
   { id: 'member',              label: 'member',              min: 0 },
@@ -116,10 +130,15 @@ const buildCsv = (rows) => {
 
 export default function RewardsScreen() {
   const navigation = useNavigation();
+  const { params } = useRoute();
+  const requestedRewardId = params?.rewardId;
   const { me, refresh } = useEngagement();
 
   const [rewards, setRewards] = useState([]);
   const [myRedemptions, setMyRedemptions] = useState([]);
+  const [savedRewardsError, setSavedRewardsError] = useState(false);
+  const [showSavedRewards, setShowSavedRewards] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(null);
   const [ledger, setLedger] = useState([]);
   const [ledgerCursor, setLedgerCursor] = useState(null);
   const [ledgerLoaded, setLedgerLoaded] = useState(false);
@@ -153,12 +172,7 @@ export default function RewardsScreen() {
           console.log('[Rewards] rewards failed:', e?.message);
           return [];
         }),
-        engagementApi.getMyRedemptions
-          ? engagementApi.getMyRedemptions().catch((e) => {
-              console.log('[Rewards] redemptions failed:', e?.message);
-              return [];
-            })
-          : Promise.resolve([]),
+        engagementApi.getMyRedemptions().catch(() => null),
         (async () => {
           try {
             const res = await engagementApi.getPointsLedger(null, PAGE_SIZE);
@@ -176,7 +190,8 @@ export default function RewardsScreen() {
       ]);
 
       setRewards(Array.isArray(list) ? list : []);
-      setMyRedemptions(Array.isArray(mine) ? mine : []);
+      setSavedRewardsError(!Array.isArray(mine));
+      if (Array.isArray(mine)) setMyRedemptions(mine);
 
       const items = Array.isArray(led?.items)
         ? led.items
@@ -196,7 +211,7 @@ export default function RewardsScreen() {
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, requestedRewardId]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -328,16 +343,17 @@ export default function RewardsScreen() {
     pop();
     try {
       const res = await engagementApi.redeemReward(reward._id);
+      const redeemed = res?.redemption;
+      if (redeemed?.code) {
+        setMyRedemptions((items) => [
+          { ...redeemed, reward: { title: reward.title }, status: redeemed.status || 'active' },
+          ...items.filter((item) => item._id !== redeemed._id),
+        ]);
+      }
       hapticSuccess();
-      Alert.alert(
-        'redeemed!',
-        `your code: ${res?.redemption?.code}\n\nexpires ${new Date(
-          res?.redemption?.expiresAt
-        ).toLocaleDateString()}`,
-        [{ text: 'ok' }]
-      );
-      await refresh();
-      await load();
+      setCopiedCode(null);
+      setShowSavedRewards(true);
+      await Promise.allSettled([refresh(), load()]);
       setLedgerFull(null);
       setLedgerFullCursor(null);
     } catch (e) {
@@ -348,6 +364,25 @@ export default function RewardsScreen() {
       );
     } finally {
       setBusy(null);
+    }
+  };
+
+  const featuredReward = requestedRewardId
+    ? rewards.find(item => String(item._id) === String(requestedRewardId))
+    : null;
+  const featuredCanRedeem = featuredReward && featuredReward.canRedeem !== false &&
+    featuredReward.stockLeft !== 0 && balance >= featuredReward.costPoints;
+
+  const activeRewardCount = myRedemptions.filter((item) => savedRewardStatus(item) === 'active').length;
+  const savedRewards = [...myRedemptions].sort(
+    (left, right) => Number(savedRewardStatus(right) === 'active') - Number(savedRewardStatus(left) === 'active')
+  );
+
+  const copyRewardCode = async (code) => {
+    if (await copyToClipboard(code)) {
+      setCopiedCode(code);
+    } else {
+      Alert.alert('Could not copy', 'You can show the code directly from this screen.');
     }
   };
 
@@ -414,6 +449,54 @@ export default function RewardsScreen() {
               <Text style={R.progressText}>{"you've hit the top. legend."}</Text>
             )}
           </View>
+
+          <View style={R.section}>
+            <TouchableOpacity
+              style={R.savedEntry}
+              accessibilityRole="button"
+              accessibilityLabel={`My rewards, ${activeRewardCount} active codes`}
+              onPress={() => { setCopiedCode(null); setRefreshing(true); setShowSavedRewards(true); load(); }}
+            >
+              <View style={R.savedIcon}><MaterialCommunityIcons name="ticket-percent-outline" size={22} color={T.ink} /></View>
+              <View style={R.savedEntryText}>
+                <Text style={R.savedTitle}>My rewards</Text>
+                <Text style={R.savedText}>{activeRewardCount
+                  ? `${activeRewardCount} active ${activeRewardCount === 1 ? 'code' : 'codes'} ready to show`
+                  : 'Find and show your saved reward codes'}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={T.ink} />
+            </TouchableOpacity>
+          </View>
+
+          {!!requestedRewardId && (
+            <View style={R.section}>
+              <View style={R.featuredReward}>
+                {featuredReward?.image && <RemoteImage source={{ uri: featuredReward.image }} style={R.featuredImage} size="card" resizeMode="cover" />}
+                <Text style={R.h2} accessibilityRole="header">{featuredReward?.title || 'Reward unavailable'}</Text>
+                <Text style={R.savedText}>{featuredReward
+                  ? `${featuredReward.brand?.name || 'General reward'} · ${featuredReward.costPoints.toLocaleString()} Crew Points`
+                  : 'This reward is no longer available to your account.'}</Text>
+                {!!featuredReward?.description && <Text style={R.savedText}>{featuredReward.description}</Text>}
+                {!!featuredReward && (
+                  <TouchableOpacity
+                    style={[R.savedCopy, !featuredCanRedeem && R.redeemOff]}
+                    disabled={!featuredCanRedeem || !!busy}
+                    accessibilityRole="button"
+                    onPress={() => Alert.alert(
+                      'Redeem reward?',
+                      `Use ${featuredReward.costPoints.toLocaleString()} Crew Points for ${featuredReward.title}?`,
+                      [{ text: 'Cancel', style: 'cancel' }, { text: 'Redeem', onPress: () => onRedeem(featuredReward) }]
+                    )}
+                  >
+                    <Text style={R.savedTitle}>{busy === featuredReward._id ? 'Redeeming...' : featuredCanRedeem ? 'Redeem reward' : 'Unavailable to redeem'}</Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity accessibilityRole="button" style={R.featuredDismiss} onPress={() => navigation.setParams({ rewardId: undefined })}>
+                  <Text style={R.savedText}>Browse all rewards</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
 
           {/* SPEND YOUR POINTS */}
           <View style={R.section}>
@@ -560,34 +643,71 @@ export default function RewardsScreen() {
             )}
           </View>
 
-          {/* MY REWARDS */}
-          {myRedemptions.length > 0 && (
-            <View style={R.section}>
-              <Text style={R.h2} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                my rewards<Text style={{ color: GOLD }}>.</Text>
-              </Text>
-              <View style={R.list}>
-                {myRedemptions.map((item, i) => (
-                  <View key={item._id} style={[R.txRow, i > 0 && R.txLine]}>
-                    <View style={R.txIcon}>
-                      <MaterialCommunityIcons name="ticket-percent-outline" size={16} color={T.ink} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={R.txLabel} numberOfLines={1}>{item.reward?.title || 'reward'}</Text>
-                      <Text style={R.code}>{item.code}</Text>
-                    </View>
-                    <View style={R.statusPill}>
-                      <Text style={R.statusText}>{item.status}</Text>
-                    </View>
-                  </View>
-                ))}
-              </View>
-            </View>
-          )}
-
           <View style={{ height: 40 }} />
         </ScrollView>
       )}
+
+      <Modal
+        visible={showSavedRewards}
+        animationType="slide"
+        onRequestClose={() => setShowSavedRewards(false)}
+        presentationStyle="pageSheet"
+      >
+        <SafeAreaView style={styles.modalContainer} edges={['top', 'bottom']}>
+          <ScreenHeader
+            title="My rewards"
+            onBack={() => setShowSavedRewards(false)}
+            right={<HeaderIconButton label="Refresh saved rewards" onPress={onRefresh}>
+              {refreshing ? <ActivityIndicator color={T.ink} /> : <Ionicons name="refresh" size={19} color={T.ink} />}
+            </HeaderIconButton>}
+          />
+          <FlatList
+            data={savedRewards}
+            keyExtractor={(item) => String(item._id || item.code)}
+            contentContainerStyle={R.savedList}
+            ListHeaderComponent={
+              <View style={R.savedIntro}>
+                <Text style={R.savedText}>Show your active code at the brand before it expires. You can come back here any time.</Text>
+                {savedRewardsError && <Text accessibilityRole="alert" style={R.savedText}>Could not refresh saved codes. Tap refresh to try again.</Text>}
+              </View>
+            }
+            ListEmptyComponent={refreshing ? <ActivityIndicator color={T.ink} /> : !savedRewardsError && (
+              <View style={R.emptyCard}>
+                <Text style={R.emptyTitle}>No saved codes yet</Text>
+                <Text style={R.emptySub}>Your code will appear here when you redeem a reward with points.</Text>
+              </View>
+            )}
+            renderItem={({ item }) => {
+              const status = savedRewardStatus(item);
+              const active = status === 'active';
+              const expiry = rewardExpiry(item.expiresAt);
+              return (
+                <View style={R.savedCard}>
+                  <View style={R.savedCardHeading}>
+                    <Text style={R.savedTitle}>{item.snapshot?.title || item.reward?.title || 'Reward'}</Text>
+                    <View style={[R.statusPill, !active && R.savedInactive]}>
+                      <Text style={R.statusText}>{active ? 'Ready to show' : status}</Text>
+                    </View>
+                  </View>
+                  {active && item.code && <Text selectable style={R.savedCode}>{item.code}</Text>}
+                  {!!expiry && <Text style={R.savedText}>{status === 'expired' ? 'Expired' : 'Expires'} {expiry}</Text>}
+                  {active && item.code && (
+                    <TouchableOpacity
+                      style={R.savedCopy}
+                      accessibilityRole="button"
+                      accessibilityLabel={copiedCode === item.code ? 'Code copied' : 'Copy reward code'}
+                      onPress={() => copyRewardCode(item.code)}
+                    >
+                      <Ionicons name={copiedCode === item.code ? 'checkmark' : 'copy-outline'} size={17} color={T.ink} />
+                      <Text style={R.savedTitle}>{copiedCode === item.code ? 'Copied' : 'Copy code'}</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              );
+            }}
+          />
+        </SafeAreaView>
+      </Modal>
 
       {/* VIEW ALL MODAL */}
       <Modal
@@ -1418,7 +1538,21 @@ const R = StyleSheet.create({
   txLabel: { fontFamily: F.bodyBold, fontSize: 14, color: T.ink },
   txWhen: { fontFamily: F.body, fontSize: 12, color: T.textMuted, marginTop: 1 },
   txPts: { fontFamily: F.heading, fontSize: 16, color: T.ink },
-  code: { fontFamily: F.bodyBold, fontSize: 12.5, color: T.ink, letterSpacing: 1, marginTop: 1 },
+  featuredReward: { padding: 16, gap: 10, borderRadius: 18, backgroundColor: T.card, borderWidth: 1, borderColor: T.line },
+  featuredImage: { height: 130, width: '100%', borderRadius: 12, backgroundColor: T.yellowSoft },
+  featuredDismiss: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center' },
+  savedEntry: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: T.line, backgroundColor: T.card },
+  savedIcon: { backgroundColor: T.yellowSoft, width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 13 },
+  savedEntryText: { flex: 1 },
+  savedTitle: { flexShrink: 1, fontFamily: F.bodyBold, color: T.ink, fontSize: 15 },
+  savedText: { color: T.textMuted, fontFamily: F.body, fontSize: 13 },
+  savedList: { padding: 16, gap: 12 },
+  savedIntro: { gap: 8 },
+  savedCard: { gap: 10, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: T.line, backgroundColor: T.card },
+  savedCardHeading: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between' },
+  savedInactive: { backgroundColor: T.lineSoft },
+  savedCode: { textAlign: 'center', backgroundColor: T.yellowSoft, borderRadius: 12, padding: 12, fontFamily: F.bodyBold, color: T.ink, fontSize: 23, letterSpacing: 1 },
+  savedCopy: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: T.yellow, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 12 },
   statusPill: { height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: T.yellowSoft, justifyContent: 'center' },
   statusText: { fontFamily: F.bodyBold, fontSize: 11.5, color: T.ink },
   export: { alignSelf: 'center', paddingVertical: 12, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' },

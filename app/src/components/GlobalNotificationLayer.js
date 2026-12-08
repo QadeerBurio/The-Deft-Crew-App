@@ -14,6 +14,7 @@ import { reportPushOpened } from '../utils/pushOpened';
 import { loyaltyChanged } from '../api/loyaltyApi';
 import { fromNotificationData as loyaltyMoment } from '../loyalty/celebrations';
 import RewardCelebration from './RewardCelebration';
+import RewardAnnouncementModal from './RewardAnnouncementModal';
 import {
   claimNotificationResponse,
   getRouteFromNotificationData,
@@ -25,7 +26,8 @@ const DEDUPE_WINDOW_MS = 2 * 60 * 1000;
 // App open → only the TDC in-app popup. Set here (on mount) as well as in
 // App.js so it always wins, even if an older App.js handler is still around.
 export default function GlobalNotificationLayer() {
-  const { token, isGuest, updateUnreadCount } = useContext(AuthContext);
+  const { token, user, isGuest, updateUnreadCount } = useContext(AuthContext);
+  const accountId = String(user?._id || user?.id || '');
   const appStateRef = useRef(AppState.currentState);
 
   const {
@@ -92,6 +94,7 @@ export default function GlobalNotificationLayer() {
 
       const content = notification?.request?.content || {};
       const data = content.data || {};
+      if (data.event === 'reward_available' && data.recipientId && data.recipientId !== accountId) return;
 
       // "payment successful." → report the redemption to Meta (consent and switch checked there)
       onRedemptionPush(data);
@@ -153,7 +156,7 @@ export default function GlobalNotificationLayer() {
       console.log('[GlobalNotificationLayer] Removing foreground listener');
       sub.remove();
     };
-  }, [isGuest, isDuplicate, addNotification, token, updateUnreadCount]);
+  }, [accountId, isGuest, isDuplicate, addNotification, token, updateUnreadCount]);
 
   // ═══════════════════════════════════════════════════════════════
   // BACKGROUND TAP: Handle notification tap (app was background/killed)
@@ -211,14 +214,28 @@ export default function GlobalNotificationLayer() {
   // ═══════════════════════════════════════════════════════════════
   // RENDER
   // ═══════════════════════════════════════════════════════════════
+  const reward = currentNotification?.metadata?.event === 'reward_available';
+  const visible = bannerVisible && !!token && !isGuest;
   return (
     <>
-      <NotificationBanner
-        visible={bannerVisible && !!token && !isGuest}
-        notification={currentNotification}
-        onPress={handleBannerPress}
-        onDismiss={dismissBanner}
-      />
+      {reward ? (
+        <RewardAnnouncementModal
+          visible={visible}
+          notification={currentNotification}
+          onClose={dismissBanner}
+          onRedeem={() => {
+            dismissBanner();
+            openTarget('Rewards', currentNotification.metadata.params);
+          }}
+        />
+      ) : (
+        <NotificationBanner
+          visible={visible}
+          notification={currentNotification}
+          onPress={handleBannerPress}
+          onDismiss={dismissBanner}
+        />
+      )}
       {!!token && !isGuest && <RewardCelebration />}
     </>
   );

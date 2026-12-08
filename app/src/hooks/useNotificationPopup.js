@@ -1,6 +1,5 @@
 // hooks/useNotificationPopup.js
-import { useState, useCallback, useContext } from 'react';
-import { Platform } from 'react-native';
+import { useState, useCallback, useContext, useEffect, useRef } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { playSound } from '../lib/soundManager';
 import { styleNotification } from '../utils/notificationStyle';
@@ -9,50 +8,36 @@ import { jobTarget } from '../utils/jobRoutes';
 import { navigateAnywhere } from "../navigation/routes";
 
 export const useNotificationPopup = () => {
-  const { token, updateUnreadCount } = useContext(AuthContext);
-  const [bannerVisible, setBannerVisible] = useState(false);
-  const [currentNotification, setCurrentNotification] = useState(null);
-  const [pendingNotifications, setPendingNotifications] = useState([]);
+  const { token, user, updateUnreadCount } = useContext(AuthContext);
+  const accountId = String(user?._id || user?.id || '');
+  const [queue, setQueue] = useState([]);
+  const currentNotification = queue.find(item => item.accountId === accountId)?.notification || null;
+  const bannerVisible = !!currentNotification;
+  const lastPlayed = useRef(null);
 
-  const showNotificationBanner = useCallback(
-    (raw) => {
-      const notification = styleNotification(raw || {});
+  useEffect(() => {
+    setQueue(items => items.filter(item => item.accountId === accountId));
+  }, [accountId]);
 
-      // Queue it; the sound plays when it's actually shown
-      if (bannerVisible) {
-        setPendingNotifications((prev) => [...prev, notification]);
-        return;
-      }
+  useEffect(() => {
+    if (!currentNotification || lastPlayed.current === currentNotification) return;
+    lastPlayed.current = currentNotification;
+    try {
+      playSound(currentNotification.soundKey || 'tdc_push_default');
+    } catch (e) {
+      console.log('[useNotificationPopup] sound error:', e?.message);
+    }
+    if (token && updateUnreadCount) updateUnreadCount(token);
+  }, [currentNotification, token, updateUnreadCount]);
 
-      // Same sound file the push uses outside the app
-      try {
-        playSound(notification?.soundKey || 'tdc_push_default');
-      } catch (e) {
-        console.log('[useNotificationPopup] sound error:', e?.message);
-      }
-
-      setCurrentNotification(notification);
-      setBannerVisible(true);
-
-      if (token && updateUnreadCount) {
-        updateUnreadCount(token);
-      }
-    },
-    [bannerVisible, token, updateUnreadCount]
-  );
+  const showNotificationBanner = useCallback((raw) => {
+    const notification = styleNotification(raw || {});
+    setQueue(items => [...items, { accountId, notification }]);
+  }, [accountId]);
 
   const dismissBanner = useCallback(() => {
-    setBannerVisible(false);
-    setCurrentNotification(null);
-
-    if (pendingNotifications.length > 0) {
-      setTimeout(() => {
-        const next = pendingNotifications[0];
-        setPendingNotifications((prev) => prev.slice(1));
-        showNotificationBanner(next);
-      }, 400);
-    }
-  }, [pendingNotifications, showNotificationBanner]);
+    if (currentNotification) setQueue(items => items.filter(item => item.notification !== currentNotification));
+  }, [currentNotification]);
 
   // ✅ Navigate on tap — this is the missing piece for deep-linking
   const handleBannerPress = useCallback(
@@ -133,7 +118,6 @@ export const useNotificationPopup = () => {
   return {
     bannerVisible,
     currentNotification,
-    pendingNotifications,
     showNotificationBanner,
     dismissBanner,
     handleBannerPress,
