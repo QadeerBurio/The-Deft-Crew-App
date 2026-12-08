@@ -37,6 +37,10 @@ const { ok, done } = counter();
   ok(!(await C.fromNotificationData({ type: "loyalty", title: "Visit 1 of 3" })) && !(await C.fromNotificationData({ type: "redemption", event: "reward_unlocked", rewardId: "x" })) && shown.length === 3, "other loyalty pushes, or another type with the same event: nothing");
   ok(!(await C.celebrateReward({ brandName: "x" })) && shown.length === 3, "no reward id: nothing");
 
+  const tier = { type: "loyalty", event: "loyalty_tier_unlocked", ledgerRow: "visit4", brandName: "Chai Cafe", rewardLabel: "30% off" };
+  ok(await C.fromNotificationData(tier) && !(await C.fromNotificationData(tier)) &&
+    shown.at(-1)?.text.includes("30% off your next bill"), "a newly unlocked tier celebrates once per credited visit");
+
   console.log("── components/RewardCelebration.js: the popup");
   let reduce = false;
   const announced = [];
@@ -93,9 +97,9 @@ const { ok, done } = counter();
   console.log("── wiring");
   const gnl = read("app/src/components/GlobalNotificationLayer.js");
   ok(/loyaltyMoment\(data\)\.catch/.test(gnl.split("addNotificationReceivedListener")[1] || ""), "a foreground push: the moment is checked");
-  ok(/claimNotificationResponse\(response\)\) return;\s*onRedemptionPush\(data\);\s*loyaltyMoment\(data\)/.test(gnl), "a tap from the tray: the moment is checked");
-  ok(/if \(notification\?\.metadata\?\.event\) loyaltyMoment\(notification\.metadata\)/.test(gnl), "an in-app notification found by polling: the moment is checked");
-  ok(gnl.includes("{!!token && !isGuest && <RewardCelebration />}"), "the popup is mounted for signed-in students only");
+  ok(/claimNotificationResponse\(response\)\) return;\s*onRedemptionPush\(data\);[\s\S]*?loyaltyMoment\(data\)/.test(gnl), "a tap from the tray: the moment is checked");
+  ok(/isLoyaltyMoment\(notification\?\.metadata\)[\s\S]*?loyaltyMoment\(notification\.metadata\)/.test(gnl), "an in-app notification found by polling: the moment is checked");
+  ok(gnl.includes("{!!token && !isGuest && <RewardCelebration key={accountId} paused={reward && visible} />"), "the popup is mounted for signed-in students only");
   ok(read("app/src/components/LoyaltyVisits.js").includes("<StampCircles") && read("app/src/components/LoyaltyCard.js").includes("<StampCircles"), "'my loyalty' and the offer screen use the same stamp card");
   ok(!/confetti/i.test(read("package.json")) && !read("app/src/components/RewardCelebration.js").includes("lottie"), "no confetti package and no native animation module (plain Animated): an eas update can ship it");
   const privacy = read("app/src/components/Privacy.js");

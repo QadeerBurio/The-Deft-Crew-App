@@ -37,6 +37,15 @@ const WHITE = T.white;
 const RECENT_LIMIT = 10;
 const PAGE_SIZE = 200;
 
+const claimLabel = (reward) => reward.claimMode === 'free' ? 'Free to claim' : `${reward.costPoints.toLocaleString()} Crew Points`;
+const benefitLabel = (benefit) => benefit?.kind === 'percent' ? `${benefit.value}% off${benefit.maxDiscountAmount != null ? `, up to PKR ${benefit.maxDiscountAmount.toLocaleString('en-PK')} off` : ''}${benefit.minBillAmount != null ? ` on bills of PKR ${benefit.minBillAmount.toLocaleString()} or more` : ''}${benefit.maxBillAmount != null ? ` on the first PKR ${benefit.maxBillAmount.toLocaleString()}` : ''}`
+  : benefit?.kind === 'amount' ? `PKR ${benefit.value.toLocaleString()} off`
+    : benefit?.kind === 'item' ? `Free item: ${benefit.item}` : '';
+
+const rewardBrandLabel = (reward) => reward.brands?.length
+  ? reward.brands.map(brand => brand.name).filter(Boolean).join(', ')
+  : reward.brand?.name || 'All brands';
+
 const savedRewardStatus = (item) =>
   item.status === 'active' && Date.parse(item.expiresAt) <= Date.now() ? 'expired' : item.status;
 
@@ -213,6 +222,15 @@ export default function RewardsScreen() {
     load();
   }, [load, requestedRewardId]);
 
+  useEffect(() => {
+    if (!params?.usedRedemptionId) return;
+    setCopiedCode(null);
+    setRefreshing(true);
+    setShowSavedRewards(true);
+    load();
+    navigation.setParams({ usedRedemptionId: undefined });
+  }, [params?.usedRedemptionId, load, navigation]);
+
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     setLedgerLoaded(false);
@@ -346,7 +364,7 @@ export default function RewardsScreen() {
       const redeemed = res?.redemption;
       if (redeemed?.code) {
         setMyRedemptions((items) => [
-          { ...redeemed, reward: { title: reward.title }, status: redeemed.status || 'active' },
+          { ...redeemed, snapshot: { title: reward.title, benefit: reward.benefit }, status: redeemed.status || 'active' },
           ...items.filter((item) => item._id !== redeemed._id),
         ]);
       }
@@ -474,8 +492,9 @@ export default function RewardsScreen() {
                 {featuredReward?.image && <RemoteImage source={{ uri: featuredReward.image }} style={R.featuredImage} size="card" resizeMode="cover" />}
                 <Text style={R.h2} accessibilityRole="header">{featuredReward?.title || 'Reward unavailable'}</Text>
                 <Text style={R.savedText}>{featuredReward
-                  ? `${featuredReward.brand?.name || 'General reward'} · ${featuredReward.costPoints.toLocaleString()} Crew Points`
+                  ? `${rewardBrandLabel(featuredReward)} · ${claimLabel(featuredReward)}`
                   : 'This reward is no longer available to your account.'}</Text>
+                {!!featuredReward?.benefit && <Text style={R.savedTitle}>{benefitLabel(featuredReward.benefit)}</Text>}
                 {!!featuredReward?.description && <Text style={R.savedText}>{featuredReward.description}</Text>}
                 {!!featuredReward && (
                   <TouchableOpacity
@@ -484,7 +503,7 @@ export default function RewardsScreen() {
                     accessibilityRole="button"
                     onPress={() => Alert.alert(
                       'Redeem reward?',
-                      `Use ${featuredReward.costPoints.toLocaleString()} Crew Points for ${featuredReward.title}?`,
+                      featuredReward.claimMode === 'free' ? `Claim ${featuredReward.title} for free?` : `Use ${claimLabel(featuredReward)} for ${featuredReward.title}?`,
                       [{ text: 'Cancel', style: 'cancel' }, { text: 'Redeem', onPress: () => onRedeem(featuredReward) }]
                     )}
                   >
@@ -531,12 +550,13 @@ export default function RewardsScreen() {
                         <MaterialCommunityIcons name="gift-outline" size={24} color={T.textMuted} />
                       )}
                     </View>
-                    <Text style={R.perkBrand} numberOfLines={1}>{r.brand?.name || 'General reward'}</Text>
+                    <Text style={R.perkBrand} numberOfLines={1}>{rewardBrandLabel(r)}</Text>
                     {r.personal && <Text style={R.perkPersonal}>Just for you</Text>}
                     <Text style={R.perkTitle} numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>{r.title}</Text>
+                    {!!r.benefit && <Text style={R.savedText} numberOfLines={2}>{benefitLabel(r.benefit)}</Text>}
                     <View style={R.perkMeta}>
                       <View style={R.costPill}>
-                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={R.costPillText}>{r.costPoints.toLocaleString()} pts</Text>
+                        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={R.costPillText}>{r.claimMode === 'free' ? 'Free' : `${r.costPoints.toLocaleString()} pts`}</Text>
                       </View>
                       {stockLeft !== null && (
                         <Text style={R.stock}>{soldOut ? 'sold out' : `${stockLeft} left`}</Text>
@@ -689,6 +709,7 @@ export default function RewardsScreen() {
                       <Text style={R.statusText}>{active ? 'Ready to show' : status}</Text>
                     </View>
                   </View>
+                  {!!benefitLabel(item.snapshot?.benefit) && <Text style={R.savedText}>{benefitLabel(item.snapshot.benefit)}</Text>}
                   {active && item.code && <Text selectable style={R.savedCode}>{item.code}</Text>}
                   {!!expiry && <Text style={R.savedText}>{status === 'expired' ? 'Expired' : 'Expires'} {expiry}</Text>}
                   {active && item.code && (

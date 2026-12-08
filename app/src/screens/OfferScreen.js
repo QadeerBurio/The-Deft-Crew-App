@@ -49,6 +49,7 @@ import api, {
 import { AuthContext } from "../context/AuthContext";
 import CityFilterBar from "../components/CityFilterBar";
 import LoyaltyCard from "../components/LoyaltyCard";
+import OfferRewardNotice from "../components/OfferRewardNotice";
 import {
   ALL_CITIES,
   useSelectedCity,
@@ -926,6 +927,9 @@ export default function OfferScreen() {
 
         {/* Loyalty (FLAG_LOYALTY_V2): visits, tier, next tier, terms; nothing outside the pilot */}
         <LoyaltyCard brandId={initialBrand?._id} brandName={initialBrand?.brandName || initialBrand?.name} refreshKey={claimVersion} />
+
+        <OfferRewardNotice brandId={initialBrand?._id} enabled={!!token && !isGuest && activeIsInStore}
+          onOpen={() => navigation.navigate("Rewards")} />
 
         {/* Details */}
         <View style={styles.section}>

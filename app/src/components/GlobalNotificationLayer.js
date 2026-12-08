@@ -12,7 +12,7 @@ import * as Notifications from 'expo-notifications';
 import { onRedemptionPush } from '../analytics/metaRedemptions';
 import { reportPushOpened } from '../utils/pushOpened';
 import { loyaltyChanged } from '../api/loyaltyApi';
-import { fromNotificationData as loyaltyMoment } from '../loyalty/celebrations';
+import { isLoyaltyMoment, fromNotificationData as loyaltyMoment } from '../loyalty/celebrations';
 import RewardCelebration from './RewardCelebration';
 import RewardAnnouncementModal from './RewardAnnouncementModal';
 import {
@@ -21,7 +21,7 @@ import {
 } from '../utils/pushNotifications';
 
 // Long enough that the 10s poller doesn't re-show a push already on screen
-const DEDUPE_WINDOW_MS = 2 * 60 * 1000;
+const DEDUPE_WINDOW_MS = 5 * 60 * 1000;
 
 // App open → only the TDC in-app popup. Set here (on mount) as well as in
 // App.js so it always wins, even if an older App.js handler is still around.
@@ -71,7 +71,11 @@ export default function GlobalNotificationLayer() {
     }
     if (isDuplicate(notification?._id)) return;
     // a loyalty moment (reward unlocked / used) found by polling: the celebration, once per reward
-    if (notification?.metadata?.event) loyaltyMoment(notification.metadata).catch(() => {});
+    if (isLoyaltyMoment(notification?.metadata)) {
+      loyaltyChanged(notification.metadata.brandId || null);
+      loyaltyMoment(notification.metadata).catch(() => {});
+      return;
+    }
     addNotification(notification);
   }, [addNotification, isDuplicate]);
 
@@ -87,22 +91,21 @@ export default function GlobalNotificationLayer() {
 
     const sub = Notifications.addNotificationReceivedListener((notification) => {
       // Skip if guest
-      if (isGuest) {
+      if (!token || isGuest) {
         console.log('[GlobalNotificationLayer] Guest - skipping notification');
         return;
       }
 
       const content = notification?.request?.content || {};
       const data = content.data || {};
-      if (data.event === 'reward_available' && data.recipientId && data.recipientId !== accountId) return;
+      if (data.recipientId && String(data.recipientId) !== accountId &&
+          (isLoyaltyMoment(data) || ['reward_available', 'points_reward_used'].includes(data.event))) return;
 
       // "payment successful." → report the redemption to Meta (consent and switch checked there)
       onRedemptionPush(data);
       // a redemption or a loyalty visit: the loyalty cards on screen reload ("1 of 2 visits" → "2 of 2")
       if (data.type === 'loyalty' || data.type === 'redemption' || data.pushType === 'redemption') loyaltyChanged(data.brandId || null);
       // "reward unlocked" (confetti) / "reward used, you saved PKR X": once per reward (loyalty/celebrations.js)
-      loyaltyMoment(data).catch(() => {});
-
       // Only while the app is on screen. Otherwise the phone shows it.
       if (AppState.currentState !== 'active') return;
 
@@ -132,6 +135,11 @@ export default function GlobalNotificationLayer() {
         recentChatPushRef.current.set(String(data.conversationId), Date.now());
       }
 
+      if (isLoyaltyMoment(data)) {
+        loyaltyMoment(data).catch(() => {});
+        if (token && updateUnreadCount) updateUnreadCount(token);
+        return;
+      }
       addNotification({
         _id: id,
         title: content.title || 'notification',
@@ -175,7 +183,9 @@ export default function GlobalNotificationLayer() {
 
       if (!claimNotificationResponse(response)) return;
       onRedemptionPush(data);
-      loyaltyMoment(data).catch(() => {}); // opened from the tray: still celebrated once
+      if (token && !isGuest && (!data.recipientId || String(data.recipientId) === accountId)) {
+        loyaltyMoment(data).catch(() => {});
+      }
       reportPushOpened(data); // N-6: only pushes that carry a pushLogId (pushOpenTracking)
 
       const { route, params } = getRouteFromNotificationData(data);
@@ -186,7 +196,7 @@ export default function GlobalNotificationLayer() {
       console.log('[GlobalNotificationLayer] Removing tap listener');
       sub.remove();
     };
-  }, []);
+  }, [accountId, isGuest, token]);
 
   // ═══════════════════════════════════════════════════════════════
   // APP STATE: Reset baseline when app comes to foreground
@@ -198,7 +208,7 @@ export default function GlobalNotificationLayer() {
       appStateRef.current = nextAppState;
 
       // App returned to foreground
-      if (prevState.match(/inactive|background/) && nextAppState === 'active') {
+      if (/inactive|background/.test(prevState || '') && nextAppState === 'active') {
         console.log('[GlobalNotificationLayer] App foregrounded - resetting baseline');
         
         // Reset the polling baseline so we catch any missed notifications
@@ -236,7 +246,7 @@ export default function GlobalNotificationLayer() {
           onDismiss={dismissBanner}
         />
       )}
-      {!!token && !isGuest && <RewardCelebration />}
+      {!!token && !isGuest && <RewardCelebration key={accountId} paused={reward && visible} />}
     </>
   );
 }

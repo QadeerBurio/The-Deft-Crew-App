@@ -15,6 +15,8 @@ const POLL_INTERVAL_MS = 10000;
 const FRESH_MS = 30000;
 const isFresh = (date) => !date || Date.now() - new Date(date).getTime() < FRESH_MS;
 const appIsActive = () => AppState.currentState === 'active';
+const REWARD_RECOVERY_MS = 5 * 60 * 1000;
+const rewardEvents = new Set(['reward_available', 'points_reward_used', 'reward_unlocked', 'loyalty_tier_unlocked', 'reward_used']);
 const activeResetters = new Set();
 
 // ✅ Export function to reset all active pollers
@@ -37,7 +39,7 @@ export const useNotifications = (onNewNotification) => {
   const pollIntervalRef = useRef(null);
   const lastSeenIdRef = useRef(null);
   const isFirstPollRef = useRef(true);
-  const baselineStartedAtRef = useRef(Date.now());
+  const recoveredRewards = useRef(new Map());
   const lastNotifiedMessageTimeRef = useRef(null);
 
   // ✅ Reset baseline - call this when app foregrounds
@@ -45,7 +47,6 @@ export const useNotifications = (onNewNotification) => {
     console.log('[useNotifications] Baseline reset called');
     lastSeenIdRef.current = null;
     isFirstPollRef.current = true;
-    baselineStartedAtRef.current = Date.now();
     lastNotifiedMessageTimeRef.current = null;
   }, []);
 
@@ -68,7 +69,7 @@ export const useNotifications = (onNewNotification) => {
       const count = response.data.count || 0;
       setUnreadCount(count);
       return count;
-    } catch (error) {
+    } catch {
       return 0;
     }
   }, [token]);
@@ -134,7 +135,7 @@ export const useNotifications = (onNewNotification) => {
         await fetchUnreadCount();
         if (onNewNotification) onNewNotification(notif);
       }
-    } catch (error) { /* noop */ }
+    } catch { /* noop */ }
   }, [token, isGuest, user, onNewNotification, fetchUnreadCount]);
 
   // ── Poll notifications (main + social) ──
@@ -201,14 +202,23 @@ export const useNotifications = (onNewNotification) => {
       );
 
       const latest = merged[0];
-      const isReward = (item) => item.metadata?.event === 'reward_available';
+      const isReward = (item) => rewardEvents.has(item.metadata?.event);
+      if (appIsActive() && onNewNotification) {
+        const cutoff = Date.now() - REWARD_RECOVERY_MS;
+        for (const [id, timestamp] of recoveredRewards.current) {
+          if (timestamp < cutoff) recoveredRewards.current.delete(id);
+        }
+        mainDocs.slice().reverse().forEach(item => {
+          const timestamp = Date.parse(item.createdAt);
+          if (!isReward(item) || item.isRead || !(timestamp >= cutoff) ||
+              !item._id || recoveredRewards.current.has(item._id)) return;
+          recoveredRewards.current.set(item._id, timestamp);
+          onNewNotification(item);
+        });
+      }
       if (isFirstPollRef.current) {
         lastSeenIdRef.current = latest?._id || null;
         isFirstPollRef.current = false;
-        if (appIsActive() && onNewNotification) {
-          merged.filter(item => isReward(item) && isFresh(item.createdAt) &&
-            Date.parse(item.createdAt) >= baselineStartedAtRef.current).reverse().forEach(onNewNotification);
-        }
         return;
       }
 
@@ -218,10 +228,10 @@ export const useNotifications = (onNewNotification) => {
         lastSeenIdRef.current = latest._id;
         await fetchUnreadCount();
         if (onNewNotification && appIsActive()) {
-          fresh.filter(item => item === latest || isReward(item)).reverse().forEach(onNewNotification);
+          if (fresh.includes(latest) && !isReward(latest)) onNewNotification(latest);
         }
       }
-    } catch (error) { /* noop */ }
+    } catch { /* noop */ }
   }, [token, isGuest, user, onNewNotification, fetchUnreadCount]);
 
   // ── Mark as read ──
@@ -234,7 +244,7 @@ export const useNotifications = (onNewNotification) => {
       );
       await fetchUnreadCount();
       return true;
-    } catch (e) { return false; }
+    } catch { return false; }
   }, [token, fetchUnreadCount]);
 
   // ── Mark all as read ──
@@ -247,7 +257,7 @@ export const useNotifications = (onNewNotification) => {
       );
       setUnreadCount(0);
       return true;
-    } catch (e) { return false; }
+    } catch { return false; }
   }, [token]);
 
   // ── Polling setup ──

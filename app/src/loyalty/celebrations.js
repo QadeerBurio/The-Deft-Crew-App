@@ -74,10 +74,11 @@ async function show(kind, moment) {
   inFlight.add(key);
   try {
     if ((await seenSet(kind)).has(id)) return false;
-    await remember(kind, id);
+    if (!listeners.size) return false;
     // kind: which moment ("unlocked" / "used"); rewardKind: the reward's own kind (percent, amount, item)
     const m = { ...moment, kind, rewardKind: moment.kind || null, rewardId: id, text: kind === "unlocked" ? unlockedLine(moment) : usedLine(moment) };
     listeners.forEach((fn) => { try { fn(m); } catch (e) { console.warn("[loyalty] a celebration listener failed:", e?.message); } });
+    await remember(kind, id);
     return true;
   } finally {
     inFlight.delete(key);
@@ -90,9 +91,19 @@ export const celebrateReward = (m) => show("unlocked", m);
 export const rewardUsed = (m) => show("used", m);
 
 /** a loyalty push / in-app notification's data → the matching moment (true when one was shown) */
+export function isLoyaltyMoment(data) {
+  return data?.type === "loyalty" && (
+    (data.rewardId && ["reward_unlocked", "reward_used"].includes(data.event)) ||
+    (data.ledgerRow && data.event === "loyalty_tier_unlocked")
+  );
+}
+
 export function fromNotificationData(data) {
-  if (!data || data.type !== "loyalty") return Promise.resolve(false);
-  const base = { rewardId: data.rewardId, brandName: data.brandName || data.params?.brand?.brandName || "", label: data.rewardLabel, kind: data.rewardKind };
+  if (!isLoyaltyMoment(data)) return Promise.resolve(false);
+  if (data.event === "loyalty_tier_unlocked") {
+    return celebrateReward({ rewardId: `tier:${data.ledgerRow}`, brandName: data.brandName, label: data.rewardLabel });
+  }
+  const base = { rewardId: data.rewardId, brandName: data.brandName || data.params?.brand?.brandName || "", label: data.rewardLabel, kind: data.rewardKind, item: data.rewardItem };
   if (data.event === "reward_unlocked") return celebrateReward(base);
   if (data.event === "reward_used") return rewardUsed({ ...base, savedAmount: data.savedAmount, breakdown: data.breakdown || null });
   return Promise.resolve(false);
