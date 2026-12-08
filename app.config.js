@@ -37,6 +37,10 @@ module.exports = ({ config }) => {
     plugins: [
       ...basePlugins,
 
+      // The Meta Android SDK at one exact version (react-native-fbsdk-next otherwise asks for "18.+"); the native
+      // module is linked in every build, so this applies with or without the Meta IDs (plugins/withFacebookSdkVersion.js)
+      "./plugins/withFacebookSdkVersion",
+
       ...(configured
         ? [
             // Android: advertising-ID collection ON by default in the manifest (iOS stays off: Apple's Allow first).
@@ -62,7 +66,10 @@ module.exports = ({ config }) => {
               }
             ],
             // Meta's SKAdNetwork IDs + the AEM deep-link line (plugins/withMetaAttribution.js)
-            "./plugins/withMetaAttribution"
+            "./plugins/withMetaAttribution",
+            // Android: the install ping (activateApp) in MainApplication.onCreate, skipped for a student who turned
+            // measurement off (plugins/withMetaActivateApp.js)
+            "./plugins/withMetaActivateApp"
           ]
         : [])
     ],

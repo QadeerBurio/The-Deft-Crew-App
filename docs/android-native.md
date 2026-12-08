@@ -14,12 +14,22 @@ environment (a production build stops without them). The generated `AndroidManif
 | `com.google.android.gms.permission.AD_ID` | declared (`app.json` → `android.permissions`, and `plugins/withAndroidAdIdDefault.js`) |
 | `com.facebook.sdk.ApplicationId` / `ClientToken` | `@string/facebook_app_id` / `@string/facebook_client_token` (from the build environment) |
 | `com.facebook.sdk.AutoInitEnabled` | `false` (the app starts the SDK: `app/src/analytics/metaEvents.js`) |
-| `com.facebook.sdk.AutoLogAppEventsEnabled` | `false` (switched on by the app once the server's switch is on) |
+| `com.facebook.sdk.AutoLogAppEventsEnabled` | `true` (1.3.3: activations, and so the install, are logged from the first launch; a student who turned measurement off keeps the SDK's saved `false`) |
 | `com.facebook.sdk.AdvertiserIDCollectionEnabled` | `true` (Android ad ID on by default; the app turns it off before the SDK starts for a student who said no) |
 
-`plugins/withAndroidAdIdDefault.js` sets the last one on Android only (iOS stays `false`: the iPhone ad ID needs
+`plugins/withAndroidAdIdDefault.js` sets the last two on Android only (iOS stays `false`: the iPhone ad ID needs
 "continue" and Apple's Allow). It's listed **before** the Meta plugin in `app.config.js` because Expo runs the
 plugins' manifest changes last-listed first.
+
+## Install ping and SDK version (1.3.3)
+
+- `plugins/withMetaActivateApp.js` adds `AppEventsLogger.activateApp(this)` to `MainApplication.onCreate`, right after
+  `super.onCreate()`, only when the SDK is initialized and app-event logging is on, inside `try/catch`. The SDK then
+  sends its one-time install event (advertising ID + Play install referrer) on the first launch, which is what Meta
+  needs to credit the install to an ad.
+- `plugins/withFacebookSdkVersion.js` pins `com.facebook.android:facebook-android-sdk` to an exact version
+  (`rootProject.ext.facebookSdkVersion`, set before the root plugins); react-native-fbsdk-next would otherwise take
+  the newest `18.+`. Change it on purpose, with a test build.
 
 ## Checking a build
 
