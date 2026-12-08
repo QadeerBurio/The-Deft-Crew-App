@@ -435,7 +435,10 @@ export default function RewardsScreen() {
                 const busyThis = busy === r._id;
                 const stockLeft = typeof r.stockLeft === 'number' ? r.stockLeft : null;
                 const soldOut = stockLeft !== null && stockLeft <= 0;
-                const disabled = !affordable || busyThis || soldOut;
+                const limitReached = (r.perUserLimit ?? 1) > 0 && (r.userRedeemed ?? 0) >= (r.perUserLimit ?? 1);
+                const unavailable = !affordable || soldOut || limitReached || r.canRedeem === false;
+                const disabled = busyThis || unavailable;
+                const actionLabel = soldOut ? 'sold out' : limitReached ? 'limit reached' : unavailable ? 'locked' : 'redeem';
                 return (
                   <View key={r._id} style={R.perk}>
                     <View style={R.perkImage}>
@@ -445,9 +448,8 @@ export default function RewardsScreen() {
                         <MaterialCommunityIcons name="gift-outline" size={24} color={T.textMuted} />
                       )}
                     </View>
-                    {!!r.brand?.name && (
-                      <Text style={R.perkBrand} numberOfLines={1}>{r.brand.name}</Text>
-                    )}
+                    <Text style={R.perkBrand} numberOfLines={1}>{r.brand?.name || 'General reward'}</Text>
+                    {r.personal && <Text style={R.perkPersonal}>Just for you</Text>}
                     <Text style={R.perkTitle} numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>{r.title}</Text>
                     <View style={R.perkMeta}>
                       <View style={R.costPill}>
@@ -458,18 +460,18 @@ export default function RewardsScreen() {
                       )}
                     </View>
                     <TouchableOpacity
-                      style={[R.redeem, (!affordable || soldOut) && R.redeemOff]}
+                      style={[R.redeem, unavailable && R.redeemOff]}
                       disabled={disabled}
                       onPress={() => onRedeem(r)}
                       activeOpacity={0.85}
                       accessibilityRole="button"
-                      accessibilityLabel={soldOut ? 'sold out' : affordable ? `redeem ${r.title}` : 'locked, not enough points'}
+                      accessibilityLabel={unavailable ? actionLabel : `redeem ${r.title}`}
                     >
                       {busyThis ? (
                         <ActivityIndicator size="small" color={T.ink} />
                       ) : (
-                        <Text style={[R.redeemText, (!affordable || soldOut) && R.redeemTextOff]}>
-                          {soldOut ? 'sold out' : affordable ? 'redeem' : 'locked'}
+                        <Text style={[R.redeemText, unavailable && R.redeemTextOff]}>
+                          {actionLabel}
                         </Text>
                       )}
                     </TouchableOpacity>
@@ -1377,6 +1379,7 @@ const R = StyleSheet.create({
   },
   perkImg: { width: '100%', height: '100%' },
   perkBrand: { fontFamily: F.bodySemi, fontSize: 11.5, color: T.textMuted, marginTop: 8 },
+  perkPersonal: { fontFamily: F.bodyBold, fontSize: 11, color: T.ink, backgroundColor: T.yellow, alignSelf: 'flex-start', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
   perkTitle: { fontFamily: F.bodyBold, fontSize: 14, color: T.ink, marginTop: 2, minHeight: 36 },
   perkMeta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   costPill: { height: 24, paddingHorizontal: 8, borderRadius: 12, backgroundColor: T.ink, justifyContent: 'center' },
