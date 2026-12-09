@@ -27,6 +27,6 @@ const { reportPushOpened } = load(path.join(H.SRC, "utils", "pushOpened.js"));
   const app = H.read("App.js");
   ok(/import \{ reportPushOpened \} from "\.\/app\/src\/utils\/pushOpened";/.test(app) && /if \(!claimNotificationResponse\(response\)\) return;\s*\n\s*const data = [^\n]+\n\s*reportPushOpened\(data\);/.test(app), "App.js cold start: reported after the tap is claimed");
   const layer = H.read("app/src/components/GlobalNotificationLayer.js");
-  ok(/if \(!claimNotificationResponse\(response\)\) return;\s*\n\s*onRedemptionPush\(data\);\s*\n\s*loyaltyMoment\(data\)[^\n]*\n\s*reportPushOpened\(data\);/.test(layer), "GlobalNotificationLayer tray tap: reported after the tap is claimed (after the redemption and loyalty checks)");
+  ok(/if \(!claimNotificationResponse\(response\)\) return;\s*\n\s*onRedemptionPush\(data\);\s*\n(?:\s*if \([^\n]*\) \{\s*\n)?\s*loyaltyMoment\(data\)[^\n]*\n(?:\s*\}\s*\n)?\s*reportPushOpened\(data\);/.test(layer), "GlobalNotificationLayer tray tap: reported after the tap is claimed (after the redemption and loyalty checks)");
   done();
 })().catch((e) => { console.error("CRASH", e); process.exit(1); });
