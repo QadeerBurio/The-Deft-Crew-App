@@ -360,6 +360,14 @@ export default function SettingsScreen({ navigation }) {
               icon="ban-outline"
               label="blocked users"
               onPress={() => navigation.navigate('BlockedUsers')}
+            />
+            {/* feat/delete-account: the same delete flow as "log out" → "delete account" (gettdc.pk/delete-account
+                describes it as profile → settings → delete account) */}
+            <SettingItem
+              icon="trash-outline"
+              label="delete account"
+              danger
+              onPress={openDeleteModal}
               last
             />
           </Group>
