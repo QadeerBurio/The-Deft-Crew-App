@@ -27,10 +27,11 @@ export const devLogOnce = (label, err) => {
 };
 
 // Newest confession that has text (image-only posts are skipped).
-// The feed endpoint returns the whole feed; the backend needs a light
-// "latest confession" endpoint later.
+// fix/meta-health (speed): only the newest 10 (the server's ?limit), not the whole feed: the home screen downloaded
+// every confession with every comment (about 470 KB at today's size) to show one. 10 leaves room for image-only ones.
+export const LATEST_CONFESSION_PAGE = 10;
 export async function fetchLatestConfession(token, signal) {
-  const res = await fetchWithTimeout(`${SOCIAL_API_URL}/confessions/feed?scope=all`, {
+  const res = await fetchWithTimeout(`${SOCIAL_API_URL}/confessions/feed?scope=all&limit=${LATEST_CONFESSION_PAGE}`, {
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     signal,
   });

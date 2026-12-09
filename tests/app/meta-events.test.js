@@ -97,7 +97,9 @@ const setup = async ({ build = true, remote = true, user = "u1", consent } = {})
   ok(r === "off" && calls.events.length === 0 && calls.init === 0 && !M.metaAvailable(), "build without Meta IDs → off, SDK never started");
   await setup({ remote: false, consent: true });
   r = await E.jobApplied("j1");
-  ok(r === "off" && calls.events.length === 0 && calls.init === 0, "server switch off (default) → off, SDK never started");
+  // fix/meta-health: the switch is a kill switch. The SDK starts at launch from what the phone knows; the server's
+  // false then stops it (automatic logging and the advertising ID off) and nothing more is sent
+  ok(r === "off" && calls.events.length === 0 && calls.init === 1 && calls.autoLog.at(-1) === false && calls.adId.at(-1) === false && !M.metaAvailable(), "server switch off → stopped (kill switch): automatic logging and advertising ID off, no events", JSON.stringify(calls));
   await setup({ user: null });
   r = await E.offerClaimed("o1");
   ok(r === "no_user" && calls.events.length === 0, "signed out / guest → nothing");
@@ -198,9 +200,11 @@ const setup = async ({ build = true, remote = true, user = "u1", consent } = {})
   M._test.reset();
   Object.assign(M._test.deps, { loadSdk: () => fakeSdk });
   await M.refreshFlags({ force: true });
-  ok(M.metaAvailable() === false, "unreachable and never answered → off");
+  // fix/meta-health: the very first open with the server down still measures (the install ping can't wait)
+  ok(M.metaAvailable() === true && calls.init >= 1, "unreachable and never answered → on (the server is only a kill switch)", JSON.stringify({ init: calls.init }));
+  await M.setMetaUser("u1");
   r = await E.offerClaimed("x");
-  ok(r === "off", "…so nothing is queued or sent");
+  ok(r === "sent", "…so events are sent", r);
   // refresh is skipped while fresh (no request storm)
   await setup({ consent: true });
   let n = 0;
@@ -210,6 +214,66 @@ const setup = async ({ build = true, remote = true, user = "u1", consent } = {})
   now += 5 * 60 * 1000 + 1;
   await M.refreshFlags();
   ok(n === 1, "after 5 minutes it is asked again", n);
+
+  console.log("── first open (fix/meta-health): the SDK starts at launch, without waiting for the server");
+  // a fresh install: nothing saved on the phone, nobody signed in, the server slow (answers after the check below)
+  M._test.reset(); store.clear();
+  Object.assign(calls, { init: 0, adId: [], att: [], autoLog: [], flush: 0, events: [] });
+  let release;
+  const slow = new Promise((res) => { release = res; });
+  let asked = 0;
+  Object.assign(M._test.deps, { storage, loadSdk: () => fakeSdk, buildEnabled: () => true, platform: () => "android", every: () => () => {}, now: () => now,
+    get: async () => { asked++; await slow; return { data: { metaEvents: true } }; } });
+  const launch = M.refreshFlags({ force: true }); // what MetaEventsHost does on mount
+  for (let i = 0; i < 20 && calls.init === 0; i++) await new Promise((res) => setImmediate(res));
+  ok(calls.init === 1 && calls.autoLog[0] === true && asked === 1, "fresh install, server not answered yet → SDK started with automatic logging (install ping + app open) right away", JSON.stringify({ init: calls.init, autoLog: calls.autoLog, asked }));
+  ok(calls.adId[0] === true, "…anonymous, Android advertising ID on by default (as before)", JSON.stringify(calls.adId));
+  release(); await launch;
+  ok(calls.init === 1 && calls.autoLog.at(-1) === true && M.metaAvailable(), "the server then says on → kept running, not started twice", JSON.stringify(calls));
+
+  // the server down on the first open: still started
+  M._test.reset(); store.clear();
+  Object.assign(calls, { init: 0, adId: [], att: [], autoLog: [], flush: 0, events: [] });
+  M._test.deps.get = async () => { throw new Error("timeout of 5000ms exceeded"); };
+  await M.refreshFlags({ force: true });
+  ok(calls.init === 1 && calls.autoLog.at(-1) === true && M.metaAvailable(), "fresh install, /api/app/flags failing → SDK started anyway", JSON.stringify(calls));
+
+  // a phone that opted out (saved on the phone) never starts, whatever the server says
+  M._test.reset(); store.clear();
+  Object.assign(calls, { init: 0, adId: [], att: [], autoLog: [], flush: 0, events: [] });
+  store.set("tdc.metaMeasurement.device.v1", JSON.stringify("denied"));
+  M._test.deps.get = async () => ({ data: { metaEvents: true } });
+  await M.setMetaUser(null); // the host's first effect runs before the flags read: still must not start
+  await M.refreshFlags({ force: true });
+  ok(calls.init === 0 && calls.events.length === 0, "phone opted out (saved) → never started at launch, even with the server on", JSON.stringify(calls));
+  // …and a student's older per-account "no" on this phone counts too
+  M._test.reset(); store.clear();
+  Object.assign(calls, { init: 0, adId: [], att: [], autoLog: [], flush: 0, events: [] });
+  store.set("tdc.metaConsent.v1.u9", JSON.stringify("denied"));
+  storage.getAllKeys = async () => [...store.keys()];
+  await M.setMetaUser(null);
+  await M.refreshFlags({ force: true });
+  delete storage.getAllKeys;
+  ok(calls.init === 0, "a student's earlier 'no' on this phone → never started", JSON.stringify(calls));
+
+  // the kill switch the server gave earlier is remembered: the next launch doesn't start before asking
+  M._test.reset(); store.clear();
+  Object.assign(calls, { init: 0, adId: [], att: [], autoLog: [], flush: 0, events: [] });
+  store.set("tdc.appFlags.v1", JSON.stringify({ metaEvents: false, at: now - 3600e3 }));
+  M._test.deps.get = async () => { throw new Error("offline"); };
+  await M.refreshFlags({ force: true });
+  ok(calls.init === 0 && !M.metaAvailable(), "the server's last answer was off (saved) and it's unreachable now → stays off at launch", JSON.stringify(calls));
+  M._test.deps.get = async () => ({ data: { metaEvents: true } });
+  await M.refreshFlags({ force: true });
+  ok(calls.init === 1 && M.metaAvailable(), "…the server switches it back on → started", JSON.stringify(calls));
+  // a later false stops it and is saved
+  M._test.deps.get = async () => ({ data: { metaEvents: false } });
+  await M.refreshFlags({ force: true });
+  ok(calls.autoLog.at(-1) === false && !M.metaAvailable() && JSON.parse(store.get("tdc.appFlags.v1")).metaEvents === false, "the server's false later → stopped, and remembered on the phone", JSON.stringify(calls));
+  // an answer without the field is not a kill
+  M._test.deps.get = async () => ({ data: {} });
+  await M.refreshFlags({ force: true });
+  ok(M.metaAvailable() === true, "an answer without metaEvents (an older server) → on (only an explicit false stops it)");
 
   console.log("── onboarding completed / event registered / scholarship applied");
   // gates: each of the 3 is off without the build IDs, off with the switch off, sent anonymously by default
