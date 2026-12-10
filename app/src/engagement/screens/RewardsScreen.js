@@ -2,14 +2,18 @@
 // Modern design · WHITE #ffffff · GOLD #f9c349 · BLACK #0f0f0f
 // Live ledger + recent activity + View All modal + CSV export.
 
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
   View,
   Text,
+  TextInput,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
+  AccessibilityInfo,
+  Animated,
+  Easing,
   Alert,
   RefreshControl,
   Modal,
@@ -26,6 +30,8 @@ import engagementApi from '../api/engagementApi';
 import { useEngagement } from '../hooks/useEngagement';
 import { success as hapticSuccess, warn, pop } from '../utils/haptics';
 
+import { CameraView, useCameraPermissions } from "expo-camera";
+import QRCode from "react-native-qrcode-svg";
 import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { ScreenHeader, HeaderIconButton } from "../../ui";
 import { copyToClipboard } from "../../utils/clipboard";
@@ -40,11 +46,32 @@ const PAGE_SIZE = 200;
 const claimLabel = (reward) => reward.claimMode === 'free' ? 'Free to claim' : `${reward.costPoints.toLocaleString()} Crew Points`;
 const benefitLabel = (benefit) => benefit?.kind === 'percent' ? `${benefit.value}% off${benefit.maxDiscountAmount != null ? `, up to PKR ${benefit.maxDiscountAmount.toLocaleString('en-PK')} off` : ''}${benefit.minBillAmount != null ? ` on bills of PKR ${benefit.minBillAmount.toLocaleString()} or more` : ''}${benefit.maxBillAmount != null ? ` on the first PKR ${benefit.maxBillAmount.toLocaleString()}` : ''}`
   : benefit?.kind === 'amount' ? `PKR ${benefit.value.toLocaleString()} off`
-    : benefit?.kind === 'item' ? `Free item: ${benefit.item}` : '';
+        : benefit?.kind === 'item' ? `Free item: ${benefit.item}`
+      : benefit?.kind === 'bogo' ? `Buy ${benefit.buyQty}, get ${benefit.getQty} free: ${benefit.item}`
+        : benefit?.kind === 'combo' ? `${benefit.item || 'Combo'} for PKR ${benefit.value}`
+          : benefit?.kind === 'cashback' ? `${benefit.value} Crew Points cashback` : benefit?.item || '';
+
+const voucherTerms = (voucher) => {
+  if (!voucher) return '';
+  const days = voucher.weekdays?.map(day => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][day]);
+  return [
+    voucher.minimumOrder ? `Minimum order PKR ${voucher.minimumOrder.toLocaleString('en-PK')}` : null,
+    voucher.orderModes?.length ? voucher.orderModes.map(mode => ({ dine_in: 'Dine-in', takeaway: 'Takeaway', delivery: 'Delivery' }[mode])).join(', ')
+      : voucher.dineInOnly ? 'Dine-in only' : null,
+    voucher.regularDiscountPercent ? `Can be combined with the agreed ${voucher.regularDiscountPercent}% counter discount` : 'Cannot be combined with other offers',
+    voucher.eligibleItems?.length ? `Eligible: ${voucher.eligibleItems.join(', ')}` : null,
+    voucher.excludedItems?.length ? `Excluded: ${voucher.excludedItems.join(', ')}` : null,
+    days?.length ? days.join(', ') : null,
+    voucher.blackoutDates?.length ? `Unavailable on ${voucher.blackoutDates.join(', ')}` : null,
+    voucher.startTime ? `${voucher.startTime}?${voucher.endTime} Pakistan time` : null,
+    voucher.branches?.length ? voucher.branches.map(branch => branch.name).join(', ')
+      : voucher.branchIds?.length ? 'Selected branches only' : null,
+  ].filter(Boolean).join(' ? ');
+};
 
 const rewardBrandLabel = (reward) => reward.brands?.length
   ? reward.brands.map(brand => brand.name).filter(Boolean).join(', ')
-  : reward.brand?.name || 'All brands';
+  : reward.brand?.name || (reward.voucherCampaign ? 'Voucher campaign' : 'All brands');
 
 const savedRewardStatus = (item) =>
   item.status === 'active' && Date.parse(item.expiresAt) <= Date.now() ? 'expired' : item.status;
@@ -159,6 +186,27 @@ export default function RewardsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(null);
 
+  const [counterClaim, setCounterClaim] = useState(null);
+  const [qrClaim, setQrClaim] = useState(null);
+  const [birthday, setBirthday] = useState(null);
+  const [birthdayBusy, setBirthdayBusy] = useState(false);
+  const [giftDraft, setGiftDraft] = useState(null);
+  const [giftEmail, setGiftEmail] = useState('');
+  const [giftToken, setGiftToken] = useState('');
+  const [showGiftEntry, setShowGiftEntry] = useState(false);
+  const [giftBusy, setGiftBusy] = useState(false);
+  const [voucherQr, setVoucherQr] = useState(null);
+  const [qrError, setQrError] = useState(false);
+  const [spinResult, setSpinResult] = useState(null);
+  const [reduceMotion, setReduceMotion] = useState(true);
+  const spinMotion = useRef(new Animated.Value(0)).current;
+  const [scanCampaign, setScanCampaign] = useState(false);
+  const [brandCredential, setBrandCredential] = useState(null);
+  const [unlock, setUnlock] = useState(null);
+  const [unlockCode, setUnlockCode] = useState('');
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const scannedUnlock = useRef(false);
+  const [brandReward, setBrandReward] = useState(null);
   const [showAllModal, setShowAllModal] = useState(false);
 
   const balance = me?.points?.balance || 0;
@@ -355,22 +403,79 @@ export default function RewardsScreen() {
   );
 
   // ─── Redeem ──────────────────────────────────────────────────────
-  const onRedeem = async (reward) => {
+  useEffect(() => {
+    if (!qrClaim || !showSavedRewards) return;
+    let active = true;
+    setVoucherQr(null);
+    setQrError(false);
+    const refreshQr = async () => {
+      try {
+        const { qr } = await engagementApi.voucherQr(qrClaim);
+        if (active) { setVoucherQr(qr); setQrError(false); }
+      } catch {
+        if (active) { setVoucherQr(null); setQrError(true); }
+      }
+    };
+    refreshQr();
+    const timer = setInterval(refreshQr, 45000);
+    return () => { active = false; clearInterval(timer); };
+  }, [qrClaim, showSavedRewards]);
+
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled().then(value => { if (mounted) setReduceMotion(value); }).catch(() => {});
+    const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    return () => { mounted = false; listener.remove(); };
+  }, []);
+
+  const revealSpin = (title) => {
+    setSpinResult({ title, ready: reduceMotion });
+    if (reduceMotion) return;
+    spinMotion.setValue(0);
+    Animated.timing(spinMotion, { toValue: 1, duration: 850, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(({ finished }) => {
+      if (finished) setSpinResult(current => current ? { ...current, ready: true } : null);
+    });
+  };
+
+  const onRedeem = async (reward, brand, credential) => {
     if (busy) return;
+    if ((reward.requiresBrand || reward.redemptionMode === 'per_brand') && !brand) {
+      setBrandCredential(credential || null);
+      setBrandReward(reward);
+      return;
+    }
+    setBrandReward(null);
+    if (['promo', 'event_qr'].includes(reward.distribution) && !credential) {
+      scannedUnlock.current = false;
+      setUnlockCode('');
+      setUnlock({ reward, brand });
+      return;
+    }
+    setUnlock(null);
     setBusy(reward._id);
     pop();
     try {
-      const res = await engagementApi.redeemReward(reward._id);
+      if (reward.distribution === 'draw') {
+        await engagementApi.enterVoucherDraw(reward._id);
+        hapticSuccess();
+        await load();
+        Alert.alert('Draw entry confirmed', 'If you win, your voucher will appear in My rewards.');
+        return;
+      }
+      const res = reward.voucherCampaign
+        ? await engagementApi.claimVoucherCampaign(reward._id, brand?._id, credential)
+        : await engagementApi.redeemReward(reward._id, brand?._id);
       const redeemed = res?.redemption;
-      if (redeemed?.code) {
+      if (redeemed?._id) {
         setMyRedemptions((items) => [
-          { ...redeemed, snapshot: { title: reward.title, benefit: reward.benefit }, status: redeemed.status || 'active' },
+          { ...redeemed, rewardBrand: brand, snapshot: redeemed.snapshot || { title: reward.title, benefit: brand?.benefit || reward.benefit, terms: brand?.terms, voucher: reward.voucher }, status: redeemed.status || 'active' },
           ...items.filter((item) => item._id !== redeemed._id),
         ]);
       }
       hapticSuccess();
       setCopiedCode(null);
-      setShowSavedRewards(true);
+      if (reward.distribution === 'spin' && redeemed?.snapshot?.title) revealSpin(redeemed.snapshot.title);
+      else setShowSavedRewards(true);
       await Promise.allSettled([refresh(), load()]);
       setLedgerFull(null);
       setLedgerFullCursor(null);
@@ -395,6 +500,84 @@ export default function RewardsScreen() {
   const savedRewards = [...myRedemptions].sort(
     (left, right) => Number(savedRewardStatus(right) === 'active') - Number(savedRewardStatus(left) === 'active')
   );
+
+  async function editBirthday() {
+    setBirthdayBusy(true);
+    try {
+      const result = await engagementApi.getVoucherBirthday();
+      setBirthday(result.birthday || '');
+    } catch (error) {
+      Alert.alert('Could not load birthday preferences', plainError(error, 'Please try again.'));
+    } finally {
+      setBirthdayBusy(false);
+    }
+  }
+
+  async function saveBirthday(value) {
+    setBirthdayBusy(true);
+    try {
+      await engagementApi.setVoucherBirthday(value);
+      setBirthday(null);
+    } catch (error) {
+      Alert.alert('Could not save birthday preferences', plainError(error, 'Enter a valid month and day.'));
+    } finally {
+      setBirthdayBusy(false);
+    }
+  }
+
+  async function shareGift() {
+    if (!giftDraft || giftBusy || !giftEmail.trim()) return;
+    setGiftBusy(true);
+    try {
+      const { token } = await engagementApi.createVoucherGift(giftDraft, giftEmail.trim());
+      await Share.share({ message: `I?m giving you a voucher on tdc. Sign in with the email I invited, then open My rewards and choose Accept a gift.
+
+Gift code: ${token}
+
+https://go.gettdc.pk` });
+      setGiftDraft(null);
+      setGiftEmail('');
+    } catch (error) {
+      Alert.alert('Could not share the gift', plainError(error, 'Please try again.'));
+    } finally {
+      setGiftBusy(false);
+    }
+  }
+
+  async function cancelGiftInvite(id) {
+    setGiftBusy(true);
+    try {
+      await engagementApi.cancelVoucherGift(id);
+      setGiftDraft(null);
+      setGiftEmail('');
+      Alert.alert('Gift invitation cancelled', 'You can still use the voucher at the counter.');
+    } catch (error) {
+      Alert.alert('Could not cancel the invitation', plainError(error, 'Refresh My rewards and try again.'));
+    } finally {
+      setGiftBusy(false);
+    }
+  }
+
+  async function acceptGift() {
+    if (giftBusy || !giftToken.trim()) return;
+    const token = /gift code:\s*([A-Za-z0-9_-]{24})(?![A-Za-z0-9_-])/i.exec(giftToken)?.[1] || giftToken.trim();
+    if (!/^[A-Za-z0-9_-]{24}$/.test(token)) {
+      Alert.alert('Check the gift code', 'Paste the invitation message or its 24-character code.');
+      return;
+    }
+    setGiftBusy(true);
+    try {
+      const result = await engagementApi.acceptVoucherGift(token);
+      setGiftToken('');
+      setShowGiftEntry(false);
+      await load();
+      Alert.alert('Gift added', `${result.title} is ready in My rewards.`);
+    } catch (error) {
+      Alert.alert('Could not accept the gift', plainError(error, 'Check your verified email and the gift code.'));
+    } finally {
+      setGiftBusy(false);
+    }
+  }
 
   const copyRewardCode = async (code) => {
     if (await copyToClipboard(code)) {
@@ -486,6 +669,17 @@ export default function RewardsScreen() {
             </TouchableOpacity>
           </View>
 
+          <View style={R.section}>
+            <TouchableOpacity style={R.savedEntry} accessibilityRole="button" onPress={() => {
+              scannedUnlock.current = false;
+              setScanCampaign(true);
+            }}>
+              <View style={R.savedIcon}><Ionicons name="qr-code-outline" size={22} color={T.ink} /></View>
+              <View style={R.savedEntryText}><Text style={R.savedTitle}>Scan event reward QR</Text>
+                <Text style={R.savedText}>Unlock a reward from a QR displayed at an event.</Text></View>
+              <Ionicons name="chevron-forward" size={20} color={T.ink} />
+            </TouchableOpacity>
+          </View>
           {!!requestedRewardId && (
             <View style={R.section}>
               <View style={R.featuredReward}>
@@ -494,6 +688,7 @@ export default function RewardsScreen() {
                 <Text style={R.savedText}>{featuredReward
                   ? `${rewardBrandLabel(featuredReward)} · ${claimLabel(featuredReward)}`
                   : 'This reward is no longer available to your account.'}</Text>
+                {!!featuredReward?.voucher && <Text style={R.savedText}>{voucherTerms(featuredReward.voucher)}</Text>}
                 {!!featuredReward?.benefit && <Text style={R.savedTitle}>{benefitLabel(featuredReward.benefit)}</Text>}
                 {!!featuredReward?.description && <Text style={R.savedText}>{featuredReward.description}</Text>}
                 {!!featuredReward && (
@@ -537,10 +732,10 @@ export default function RewardsScreen() {
                 const busyThis = busy === r._id;
                 const stockLeft = typeof r.stockLeft === 'number' ? r.stockLeft : null;
                 const soldOut = stockLeft !== null && stockLeft <= 0;
-                const limitReached = (r.perUserLimit ?? 1) > 0 && (r.userRedeemed ?? 0) >= (r.perUserLimit ?? 1);
+                const limitReached = r.redemptionMode === 'per_brand' ? !r.brands?.some(brand => !brand.claimed) : (r.perUserLimit ?? 1) > 0 && (r.userRedeemed ?? 0) >= (r.perUserLimit ?? 1);
                 const unavailable = !affordable || soldOut || limitReached || r.canRedeem === false;
                 const disabled = busyThis || unavailable;
-                const actionLabel = soldOut ? 'sold out' : limitReached ? 'limit reached' : unavailable ? 'locked' : 'redeem';
+                const actionLabel = r.entered ? 'entered' : soldOut ? 'sold out' : limitReached ? 'limit reached' : unavailable ? 'locked' : (r.requiresBrand || r.redemptionMode === 'per_brand') ? 'choose a brand' : r.distribution === 'draw' ? 'enter draw' : r.distribution === 'spin' ? 'spin to reveal' : 'redeem';
                 return (
                   <View key={r._id} style={R.perk}>
                     <View style={R.perkImage}>
@@ -553,6 +748,7 @@ export default function RewardsScreen() {
                     <Text style={R.perkBrand} numberOfLines={1}>{rewardBrandLabel(r)}</Text>
                     {r.personal && <Text style={R.perkPersonal}>Just for you</Text>}
                     <Text style={R.perkTitle} numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>{r.title}</Text>
+                    {!!r.voucher && <Text style={R.savedText}>{voucherTerms(r.voucher)}</Text>}
                     {!!r.benefit && <Text style={R.savedText} numberOfLines={2}>{benefitLabel(r.benefit)}</Text>}
                     <View style={R.perkMeta}>
                       <View style={R.costPill}>
@@ -667,39 +863,195 @@ export default function RewardsScreen() {
         </ScrollView>
       )}
 
+      <Modal visible={!!spinResult} transparent animationType={reduceMotion ? 'none' : 'fade'} onRequestClose={() => setSpinResult(null)}>
+        <View style={R.spinBackdrop}>
+          <View style={R.spinCard} accessibilityViewIsModal>
+            <Animated.View style={{ transform: [{ rotate: spinMotion.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '1080deg'] }) }] }}>
+              <Ionicons name="gift" size={48} color={T.ink} />
+            </Animated.View>
+            <Text style={R.savedTitle} accessibilityLiveRegion="polite">
+              {spinResult?.ready ? spinResult.title : 'Revealing your voucher'}
+            </Text>
+            {spinResult?.ready && <TouchableOpacity style={R.savedCopy} accessibilityRole="button" onPress={() => {
+              setSpinResult(null);
+              setShowSavedRewards(true);
+            }}><Text style={R.savedTitle}>Open My rewards</Text></TouchableOpacity>}
+            <TouchableOpacity onPress={() => setSpinResult(null)} accessibilityRole="button" style={R.savedCopy}>
+              <Text style={R.savedText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+      <Modal visible={scanCampaign} animationType="slide" onRequestClose={() => setScanCampaign(false)}>
+        <SafeAreaView style={styles.modalContainer} edges={['top', 'bottom']}>
+          <ScreenHeader title="Scan event reward QR" onBack={() => setScanCampaign(false)} />
+          <Text style={R.walletNotice}>Point your camera at the event QR. To spend a saved voucher, show its QR to staff instead.</Text>
+          {scanCampaign && (cameraPermission?.granted ? (
+            <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+              onBarcodeScanned={({ data }) => {
+                if (scannedUnlock.current) return;
+                const match = /^tdc-voucher-event:([a-f0-9]{24}):[A-Z0-9-]{6,40}$/i.exec(data);
+                scannedUnlock.current = true;
+                setScanCampaign(false);
+                const reward = match && rewards.find(item => String(item._id) === match[1] && item.distribution === 'event_qr');
+                if (!reward || reward.canRedeem === false) {
+                  Alert.alert('Event reward unavailable', 'Refresh Rewards and try again. For an older QR, open the event campaign and scan from there.');
+                  return;
+                }
+                onRedeem(reward, undefined, data);
+              }} />
+          ) : <TouchableOpacity style={R.walletPrimary} accessibilityRole="button" onPress={requestCameraPermission}>
+            <Text style={R.savedTitle}>Allow camera access</Text>
+          </TouchableOpacity>)}
+        </SafeAreaView>
+      </Modal>
+      <Modal visible={!!unlock} animationType="slide" onRequestClose={() => setUnlock(null)} presentationStyle="pageSheet">
+        <SafeAreaView style={styles.modalContainer} edges={['top', 'bottom']}>
+          <ScreenHeader title={unlock?.reward.distribution === 'event_qr' ? 'Scan event QR' : 'Enter promo code'} onBack={() => setUnlock(null)} />
+          {unlock?.reward.distribution === 'event_qr' ? (
+            cameraPermission?.granted ? (
+              <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+                onBarcodeScanned={({ data }) => {
+                  if (scannedUnlock.current || !data.startsWith('tdc-voucher-event:')) return;
+                  scannedUnlock.current = true;
+                  onRedeem(unlock.reward, unlock.brand, data);
+                }} />
+            ) : <TouchableOpacity style={R.savedCopy} onPress={requestCameraPermission} accessibilityRole="button">
+              <Text style={R.savedTitle}>Allow camera access</Text>
+            </TouchableOpacity>
+          ) : unlock && (
+            <View style={R.savedList}>
+              <TextInput value={unlockCode} onChangeText={setUnlockCode} autoCapitalize="characters" autoCorrect={false} maxLength={40}
+                accessibilityLabel="Promo code" placeholder="Promo code" style={R.savedCard} />
+              <TouchableOpacity style={R.savedCopy} disabled={!unlockCode.trim()} accessibilityRole="button"
+                onPress={() => onRedeem(unlock.reward, unlock.brand, unlockCode.trim())}>
+                <Text style={R.savedTitle}>Unlock voucher</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </SafeAreaView>
+      </Modal>
+      <Modal visible={!!brandReward} animationType="slide" onRequestClose={() => setBrandReward(null)} presentationStyle="pageSheet">
+        <SafeAreaView style={styles.modalContainer} edges={['top', 'bottom']}>
+          <ScreenHeader title="Choose a brand" onBack={() => setBrandReward(null)} />
+          <FlatList
+            data={brandReward?.brands || []}
+            keyExtractor={brand => String(brand._id)}
+            contentContainerStyle={R.savedList}
+            ListHeaderComponent={<Text style={R.savedText}>Choose a brand and review its terms before claiming. Each claim costs {brandReward?.costPoints ? `${brandReward.costPoints} points` : '0 points'}.</Text>}
+            renderItem={({ item }) => (
+              <TouchableOpacity style={R.savedCard} disabled={item.claimed || item.stockLeft === 0} accessibilityRole="button"
+                onPress={() => onRedeem(brandReward, item, brandCredential)}>
+                <Text style={R.savedTitle}>{item.name}</Text>
+                {!!benefitLabel(item.benefit) && <Text style={R.savedText}>{benefitLabel(item.benefit)}</Text>}
+                {!!item.terms && <Text style={R.savedText}>{item.terms}</Text>}
+                <Text style={R.savedText}>{item.claimed ? 'Claim limit reached' : item.stockLeft === 0 ? 'Sold out' : item.stockLeft != null ? `Claim for this brand ? ${item.stockLeft} left` : 'Claim for this brand'}</Text>
+              </TouchableOpacity>
+            )}
+          />
+        </SafeAreaView>
+      </Modal>
       <Modal
         visible={showSavedRewards}
         animationType="slide"
-        onRequestClose={() => setShowSavedRewards(false)}
+        onRequestClose={() => { setCounterClaim(null); setShowSavedRewards(false); }}
         presentationStyle="pageSheet"
       >
         <SafeAreaView style={styles.modalContainer} edges={['top', 'bottom']}>
           <ScreenHeader
             title="My rewards"
-            onBack={() => setShowSavedRewards(false)}
+            onBack={() => { setCounterClaim(null); setShowSavedRewards(false); }}
             right={<HeaderIconButton label="Refresh saved rewards" onPress={onRefresh}>
               {refreshing ? <ActivityIndicator color={T.ink} /> : <Ionicons name="refresh" size={19} color={T.ink} />}
             </HeaderIconButton>}
           />
-          <FlatList
+          {counterClaim ? (
+            <View style={{ flex: 1 }}>
+              <Text style={R.walletNotice}>Scan the QR on the brand counter screen. Staff will review and confirm your voucher.</Text>
+              {cameraPermission?.granted ? (
+                <CameraView style={{ flex: 1 }} facing="back" barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+                  onBarcodeScanned={async ({ data }) => {
+                    if (scannedUnlock.current || !data.startsWith('tdc-voucher:')) return;
+                    scannedUnlock.current = true;
+                    try {
+                      await engagementApi.presentVoucherAtCounter(counterClaim, data);
+                      setCounterClaim(null);
+                      Alert.alert('Voucher sent to the counter', 'Staff must confirm before the voucher is used.');
+                    } catch (error) {
+                      setCounterClaim(null);
+                      Alert.alert('Could not send the voucher', plainError(error, 'Ask staff for a fresh counter QR.'));
+                    }
+                  }} />
+              ) : <TouchableOpacity style={R.walletPrimary} accessibilityRole="button" onPress={requestCameraPermission}>
+                <Text style={R.savedTitle}>Allow camera access</Text>
+              </TouchableOpacity>}
+              <TouchableOpacity style={R.walletPrimary} accessibilityRole="button" onPress={() => setCounterClaim(null)}>
+                <Text style={R.savedTitle}>Close scanner</Text>
+              </TouchableOpacity>
+            </View>
+          ) : <FlatList
             data={savedRewards}
             keyExtractor={(item) => String(item._id || item.code)}
             contentContainerStyle={R.savedList}
             ListHeaderComponent={
               <View style={R.savedIntro}>
-                <Text style={R.savedText}>Show your active code at the brand before it expires. You can come back here any time.</Text>
+                <Text style={R.savedText}>Show your voucher QR or reward code to staff before it expires.</Text>
+                <TouchableOpacity style={R.savedEntry} accessibilityRole="button" accessibilityState={{ expanded: showGiftEntry }}
+                  onPress={() => { setBirthday(null); setShowGiftEntry(value => !value); }}>
+                  <View style={R.savedIcon}><Ionicons name="gift-outline" size={21} color={T.ink} /></View>
+                  <View style={R.savedEntryText}><Text style={R.savedTitle}>Accept a gift</Text><Text style={R.savedText}>Add a voucher someone sent you.</Text></View>
+                  <Ionicons name={showGiftEntry ? 'chevron-up' : 'chevron-down'} size={18} color={T.ink} />
+                </TouchableOpacity>
+                {showGiftEntry && (
+                  <View style={R.walletPanel}>
+                    <Text style={R.savedText}>Enter the invitation code using the email address your sender invited.</Text>
+                    <TextInput accessibilityLabel="Gift code" placeholder="Gift code" value={giftToken} onChangeText={setGiftToken}
+                      autoCapitalize="none" autoCorrect={false} maxLength={600} style={R.savedCard} />
+                    <TouchableOpacity style={R.savedCopy} accessibilityRole="button" disabled={giftBusy || !giftToken.trim()} onPress={acceptGift}>
+                      <Text style={R.savedTitle}>{giftBusy ? 'Accepting?' : 'Confirm gift'}</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+                {birthday === null ? (
+                  <TouchableOpacity style={R.savedEntry} accessibilityRole="button" disabled={birthdayBusy} onPress={() => {
+                    setShowGiftEntry(false);
+                    editBirthday();
+                  }}>
+                    <View style={R.savedIcon}><Ionicons name="calendar-outline" size={21} color={T.ink} /></View>
+                    <View style={R.savedEntryText}><Text style={R.savedTitle}>Birthday rewards</Text><Text style={R.savedText}>Opt in with your birth month and day.</Text></View>
+                    <Ionicons name="chevron-down" size={18} color={T.ink} />
+                  </TouchableOpacity>
+                ) : (
+                  <View style={R.walletPanel}>
+                    <Text style={R.savedTitle}>Birthday rewards</Text>
+                    <Text style={R.savedText}>Enter your month and day. If you qualify for an active birthday campaign, your voucher will appear here.</Text>
+                    <TextInput accessibilityLabel="Birthday month and day" placeholder="MM-DD" value={birthday}
+                      onChangeText={text => {
+                        const digits = text.replace(/[^0-9]/g, "").slice(0, 4);
+                        setBirthday(digits.length > 2 ? digits.slice(0, 2) + "-" + digits.slice(2) : digits);
+                      }} keyboardType="number-pad" maxLength={5} style={R.savedCard} editable={!birthdayBusy} />
+                    <TouchableOpacity style={R.savedCopy} accessibilityRole="button" disabled={birthdayBusy || birthday.length !== 5} onPress={() => saveBirthday(birthday)}>
+                      <Text style={R.savedTitle}>Save birthday</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={R.savedCopy} accessibilityRole="button" disabled={birthdayBusy} onPress={() => saveBirthday(null)}>
+                      <Text style={R.savedTitle}>Remove my birthday</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity accessibilityRole="button" onPress={() => setBirthday(null)} disabled={birthdayBusy}><Text style={R.savedText}>Cancel</Text></TouchableOpacity>
+                  </View>
+                )}
                 {savedRewardsError && <Text accessibilityRole="alert" style={R.savedText}>Could not refresh saved codes. Tap refresh to try again.</Text>}
               </View>
             }
             ListEmptyComponent={refreshing ? <ActivityIndicator color={T.ink} /> : !savedRewardsError && (
               <View style={R.emptyCard}>
                 <Text style={R.emptyTitle}>No saved codes yet</Text>
-                <Text style={R.emptySub}>Your code will appear here when you redeem a reward with points.</Text>
+                <Text style={R.emptySub}>Claim a reward, accept a gift, or receive a voucher from an eligible campaign.</Text>
               </View>
             )}
             renderItem={({ item }) => {
               const status = savedRewardStatus(item);
               const active = status === 'active';
+              const qrOnly = item.snapshot?.voucher?.version === 2;
               const expiry = rewardExpiry(item.expiresAt);
               return (
                 <View style={R.savedCard}>
@@ -709,10 +1061,73 @@ export default function RewardsScreen() {
                       <Text style={R.statusText}>{active ? 'Ready to show' : status}</Text>
                     </View>
                   </View>
+                  {!!(item.rewardBrand?.brandName || item.rewardBrand?.name) && <Text style={R.savedText}>{item.rewardBrand.brandName || item.rewardBrand.name}</Text>}
                   {!!benefitLabel(item.snapshot?.benefit) && <Text style={R.savedText}>{benefitLabel(item.snapshot.benefit)}</Text>}
-                  {active && item.code && <Text selectable style={R.savedCode}>{item.code}</Text>}
+                  {!!item.snapshot?.voucher && <Text style={R.savedText}>{voucherTerms(item.snapshot.voucher)}</Text>}
+                  {!!item.snapshot?.terms && <Text style={R.savedText}>{item.snapshot.terms}</Text>}
+                  {!!item.wallet?.entries?.length && (
+                    <View style={R.savedIntro}>
+                      <Text style={R.savedTitle}>{item.wallet.mode === 'repeat'
+                        ? item.wallet.usesLeft == null ? 'Repeat-use voucher' : `${item.wallet.usesLeft} uses left`
+                        : item.wallet.mode === 'pass' ? 'One use at each brand' : 'Use once at any available brand'}</Text>
+                      {['day', 'week', 'month'].includes(item.wallet.frequency) &&
+                        <Text style={R.savedText}>Once per {item.wallet.frequency} (Pakistan time)</Text>}
+                      {item.wallet.entries.map(entry => (
+                        <View key={String(entry.id)}>
+                          <Text style={R.savedTitle}>{entry.name} ? {entry.state}</Text>
+                          {!!benefitLabel(entry.benefit) && <Text style={R.savedText}>{benefitLabel(entry.benefit)}</Text>}
+                          {!!entry.description && <Text style={R.savedText}>{entry.description}</Text>}
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                  {active && item.voucherGiftable && !item.giftedAt && (
+                    <>
+                      <TouchableOpacity style={R.savedCopy} accessibilityRole="button" onPress={() => {
+                        setGiftEmail('');
+                        setGiftDraft(giftDraft === item._id ? null : item._id);
+                      }}><Text style={R.savedTitle}>Gift this voucher</Text></TouchableOpacity>
+                      {giftDraft === item._id && (
+                        <>
+                          <TextInput accessibilityLabel="Recipient email" placeholder="Recipient email" value={giftEmail} onChangeText={setGiftEmail}
+                            keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={R.savedCard} />
+                          <TouchableOpacity style={R.savedCopy} accessibilityRole="button" disabled={giftBusy || !giftEmail.trim()} onPress={shareGift}>
+                            <Text style={R.savedTitle}>{giftBusy ? 'Preparing?' : 'Share gift invitation'}</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity style={R.savedCopy} accessibilityRole="button" disabled={giftBusy} onPress={() => cancelGiftInvite(item._id)}>
+                            <Text style={R.savedText}>Cancel any existing invitation</Text>
+                          </TouchableOpacity>
+                        </>
+                      )}
+                    </>
+                  )}
+                  {active && qrOnly && (
+                    <View style={R.savedIntro}>
+                      <TouchableOpacity style={R.savedCopy} accessibilityRole="button" onPress={() => {
+                        setVoucherQr(null);
+                        setQrClaim(qrClaim === item._id ? null : item._id);
+                      }}>
+                        <Ionicons name="qr-code-outline" size={20} color={T.ink} />
+                        <Text style={R.savedTitle}>{qrClaim === item._id ? 'Hide voucher QR' : 'Show voucher QR'}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity style={R.savedCopy} accessibilityRole="button" onPress={() => {
+                        scannedUnlock.current = false;
+                        setQrClaim(null);
+                        setCounterClaim(item._id);
+                      }}>
+                        <Ionicons name="scan-outline" size={20} color={T.ink} />
+                        <Text style={R.savedTitle}>Scan brand counter QR</Text>
+                      </TouchableOpacity>
+                      {qrClaim === item._id && (voucherQr ? (
+                        <View style={{ alignSelf: 'center', backgroundColor: T.white, padding: 12 }} accessibilityLabel="Voucher QR for staff to scan">
+                          <QRCode value={voucherQr} size={180} />
+                        </View>
+                      ) : <Text style={R.savedText}>{qrError ? 'Could not load the QR. Close and reopen it to retry.' : 'Preparing voucher QR?'}</Text>)}
+                    </View>
+                  )}
+                  {active && !qrOnly && item.code && <Text selectable style={R.savedCode}>{item.code}</Text>}
                   {!!expiry && <Text style={R.savedText}>{status === 'expired' ? 'Expired' : 'Expires'} {expiry}</Text>}
-                  {active && item.code && (
+                  {active && !qrOnly && item.code && (
                     <TouchableOpacity
                       style={R.savedCopy}
                       accessibilityRole="button"
@@ -726,7 +1141,7 @@ export default function RewardsScreen() {
                 </View>
               );
             }}
-          />
+          />}
         </SafeAreaView>
       </Modal>
 
@@ -1572,6 +1987,11 @@ const R = StyleSheet.create({
   savedCard: { gap: 10, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: T.line, backgroundColor: T.card },
   savedCardHeading: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between' },
   savedInactive: { backgroundColor: T.lineSoft },
+  spinBackdrop: { flex: 1, backgroundColor: T.overlay, justifyContent: 'center', alignItems: 'center', padding: 24 },
+  spinCard: { width: '100%', maxWidth: 360, borderRadius: 24, backgroundColor: T.yellowSoft, padding: 24, alignItems: 'center', gap: 14 },
+  walletPanel: { backgroundColor: T.yellowSoft, borderRadius: 18, padding: 16, gap: 10 },
+  walletNotice: { padding: 16, fontFamily: F.body, color: T.ink },
+  walletPrimary: { alignItems: "center", margin: 16, padding: 14, borderRadius: 14, backgroundColor: T.yellow },
   savedCode: { textAlign: 'center', backgroundColor: T.yellowSoft, borderRadius: 12, padding: 12, fontFamily: F.bodyBold, color: T.ink, fontSize: 23, letterSpacing: 1 },
   savedCopy: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: T.yellow, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 12 },
   statusPill: { height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: T.yellowSoft, justifyContent: 'center' },
