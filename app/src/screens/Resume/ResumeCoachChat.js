@@ -38,7 +38,7 @@ export function cardLines(resume, card) {
 export default function ResumeCoachChat() {
   const navigation = useNavigation();
   const route = useRoute();
-  const { resumeId, topic, entryId, alt, issue } = route.params || {};
+  const { resumeId, topic, entryId, alt, issue, review } = route.params || {};
   const { resumes = [], currentResume, updateResume, replaceResume } = useContext(ResumeContext) || {};
   const resume = resumes.find((r) => r._id === resumeId) || (currentResume?._id === resumeId ? currentResume : null);
   const speakOn = useFlag(SPEAK_FLAG) === true;
@@ -47,6 +47,7 @@ export default function ResumeCoachChat() {
   const [done, setDone] = useState(false);
   const [gaps, setGaps] = useState([]);
   const [answer, setAnswer] = useState("");
+  const [voiceStatus, setVoiceStatus] = useState(null);
   const [ready, setReady] = useState(false);
   const [retry, setRetry] = useState(0);
   const [staleGap, setStaleGap] = useState(false);
@@ -85,13 +86,12 @@ export default function ResumeCoachChat() {
     setGaps(Array.isArray(d.gaps) ? d.gaps : []);
     if (d.resume && replaceResume) replaceResume(d.resume);
   };
-  const run = async (fn, onSaved) => {
+  const run = async (fn) => {
     if (request.current || !ready) return false;
     request.current = true;
     setBusy(true); setErr("");
     try {
       const result = await fn();
-      onSaved?.();
       apply(result);
       return true;
     } catch (e) {
@@ -114,7 +114,7 @@ export default function ResumeCoachChat() {
     meterStart(resumeId, "chat");
     setBusy(true);
     setErr("");
-    chatStart(resumeId, { topic, entryId, alt }).then((d) => {
+    chatStart(resumeId, { topic, entryId, alt, review }).then((d) => {
       if (!live) return;
       if (!d || !Array.isArray(d.all)) throw new Error("missing conversation");
       const prompt = issue && `Help me with this missing item: ${issue}`;
@@ -132,7 +132,7 @@ export default function ResumeCoachChat() {
       setErr(missingChanged ? "this item has changed. go back to see the updated list." : "the coach couldn't start. try again.");
     }).finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
-  }, [resumeId, topic, entryId, alt, issue, retry]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [resumeId, topic, entryId, alt, issue, review, retry]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!resume || !resumeId) return;
     meterCheck(resumeId, resume).then((m) => { if (m) funnel("resume_one_page_ready", { refId: String(resumeId), ...m }); }).catch(() => {});
@@ -144,13 +144,17 @@ export default function ResumeCoachChat() {
     if (!text || !ready || request.current) return;
     if (preset == null) setAnswer("");
     followLatest();
-    const saved = await run(() => chatSay(resumeId, text), () => {
-      setMsgs((m) => [...m, { from: "me", text }]);
+    const outgoing = { from: "me", text };
+    setMsgs((messages) => [...messages, outgoing]);
+    const saved = await run(() => chatSay(resumeId, text));
+    if (saved) {
       meterAdd(resumeId, { typed: text.length });
-    });
-    if (!saved && preset == null) setAnswer((draft) => draft || submitted);
+    } else {
+      setMsgs((messages) => messages.filter((message) => message !== outgoing));
+      if (preset == null) setAnswer((draft) => draft || submitted);
+    }
   };
-  const keep = (lines) => { meterAdd(resumeId, { taps: 1 }); return run(() => chatKeep(resumeId, { entryId: sug?.entryId || undefined, lines: Array.isArray(lines) ? lines : [lines], kind: sug?.kind === "summary" ? "summary" : undefined })); };
+  const keep = (lines, originals) => { meterAdd(resumeId, { taps: 1 }); return run(() => chatKeep(resumeId, { entryId: sug?.entryId || undefined, lines: Array.isArray(lines) ? lines : [lines], originals, kind: sug?.kind === "summary" ? "summary" : undefined })); };
   const nextQ = () => run(() => chatNext(resumeId));
 
   const openEdit = (card) => { setEditError(""); setEditing(card); setEditText(cardLines(resume, card).join("\n")); };
@@ -173,6 +177,16 @@ export default function ResumeCoachChat() {
   return (
     <Screen edges={["top", "bottom"]}>
       <ScreenHeader title="build by chatting" />
+      <View style={s.progressRow}>
+        <View style={s.progressIcon}><Ionicons name="document-text-outline" size={18} color={T.ink} /></View>
+        <View style={s.progressCopy}>
+          <Text style={s.liveTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>Resume progress</Text>
+          <Text style={s.liveText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+            {st ? [`${st.score}% strength`, ready && (gaps.length ? `${gaps.length} to add` : "Minimums met")].filter(Boolean).join(" / ") : "Your answers build your resume"}
+          </Text>
+        </View>
+        {showLatest && <Button title="latest" icon={<Ionicons name="arrow-down" size={14} color={T.ink} />} variant="secondary" size="small" full={false} onPress={followLatest} />}
+      </View>
       <KeyboardAvoidingView style={s.chatLayout} behavior="padding">
         <ScrollView
           ref={scroll}
@@ -197,22 +211,41 @@ export default function ResumeCoachChat() {
               {(m.card.lines || []).map((l, j) => <Text key={j} style={s.cardLine} maxFontSizeMultiplier={MAX_FONT_SCALE}>• {l}</Text>)}
             </View>
           ) : (
-            <View key={i} style={[s.msg, m.from === "me" ? s.me : s.tdc]}>
-              <Text style={[s.msgText, m.from === "me" && { color: T.white }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>{m.text}</Text>
+            <View key={i} style={[s.messageRow, m.from === "me" && s.myRow]}>
+              {m.from !== "me" && <View style={s.avatar}><Ionicons name="chatbubble-ellipses-outline" size={16} color={T.ink} /></View>}
+              <View style={[s.msg, m.from === "me" ? s.me : s.tdc]}>
+                <Text style={s.speaker} maxFontSizeMultiplier={MAX_FONT_SCALE}>{m.from === "me" ? "You" : "Resume coach"}</Text>
+                <Text style={s.msgText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{m.text}</Text>
+              </View>
             </View>
           )))}
           {sug && (
             <SuggestionList key={(sug.items || []).join("|")} items={sug.items || []} onKeep={keep} disabled={busy} single={!!sug.single} keepLabel={sug.single ? "use this" : "keep"} />
           )}
+          {ready && busy && (
+            <View style={s.replyStatus}>
+              <Ionicons name="chatbubble-ellipses-outline" size={16} color={T.textMuted} />
+              <Text style={s.replyStatusText} accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE}>Coach is preparing a reply...</Text>
+            </View>
+          )}
         </ScrollView>
-        <View style={s.composer} testID="resume-chat-footer">
-          <View style={s.progressRow} accessibilityLabel="your resume so far">
-            <Text style={s.liveTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>your resume so far</Text>
-            {showLatest && <Button title="latest" variant="ghost" size="small" full={false} onPress={followLatest} />}
+        {ready && !done && !sug && (
+          <View style={s.conversationActions}>
+            <Button title="Show an example" variant="ghost" size="small" full={false} style={s.exampleButton} disabled={busy} onPress={() => send("Show an example")} />
+            <Button
+              title="skip"
+              icon={<Ionicons name="play-skip-forward-outline" size={14} color={busy ? T.textFaint : T.ink} />}
+              variant="ghost"
+              size="small"
+              full={false}
+              style={[s.skipButton, busy && s.skipDisabled]}
+              onPress={() => send("skip")}
+              disabled={busy}
+              accessibilityLabel="skip this question"
+            />
           </View>
-          <Text style={s.liveText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-            {st ? [`strength ${st.score}%`, ready && (gaps.length ? `${gaps.length} to add` : "minimums met")].filter(Boolean).join(" ? ") : "nothing yet"}
-          </Text>
+        )}
+        <View style={s.composer} testID="resume-chat-footer">
           {!ready && !!issue && <Text style={s.liveText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{issue}</Text>}
           {!!err && <Text style={s.err} accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE}>{err}</Text>}
           {!ready && busy && <Text style={s.liveText} accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE}>opening the coach...</Text>}
@@ -223,12 +256,40 @@ export default function ResumeCoachChat() {
           {ready && !done && sug && <Button title="next question" variant="secondary" onPress={() => { followLatest(); nextQ(); }} disabled={busy} />}
           {ready && !done && !sug && (
             <>
-              {speakOn && <HoldToTalk disabled={busy} onText={(text) => setAnswer((draft) => [draft.trim(), text].filter(Boolean).join(" ").slice(0, 1500))} />}
               <View style={s.answerRow}>
-                <Input style={s.answer} inputStyle={s.answerText} multiline value={answer} onChangeText={setAnswer} onFocus={followLatest} placeholder={issue ? "reply to the coach about this item" : "type your answer"} maxLength={1500} accessibilityLabel="your answer" />
-                <Button title="send" variant="accent" size="small" full={false} onPress={() => send()} loading={busy} disabled={busy || !answer.trim()} />
+                <Input
+                  style={s.answer}
+                  inputStyle={s.answerText}
+                  left={<Ionicons name="chatbubble-outline" size={17} color={T.textMuted} style={s.answerIcon} />}
+                  multiline
+                  value={answer}
+                  onChangeText={setAnswer}
+                  onFocus={followLatest}
+                  placeholder={issue ? "Reply about this item" : "Type your answer"}
+                  maxLength={1500}
+                  maxFontSizeMultiplier={MAX_FONT_SCALE}
+                  accessibilityLabel="your answer"
+                />
+                {speakOn && <HoldToTalk compact disabled={busy} onStatus={setVoiceStatus} onText={(text) => setAnswer((draft) => [draft.trim(), text].filter(Boolean).join(" ").slice(0, 1500))} />}
+                <Button
+                  accessibilityLabel="send"
+                  accessibilityHint="Sends your answer to the resume coach"
+                  icon={<Ionicons name="send" size={20} color={!busy && answer.trim() ? T.ink : T.textFaint} />}
+                  variant="accent"
+                  style={s.sendButton}
+                  onPress={() => send()}
+                  disabled={busy || !answer.trim()}
+                />
               </View>
-              <Button title="skip" variant="ghost" size="small" full={false} onPress={() => send("skip")} disabled={busy} accessibilityLabel="skip this question" />
+              {speakOn && voiceStatus && (
+                <View style={[s.voiceFeedback, voiceStatus.recording && s.voiceRecording]}>
+                  {voiceStatus.recording && <Ionicons name="radio-button-on" size={13} color={T.danger} />}
+                  <Text style={[s.voiceStatus, voiceStatus.error && s.voiceError]} accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE}>{voiceStatus.text}</Text>
+                  {voiceStatus.duration && (
+                    <Text style={s.voiceTime} maxFontSizeMultiplier={MAX_FONT_SCALE}>{voiceStatus.duration}</Text>
+                  )}
+                </View>
+              )}
             </>
           )}
         </View>
@@ -253,13 +314,20 @@ export default function ResumeCoachChat() {
 
 const s = StyleSheet.create({
   chatLayout: { flex: 1 },
-  transcript: { flex: 1 },
-  body: { padding: 16 },
-  msg: { maxWidth: "85%", borderRadius: 16, padding: 12, marginBottom: 8 },
-  tdc: { alignSelf: "flex-start", backgroundColor: T.sand },
-  me: { alignSelf: "flex-end", backgroundColor: T.ink },
-  msgText: { fontFamily: F.body, fontSize: 15, color: T.ink, lineHeight: 21 },
-  card: { alignSelf: "stretch", borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.card, padding: 10, marginBottom: 8 },
+  transcript: { flex: 1, backgroundColor: T.sand, borderTopWidth: 1, borderBottomWidth: 1, borderColor: T.line },
+  conversationActions: { flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: "flex-end", paddingHorizontal: 16, paddingTop: 4, paddingBottom: 6 },
+  body: { paddingHorizontal: 12, paddingVertical: 12 },
+  replyStatus: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, backgroundColor: T.card },
+  replyStatusText: { flexShrink: 1, fontFamily: F.bodySemi, fontSize: 13, color: T.textMuted },
+  messageRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 12 },
+  myRow: { justifyContent: "flex-end" },
+  avatar: { width: 30, height: 30, borderRadius: 11, backgroundColor: T.yellowSoft, borderWidth: 1, borderColor: T.yellow, alignItems: "center", justifyContent: "center" },
+  msg: { maxWidth: "85%", flexShrink: 1, borderRadius: 17, paddingHorizontal: 13, paddingVertical: 10, borderWidth: 1 },
+  tdc: { backgroundColor: T.card, borderColor: T.line, borderTopLeftRadius: 5 },
+  me: { backgroundColor: T.yellowSoft, borderColor: T.yellow, borderTopRightRadius: 5 },
+  speaker: { fontFamily: F.bodyBold, fontSize: 12, color: T.textMuted, marginBottom: 3 },
+  msgText: { fontFamily: F.body, fontSize: 15, color: T.ink, lineHeight: 22 },
+  card: { alignSelf: "stretch", borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.successBg, paddingHorizontal: 13, paddingVertical: 8, marginBottom: 12 },
   cardHead: { flexDirection: "row", alignItems: "center", gap: 6 },
   cardTitle: { flex: 1, fontFamily: F.bodySemi, fontSize: 13, color: T.success },
   editBtn: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44, paddingHorizontal: 6 },
@@ -267,14 +335,26 @@ const s = StyleSheet.create({
   cardBody: { fontFamily: F.bodyBold, fontSize: 14, color: T.ink, marginTop: 2 },
   cardLine: { fontFamily: F.body, fontSize: 13.5, color: T.ink, marginTop: 2 },
   err: { fontFamily: F.bodyMedium, fontSize: 13, color: T.danger, marginVertical: 6 },
-  progressRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  progressRow: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 16, marginBottom: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.card },
+  progressIcon: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: T.yellowSoft },
+  progressCopy: { flex: 1 },
   liveTitle: { fontFamily: F.bodyBold, fontSize: 12, color: T.textMuted },
   liveText: { fontFamily: F.bodySemi, fontSize: 14, color: T.ink, marginTop: 2 },
-  composer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14, backgroundColor: T.paper, borderTopWidth: 1, borderTopColor: T.line },
+  composer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, backgroundColor: T.paper },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  answerRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 8, marginBottom: 6 },
-  answer: { flex: 1 },
-  answerText: { minHeight: 24, maxHeight: 72 },
+  answerRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
+  voiceFeedback: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 7, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 9, backgroundColor: T.sand },
+  voiceRecording: { backgroundColor: T.dangerBg },
+  voiceStatus: { flex: 1, fontFamily: F.bodyMedium, color: T.textMuted, fontSize: 12 },
+  voiceError: { color: T.danger },
+  voiceTime: { fontFamily: F.bodyBold, fontSize: 13, color: T.ink, fontVariant: ["tabular-nums"] },
+  answer: { flex: 1, minWidth: 0 },
+  answerIcon: { marginTop: 3 },
+  answerText: { minHeight: 26, maxHeight: 86 },
+  sendButton: { width: 52, height: 52, borderRadius: 16, paddingHorizontal: 0 },
+  exampleButton: { minHeight: 44, paddingHorizontal: 10 },
+  skipButton: { minHeight: 44, paddingHorizontal: 11, backgroundColor: T.yellowSoft, borderRadius: 14 },
+  skipDisabled: { backgroundColor: T.sand },
   overlay: { flex: 1, backgroundColor: T.overlay, justifyContent: "flex-end" },
   sheet: { flexGrow: 0, flexShrink: 1, backgroundColor: T.paper, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   sheetContent: { padding: 18, paddingBottom: 34 },

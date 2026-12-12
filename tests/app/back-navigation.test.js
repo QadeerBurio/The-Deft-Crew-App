@@ -81,6 +81,8 @@ global.__DEV__ = false;
     ok(missing.length === 0, `every one of the ${total} registered screens is a start screen, a tab or has a parent`, missing.join(", "));
     ok(stale.length === 0, "no BACK entry names a screen its navigator doesn't register", stale.join(", "));
     ok(broken.length === 0, "every chain of parents ends at a start screen or a tab (no loops, no dead ends)", broken.join(", "));
+    const resumeRoutes = ["Resume", ...names(H.read("app/src/navigation/ResumeNavigator.js"))];
+    ok(resumeRoutes.every((route) => R.RESUME_FULLSCREEN_ROUTES.includes(route)) && H.read("app/src/navigation/TabNavigator.js").includes("...RESUME_FULLSCREEN_ROUTES"), "the tab bar hides on every registered resume screen");
     ok(R.backParent("HOME_STACK", "EventTicket") === "Events" && R.backParent("TABS", "Campus") === null && R.backParent("RESUME", "ResumeDashboard") === null, "backParent: a ticket goes back to Events; tabs and start screens have none");
     // swipe back on every pushed screen (rule 1): no navigator turns it off
     const navFiles = ["AuthNavigator", "DrawerNavigator", "HomeStack", "ProfileStack", "ResumeNavigator", "TabNavigator"].map((f) => H.read(`app/src/navigation/${f}.js`)).concat(H.read("app/src/screens/Social/Social.js"));

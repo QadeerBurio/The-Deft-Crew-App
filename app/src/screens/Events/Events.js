@@ -1,4 +1,5 @@
 // EventsScreen.js — Manual events (internal form) + Imported events (external link) — both award points
+import LoadingRing from "../../ui/LoadingRing";
 import React, {
   useContext,
   useEffect,
@@ -10,7 +11,6 @@ import React, {
 } from "react";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import {
-  ActivityIndicator,
   Alert,
   Animated,
   AppState,
@@ -18,6 +18,7 @@ import {
   useWindowDimensions,
   Easing,
   FlatList,
+  Keyboard,
   Linking,
   Modal,
   Pressable,
@@ -25,6 +26,7 @@ import {
   StatusBar,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -34,6 +36,7 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import axios from "axios";
 import { useQueryClient } from "@tanstack/react-query";
+import { useJobsDeviceCity as useHomeDeviceCity } from "../../services/jobsDeviceCity";
 import { useCampusEvents } from "./campus"; // Phase 2: My Campus
 import UniversityPicker from "../../components/UniversityPicker"; // fix/university-match-contact: My Campus's "pick your university"
 import { universitiesApi } from "../../api/universitiesApi";
@@ -50,6 +53,7 @@ import { engagementBus, ENGAGEMENT_EVENTS } from "../../engagement/engagementBus
 
 import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { plainError } from "../../utils/plainError";
+import Sheet from "../../ui/Sheet";
 import RegisterSheet, { ProofSheet } from "./RegisterSheet";
 import PaidProblem from "./PaidProblem";
 import { cancelBlocked } from "./paidEvents";
@@ -72,7 +76,7 @@ import {
 } from "./eventsV2";
 import useFlag from "../../hooks/useFlag";
 import { SERVER_ORIGIN } from "../../config/server";
-import { isImportedEvent, getCategoryTheme, COLORS, formatCategoryLabel, real, eventImage, eventWhen, dateText, eventMeta, isPastEvent } from "./eventsFormat";
+import { isImportedEvent, getCategoryTheme, COLORS, formatCategoryLabel, eventCityLabel, real, eventImage, eventWhen, dateText, eventMeta, isPastEvent } from "./eventsFormat";
 import { styles, EV } from "./eventsStyles";
 import { SkeletonList, SaveButton, EventRow, ModernHeader } from "./EventCards";
 const { height, width } = Dimensions.get("window");
@@ -137,7 +141,12 @@ export default function EventsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [activeTab, setActiveTab] = useState("All");
-  const [activeCity, setActiveCity] = useState("All");
+  const [manualCity, setManualCity] = useState(null);
+  const [myEventsCity, setMyEventsCity] = useState("All");
+  const deviceCity = useHomeDeviceCity(isGuest ? null : (user?._id || user?.id));
+  const [search, setSearch] = useState("");
+  const [showCategories, setShowCategories] = useState(false);
+  const [showCities, setShowCities] = useState(false);
   const [registerEvent, setRegisterEvent] = useState(null);
   const [registeredEventIds, setRegisteredEventIds] = useState([]);
   const [showApplied, setShowApplied] = useState(false);
@@ -198,22 +207,29 @@ export default function EventsScreen() {
     };
   }, []);
 
+  const deviceCityLabel = eventCityLabel(deviceCity);
   const availableCities = useMemo(() => {
-    if (!events || events.length === 0) return [];
-    const set = new Set();
-    events.forEach((ev) => {
-      const c = (ev.city || "").toString().trim();
-      if (c) set.add(c);
-    });
-    return ["All", ...Array.from(set).sort()];
-  }, [events]);
+    const cities = new Map();
+    for (const event of [...events, ...campus.events]) {
+      const label = eventCityLabel(event.city);
+      if (label) cities.set(label.toLowerCase(), label);
+    }
+    if (deviceCityLabel && !cities.has(deviceCityLabel.toLowerCase())) {
+      cities.set(deviceCityLabel.toLowerCase(), deviceCityLabel);
+    }
+    return ["All", ...Array.from(cities.values()).sort((a, b) => a.localeCompare(b))];
+  }, [events, campus.events, deviceCityLabel]);
+  const nearbyCity = availableCities.find((city) => city !== "All" && city.toLowerCase() === deviceCityLabel.toLowerCase());
+  const usingLocation = !showApplied && manualCity === null && !!nearbyCity;
+  const activeCity = showApplied ? myEventsCity : (manualCity ?? nearbyCity ?? "All");
+  const setActiveCity = showApplied ? setMyEventsCity : setManualCity;
 
   // Derive categories from the loaded events (like cities), merging with the
   // backend-provided list so nothing gets lost during a partial fetch.
   const availableCategories = useMemo(() => {
     const set = new Set();
 
-    events.forEach((ev) => {
+    [...events, ...campus.events].forEach((ev) => {
       const push = (v) => {
         if (!v) return;
         const s = String(v).trim();
@@ -236,7 +252,7 @@ export default function EventsScreen() {
     return ["All", ...Array.from(set).sort((a, b) =>
       a.localeCompare(b, undefined, { sensitivity: "base" })
     )];
-  }, [events, categories]);
+  }, [events, categories, campus.events]);
 
   const handleRegister = (eventItem) => {
     if (!eventItem) return;
@@ -595,12 +611,10 @@ export default function EventsScreen() {
     return false;
   };
 
-  const isCityMatch = (event, city) => {
-    if (!city || city === "All") return true;
-    return (event.city || "").toString().trim().toLowerCase() ===
-           city.toString().trim().toLowerCase();
-  };
+  const isCityMatch = (event, city) => city === "All"
+    || eventCityLabel(event.city).toLowerCase() === city.toLowerCase();
 
+  const searchQuery = search.trim().toLowerCase();
   const filteredEvents = useMemo(() => {
     if (showApplied) {
       return appliedEventsData
@@ -611,8 +625,17 @@ export default function EventsScreen() {
     let list = onCampus ? campus.events : events;
     if (activeTab && activeTab !== "All") list = list.filter((e) => isCategoryMatch(e, activeTab));
     if (activeCity && activeCity !== "All") list = list.filter((e) => isCityMatch(e, activeCity));
+    if (searchQuery) {
+      const terms = searchQuery.split(/\s+/);
+      list = list.filter((event) => {
+        const text = [event.title, event.name, event.type, event.city, event.venue, event.location,
+          event.organizerName, event.universityName, event.description, event.categories, event.tags].flat()
+          .filter((value) => typeof value === "string").join(" ").toLowerCase();
+        return terms.every((term) => text.includes(term));
+      });
+    }
     return list;
-  }, [activeTab, activeCity, events, showApplied, appliedEventsData, onCampus, campus.events]);
+  }, [activeTab, activeCity, searchQuery, events, showApplied, appliedEventsData, onCampus, campus.events]);
   // every event this screen knows: All Events + My Campus (saved events can be either)
   const knownEvents = useMemo(() => (campus.events.length ? [...events, ...campus.events] : events), [events, campus.events]);
 
@@ -658,15 +681,15 @@ export default function EventsScreen() {
   }, [showApplied, filteredEvents, savedEvents]);
 
   // Phase 2: All Events / My Campus (not on "mine")
-  const ScopeToggle = () =>
+  const renderScopeToggle = () =>
     showApplied ? null : (
-      <View style={[EV.chips, { flexDirection: "row", gap: 8, paddingBottom: 0 }]} accessibilityRole="tablist">
-        {[["all", "all events"], ["campus", "my campus"]].map(([key, label]) => {
+      <View style={EV.scopeToggle} accessibilityRole="tablist">
+        {[["all", "All events", "calendar-outline"], ["campus", "My campus", "school-outline"]].map(([key, label, icon]) => {
           const active = scope === key;
           return (
             <TouchableOpacity
               key={key}
-              style={[EV.chip, active && EV.chipOn]}
+              style={[EV.scopeOption, active && EV.scopeOptionOn]}
               activeOpacity={0.8}
               accessibilityRole="tab"
               accessibilityLabel={label}
@@ -676,83 +699,86 @@ export default function EventsScreen() {
                 setScope(key);
               }}
             >
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[EV.chipText, active && EV.chipTextOn]} numberOfLines={1}>{label}</Text>
+              <Ionicons name={icon} size={17} color={active ? T.ink : T.textMuted} />
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[EV.scopeText, active && EV.scopeTextOn]}>{label}</Text>
             </TouchableOpacity>
           );
         })}
       </View>
     );
 
-  // Category chips (Events design: white pills, ink when active)
-  const CategoryScroll = () => (
-    <Animated.View style={{ opacity: filterOpacity, transform: [{ translateY: filterTranslate }] }}>
-      {!showApplied && availableCategories.length > 1 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={EV.chips}>
-          {availableCategories.map((cat) => {
-            const active = activeTab === cat;
-            return (
-              <TouchableOpacity
-                key={cat}
-                style={[EV.chip, active && EV.chipOn]}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setActiveTab(cat);
-                  setShowApplied(false);
-                }}
-              >
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[EV.chipText, active && EV.chipTextOn]} numberOfLines={1}>
-                  {formatCategoryLabel(cat).toLowerCase()}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      )}
+  const categoryLabel = activeTab === "All" ? "All categories" : formatCategoryLabel(activeTab);
+  const resetFilters = () => { setSearch(""); setActiveCity("All"); setActiveTab("All"); };
+
+  const renderSearch = () => showApplied ? null : (
+    <Animated.View style={[EV.searchRow, { opacity: filterOpacity, transform: [{ translateY: filterTranslate }] }]}>
+      <View style={EV.searchField}>
+        <Ionicons name="search-outline" size={20} color={T.textMuted} />
+        <TextInput style={EV.searchInput} value={search} onChangeText={setSearch} maxLength={120}
+          placeholder="Search events" placeholderTextColor={T.textMuted} accessibilityLabel="Search events"
+          returnKeyType="search" />
+        {!!search && (
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={8} onPress={() => setSearch("")}>
+            <Ionicons name="close-circle" size={20} color={T.textMuted} />
+          </TouchableOpacity>
+        )}
+      </View>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Filter by category, ${categoryLabel}`}
+        style={[EV.filterButton, activeTab !== "All" && EV.filterButtonOn]}
+        onPress={() => { Keyboard.dismiss(); setShowCities(false); setShowCategories(true); }}>
+        <Ionicons name="options-outline" size={23} color={T.ink} />
+      </TouchableOpacity>
     </Animated.View>
   );
 
-  const CityFilterScroll = () => {
-    if (availableCities.length <= 1) return null;
-
-    return (
-      <Animated.View style={{ opacity: filterOpacity }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[EV.chips, { paddingTop: 0 }]}>
-          {availableCities.map((city) => {
-            const active = activeCity === city;
-            return (
-              <TouchableOpacity
-                key={city}
-                style={[EV.cityChip, active && EV.cityChipOn]}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setActiveCity(city);
-                }}
-              >
-                <Ionicons name="location-outline" size={13} color={T.ink} />
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[EV.cityChipText, active && { fontFamily: F.bodyBold }]}>
-                  {city === "All" ? "all cities" : String(city).toLowerCase()}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+  const renderCities = () => (
+    <View style={EV.citySection}>
+      <TouchableOpacity style={EV.cityButton} accessibilityRole="button"
+        accessibilityLabel={`City, ${activeCity === "All" ? "All cities" : activeCity}`}
+        accessibilityState={{ expanded: showCities }}
+        onPress={() => { Keyboard.dismiss(); setShowCities((open) => !open); }}>
+        <View style={EV.cityIcon}>
+          <Ionicons name={usingLocation ? "navigate-outline" : "location-outline"} size={18} color={T.ink} />
+        </View>
+        <View style={EV.grow}>
+          <Text style={EV.optionLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+            {activeCity === "All" ? "All cities" : activeCity}
+          </Text>
+          {usingLocation && <Text style={EV.citySource} maxFontSizeMultiplier={MAX_FONT_SCALE}>Based on your location</Text>}
+        </View>
+        <Ionicons name={showCities ? "chevron-up" : "chevron-down"} size={17} color={T.textMuted} />
+      </TouchableOpacity>
+      {showCities && (
+        <ScrollView style={EV.cityOptions} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+          {!showApplied && nearbyCity && (
+            <TouchableOpacity style={[EV.optionRow, usingLocation && EV.optionOn]} accessibilityRole="button"
+              accessibilityState={{ selected: usingLocation }}
+              onPress={() => { setManualCity(null); setShowCities(false); }}>
+              <Ionicons name="navigate-outline" size={17} color={T.ink} />
+              <Text style={[EV.optionLabel, EV.grow]} maxFontSizeMultiplier={MAX_FONT_SCALE}>Use my location</Text>
+              {usingLocation && <Ionicons name="checkmark" size={19} color={T.ink} />}
+            </TouchableOpacity>
+          )}
+          {availableCities.map((city) => (
+            <TouchableOpacity key={city} style={[EV.optionRow, !usingLocation && activeCity === city && EV.optionOn]}
+              accessibilityRole="button" accessibilityState={{ selected: !usingLocation && activeCity === city }}
+              onPress={() => { setActiveCity(city); setShowCities(false); }}>
+              <Text style={[EV.optionLabel, EV.grow]} maxFontSizeMultiplier={MAX_FONT_SCALE}>{city === "All" ? "All cities" : city}</Text>
+              {!usingLocation && activeCity === city && <Ionicons name="checkmark" size={19} color={T.ink} />}
+            </TouchableOpacity>
+          ))}
         </ScrollView>
-      </Animated.View>
-    );
-  };
-
+      )}
+    </View>
+  );
 
   const handleMenuPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setShowCities(false);
     setShowApplied(!showApplied);
     if (!showApplied) {
       setActiveTab("All");
-      setActiveCity("All");
+      setMyEventsCity("All");
     }
   };
 
@@ -894,12 +920,29 @@ export default function EventsScreen() {
         appliedCount={appliedCount}
       />
 
-      <ScopeToggle />
-      <CategoryScroll />
-      <CityFilterScroll />
+      {renderSearch()}
+      {renderScopeToggle()}
+      {renderCities()}
+
+      <Sheet visible={showCategories} title="Categories" onClose={() => setShowCategories(false)}>
+        <View style={EV.categoryOptions}>
+          {availableCategories.map((category) => (
+            <TouchableOpacity key={category} style={[EV.optionRow, activeTab === category && EV.optionOn]}
+              accessibilityRole="button" accessibilityState={{ selected: activeTab === category }}
+              onPress={() => { setActiveTab(category); setShowCategories(false); }}>
+              <Ionicons name={category === "All" ? "grid-outline" : getCategoryTheme(category).icon} size={18} color={T.ink} />
+              <Text style={[EV.optionLabel, EV.grow]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                {category === "All" ? "All categories" : formatCategoryLabel(category)}
+              </Text>
+              {activeTab === category && <Ionicons name="checkmark" size={19} color={T.ink} />}
+            </TouchableOpacity>
+          ))}
+        </View>
+      </Sheet>
 
       <Animated.View style={[styles.feedContainer, { opacity: listOpacity }]}>
         <FlatList
+          keyboardShouldPersistTaps="handled"
           data={listRows}
           keyExtractor={(row) => row.key}
           extraData={[savedIds, registeredEventIds]}
@@ -919,8 +962,8 @@ export default function EventsScreen() {
                   <EmptyState mood="panic" title="couldn't load campus events." line="check your connection and try again." actionLabel="try again" onAction={() => campus.refetch()} />
                 ) : campus.view === "loading" ? (
                   <SkeletonList />
-                ) : activeCity !== "All" || activeTab !== "All" ? (
-                  <EmptyState mood="sleepy" title="no campus events match." line="try another category or city." actionLabel="show all" onAction={() => { setActiveCity("All"); setActiveTab("All"); }} />
+                ) : activeCity !== "All" || activeTab !== "All" || searchQuery ? (
+                  <EmptyState mood="sleepy" title="no campus events match." line="Try a different search, category, or city." actionLabel="Clear filters" onAction={resetFilters} />
                 ) : (
                   <EmptyState mood="sleepy" title="no campus events yet." line="events for your university show up here. check back soon." />
                 )
@@ -940,14 +983,9 @@ export default function EventsScreen() {
                   actionLabel="explore events"
                   onAction={() => setShowApplied(false)}
                 />
-              ) : activeCity !== "All" ? (
-                <EmptyState
-                  mood="sleepy"
-                  title={`no events in ${String(activeCity).toLowerCase()}.`}
-                  line="try another city."
-                  actionLabel="all cities"
-                  onAction={() => setActiveCity("All")}
-                />
+              ) : activeCity !== "All" || activeTab !== "All" || searchQuery ? (
+                <EmptyState mood="sleepy" title="No matching events" line="Try a different search, category, or city."
+                  actionLabel="Clear filters" onAction={resetFilters} />
               ) : (
                 <EmptyState mood="sleepy" title="no events yet." line="new events show up here. check back soon." />
               )
@@ -1000,7 +1038,7 @@ export default function EventsScreen() {
                       </Text>
                       {detailStatus === "loading" && (
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }} accessibilityLiveRegion="polite">
-                          <ActivityIndicator size="small" color={T.textMuted} />
+                          <LoadingRing size="small" />
                           <Text style={EV.statusMeta} maxFontSizeMultiplier={MAX_FONT_SCALE}>updating…</Text>
                         </View>
                       )}

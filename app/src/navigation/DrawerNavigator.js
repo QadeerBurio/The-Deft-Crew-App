@@ -1,5 +1,6 @@
 // The-Deft-Crew-App/app/src/navigation/DrawerNavigator.js
 
+import LoadingRing from "../ui/LoadingRing";
 import React, {
   useState,
   useRef,
@@ -18,7 +19,6 @@ import {
   Easing,
   Dimensions,
   StatusBar,
-  ActivityIndicator,
   BackHandler,
   Platform,
 } from 'react-native';
@@ -75,6 +75,7 @@ import NotificationModal from '../components/NotificationModal';
 import Career from '../components/Career';
 // a job, full screen, and its apply form ("ApplicationForm" is the scholarship form): utils/careerNav.js
 import JobDetails from '../screens/Career/JobDetails';
+import JobApplications from '../screens/Career/JobApplications';
 import JobApplicationFormBase from '../screens/Career/JobApplicationForm';
 import ResumeStudioBase from '../screens/Resume/ResumeStudio';
 const ResumeStudio = accountOnly(ResumeStudioBase, { title: "resume studio" }); // FLAG_RESUME_STUDIO_V2, from a job's details
@@ -86,6 +87,7 @@ import AdmissionDetailScreen from '../admissions/AdmissionDetailScreen';
 import SavedDeadlinesScreen from '../admissions/SavedDeadlinesScreen';
 import ApplicationFormBase from '../components/ApplicationForm';
 const ApplicationForm = accountOnly(ApplicationFormBase, { title: "apply" });
+const JobApplicationsScreen = accountOnly(JobApplications, { title: "My applications" });
 const JobApplicationForm = accountOnly(JobApplicationFormBase, { title: "apply" });
 import BookingScreenBase from '../components/BookingScreen';
 const BookingScreen = accountOnly(BookingScreenBase, { title: "booking" });
@@ -120,7 +122,7 @@ const PostDetailScreen = accountOnly(PostDetailScreenBase, { title: "post" });
 import MyDiscountScreenBase from '../screens/MyDiscountScreen';
 const MyDiscountScreen = accountOnly(MyDiscountScreenBase, { title: "my discounts" });
 import ProfileStack from './ProfileStack';
-import { drawerSwipeOff } from './routes';
+import { drawerSwipeOff, RESUME_FULLSCREEN_ROUTES } from './routes';
 import Home from '../screens/Home';
 import Explore from '../screens/Explore';
 import DashboardBase from '../screens/skillshare/Dashboard';
@@ -230,24 +232,10 @@ const getDeepestRouteName = (route) => {
 // FULLSCREEN SCREENS (hide drawer/header/tab)
 // ============================================================
 const FULLSCREEN_SCREENS = [
-  'Resume',
-  'ResumeDashboard',
-  'ResumeBuilder',
-  'ResumeTemplate',
-  'ResumeShare',
-  'ResumeAnalytics',
-  'ResumeSettings',
-  'ResumeView',
-  'ResumeImportReview',
-  'ResumeStart',
-  'ResumeCoachChat',
-  'ResumeGapCheck', // resume full fix
-  'ResumeFeedback', // P3d
-  'ResumeWriter', // r7 (P3-9)
-  'ResumeFinish', // P3d
-  'ResumeStudio',
+  ...RESUME_FULLSCREEN_ROUTES,
   'JobDetails',
   'JobApplicationForm',
+  'JobApplications',
   'SurpriseBoxes',
   'Social',
   'SocialStack',
@@ -1030,7 +1018,7 @@ function SkillShareGate({ navigation }) {
         backgroundColor: T.paper,
       }}
     >
-      <ActivityIndicator size="large" color={T.ink} />
+      <LoadingRing size="large" />
     </View>
   );
 }
@@ -1232,6 +1220,7 @@ function HomeStackNavigator() {
       <HS.Screen name="ResumeStudio" component={ResumeStudio} />
       <HS.Screen name="TDCCareers" component={JobRouteRedirect} />
       <HS.Screen name="MyApplications" component={JobRouteRedirect} />
+      <HS.Screen name="JobApplications" component={JobApplicationsScreen} options={{ gestureEnabled: true }} />
       <HS.Screen name="Booking" component={BookingScreen} />
       <HS.Screen name="Exchange" component={ExchangeScreen} />
       <HS.Screen name="AdmissionDetail" component={AdmissionDetailScreen} />

@@ -258,10 +258,11 @@ const typeInto = async (m, label, v) => { const i = H.find(m.tree, (n) => n.type
   await press(m, "send", 5);
   const draftValue = () => H.find(m.tree, (n) => n.type === "TextInput" && n.props.accessibilityLabel === "your answer")?.props.value;
   ok(draftValue() === "", "send clears the answer before the server replies");
+  ok(H.textOf(m.tree).includes("BBA at IBA") && H.textOf(m.tree).includes("Coach is preparing a reply"), "the sent text and reply status appear before the request finishes");
   rejectAnswer(new Error("connection lost"));
   pendingAnswer = null;
   await H.tick(10); m.rerender();
-  ok(draftValue() === "BBA at IBA", "failed send restores the draft");
+  ok(draftValue() === "BBA at IBA" && !H.textOf(m.tree).includes("Coach is preparing a reply"), "failed send restores the draft and clears the reply status");
   await answer("BBA at IBA");
   ok(draftValue() === "", "after sending, the next answer starts empty");
   ok(H.find(m.tree, (n) => n.props?.testID === "chat-card-education") && /added to education ✓/.test(H.textOf(m.tree)) && /BBA, IBA/.test(H.textOf(m.tree)), "each saved item shows as a card ('added to education ✓')");
@@ -370,11 +371,11 @@ const typeInto = async (m, label, v) => { const i = H.find(m.tree, (n) => n.type
 
   console.log("── wiring (source)");
   const b = H.read("app/src/screens/Resume/ResumeBuilder.js");
-  ok(/\{!coachOn && footerEl\}/.test(b) && /\{coachOn && <KeyboardStickyView>\{footerEl\}<\/KeyboardStickyView>\}/.test(b), "builder: the step buttons pinned above the keyboard with the coach, in the scroll view without");
+  ok(b.includes("<KeyboardStickyView>{footerEl}</KeyboardStickyView>") && !b.includes("{!coachOn && footerEl}"), "builder: the step controls stay pinned above the keyboard in both modes");
   ok(/const coachFlag = useFlag\(COACH_FLAG\) === true;/.test(b) && /const coachOn = v2 && coachFlag;/.test(b), "the coach needs resumeV2 too (hooks always called)");
   ok(/if \(activeStep === lastStep && coachOn\) \{\s*openReady\(\);/.test(b) && /onContinue=\{\(\) => \{ setReady\(\{ open: false, items: \[\], loading: false \}\); handleFinish\(\); \}\}/.test(b), "finish with the coach: 'ready to send?' first, then the same finish (never blocks)");
   ok(!/min left/.test(b), "no minutes in the builder's copy (not measured yet)");
-  ok(/name="ResumeCoachChat"/.test(H.read("app/src/navigation/ResumeNavigator.js")) && /'ResumeCoachChat',/.test(H.read("app/src/navigation/DrawerNavigator.js")) && /build it by chatting/.test(H.read("app/src/screens/Resume/ResumeStart.js")), "chat mode registered and offered on the start screen (coach only)");
+  ok(/name="ResumeCoachChat"/.test(H.read("app/src/navigation/ResumeNavigator.js")) && H.read("app/src/navigation/DrawerNavigator.js").includes("...RESUME_FULLSCREEN_ROUTES") && /build it by chatting/.test(H.read("app/src/screens/Resume/ResumeStart.js")), "chat mode registered and offered on the start screen (coach only)");
   const ht = H.read("app/src/screens/Resume/coach/HoldToTalk.js");
   ok(/require\("expo-av"\)/.test(ht) && !/^import .*expo-av/m.test(ht), "expo-av loads only when someone talks");
   done();

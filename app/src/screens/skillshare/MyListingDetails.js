@@ -1,7 +1,8 @@
 // screens/MyListingsScreen.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useEffect, useContext, useCallback, useRef, useMemo, memo } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator,
+  View, Text, StyleSheet, FlatList, TouchableOpacity,
   Alert, RefreshControl, StatusBar, Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -214,7 +215,7 @@ export default function MyListingsScreen({ navigation }) {
       <ScreenHeader title="my listings" onBack={goBack} right={<HeaderIconButton icon="add" label="add" onPress={() => navigation.navigate('SelectListingTypeScreen')} />} />
 
       {loading && listings.length === 0 ? (
-        <View style={styles.centerFill}><ActivityIndicator size="large" color={BRAND} /></View>
+        <View style={styles.centerFill}><LoadingRing size="large" /></View>
       ) : (
         <FlatList
           data={filtered}

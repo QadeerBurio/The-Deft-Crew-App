@@ -104,7 +104,7 @@ export default function ResumeGapCheck() {
         {withPage && <PageFillMeter resume={resume} onPage={setPage} style={{ marginBottom: 12 }} />}
 
         <MissingList report={report} track={track} advisory={advisory} withPage={withPage}
-          onHelp={(key, gap) => navigation.navigate('ResumeCoachChat', { resumeId, topic: key, entryId: gap.entryId, issue: gap.text })}
+          onHelp={(key, gap) => navigation.navigate('ResumeCoachChat', { resumeId, topic: key, entryId: gap.entryId, issue: gap.text, review: true })}
           onWaive={(g) => waive.run(g)}
           onFit={() => setFitting({ step: 0, page: null })} />
 

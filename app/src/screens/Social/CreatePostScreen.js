@@ -1,4 +1,5 @@
 // CreatePostScreen.js - Bottom Sheet Modal (TDC Modern Light)
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useContext, useEffect, useRef } from "react";
 import {
   View,
@@ -10,7 +11,6 @@ import {
   Platform,
   ScrollView,
   Alert,
-  ActivityIndicator,
   Animated,
   Dimensions,
   StatusBar,
@@ -332,7 +332,7 @@ export default function CreatePostScreen({ navigation, route }) {
                       end={{ x: 1, y: 1 }}
                     >
                       {loading ? (
-                        <ActivityIndicator color={T.ink} size="small" />
+                        <LoadingRing color={T.ink} size="small" />
                       ) : (
                         <>
                           <Ionicons

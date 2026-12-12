@@ -5,8 +5,9 @@
 //   - SkillShare › Notifications                → offers, matches
 // Each screen keeps its own data and taps; this file is only the look.
 
+import LoadingRing from "../../ui/LoadingRing";
 import React, { memo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import RemoteImage from "../../ui/RemoteImage";
 import { Ionicons } from '@expo/vector-icons';
 
@@ -232,7 +233,7 @@ export function NotifRequestActions({ onAccept, onDecline, busy }) {
   return (
     <View style={s.reqRow}>
       <TouchableOpacity style={[s.reqBtn, s.reqAccept]} onPress={onAccept} disabled={busy} activeOpacity={0.85}>
-        {busy ? <ActivityIndicator size="small" color={N.gold} /> : (
+        {busy ? <LoadingRing size="small" color={N.gold} /> : (
           <>
             <Ionicons name="checkmark" size={15} color={N.gold} />
             <Text style={s.reqAcceptText}>accept</Text>

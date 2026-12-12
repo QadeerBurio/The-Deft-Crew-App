@@ -4,8 +4,9 @@
 // an interview that didn't happen or dispute a recorded one, answer an offer, see a confirmed hire and
 // dispute it within 7 days, withdraw. "Hired / Interviewed via TDC" outcomes are private unless the
 // student shows them. Times are shown in the interview's time zone (Asia/Karachi by default).
+import LoadingRing from "../ui/LoadingRing";
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, TouchableOpacity, TextInput, Switch, ActivityIndicator, Alert, StyleSheet } from "react-native";
+import { View, Text, TouchableOpacity, TextInput, Switch, Alert, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { careerApi, addInterviewToCalendar } from "../api/careerApi";
@@ -83,7 +84,7 @@ export default function CareerApplications() {
           </TouchableOpacity>
         ))}
       </View>
-      {loading ? <ActivityIndicator color={T.ink} style={{ marginVertical: 24 }} /> : shown.length === 0 ? (
+      {loading ? <LoadingRing style={{ marginVertical: 24 }} /> : shown.length === 0 ? (
         <Text style={styles.empty} maxFontSizeMultiplier={MAX_FONT_SCALE}>{tab === "active" ? "no active applications" : "nothing closed yet"}</Text>
       ) : shown.map((a) => (
         <TouchableOpacity key={a.applicationId} style={styles.card} onPress={() => setOpenId(a.applicationId)} accessibilityRole="button" accessibilityLabel={`${a.job.title}, ${STAGE[a.stage]?.label}. ${nextStep(a)}`}>
@@ -135,7 +136,7 @@ function Timeline({ applicationId, onBack }) {
   };
   const confirmThen = (title, text, fn, done) => Alert.alert(title, text, [{ text: "not now", style: "cancel" }, { text: "yes", onPress: () => act(fn, done) }]);
 
-  if (!t) return <ActivityIndicator color={T.ink} style={{ marginVertical: 24 }} />;
+  if (!t) return <LoadingRing style={{ marginVertical: 24 }} />;
   const can = (a) => t.nextAllowedActions.includes(a);
   const iv = t.interviewDetails;
   const of = t.offerDetails;

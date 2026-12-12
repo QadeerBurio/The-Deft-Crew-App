@@ -2,8 +2,9 @@
 // Step 5 of the resume builder (certificates), moved unchanged out of ResumeBuilder.js (P3a split-only).
 // The builder passes the state and helpers this step uses in one object.
 // Keyboard: rendered inside the builder's KeyboardAwareScrollView (the focused field scrolls above the keyboard).
+import LoadingRing from "../../../ui/LoadingRing";
 import React from 'react';
-import { ActivityIndicator, Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { color as T, MAX_FONT_SCALE } from '../../../theme/tokens';
 import { indexOfKey, keyOf, styles } from './builderShared';
@@ -116,9 +117,12 @@ export default function renderStep5(ctx) {
         />
 
         <TouchableOpacity style={styles.yellowButton} onPress={handleAddCertification} disabled={saveItem.running} accessibilityRole="button" accessibilityLabel={editingCertIndex !== null ? 'update certification' : 'add certification'} accessibilityState={{ busy: saveItem.running }}>
-          {saveItem.running ? <ActivityIndicator color={T.ink} size="small" /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>
+          {saveItem.running ? <LoadingRing color={T.ink} size="small" /> : <>
+            <Ionicons name="add-circle-outline" size={17} color={T.ink} />
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>
             {editingCertIndex !== null ? 'Update Certification' : 'Add Certification'}
-          </Text>}
+          </Text>
+          </>}
         </TouchableOpacity>
       </View>
     );

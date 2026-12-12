@@ -1,3 +1,4 @@
+import LoadingRing from "../ui/LoadingRing";
 import React, { useState, useContext, useRef, useEffect } from 'react';
 import {
   View,
@@ -6,7 +7,6 @@ import {
   ScrollView,
   TextInput,
   TouchableOpacity,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Animated,
@@ -553,7 +553,7 @@ const BookingScreen = () => {
         {/* Loading Overlay */}
         {showLoading && (
           <Animated.View style={[styles.loadingOverlay, { opacity: overlayOpacity }]}>
-            <ActivityIndicator size="large" color={T.yellow} />
+            <LoadingRing size="large" />
             <Text style={styles.loadingText}>Submitting Booking...</Text>
             
             <View style={styles.loadingProgressContainer}>
@@ -922,7 +922,7 @@ const BookingScreen = () => {
                     style={styles.submitBtnGradient}
                   >
                     {loading ? (
-                      <ActivityIndicator color={T.white} />
+                      <LoadingRing color={T.white} />
                     ) : (
                       <>
                         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.submitBtnText}>SUBMIT BOOKING</Text>

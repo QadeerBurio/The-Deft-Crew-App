@@ -1,5 +1,6 @@
 // BlockedUsersScreen.js - Complete with Proper Unblock Functionality
 
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
 import {
   View,
@@ -8,7 +9,6 @@ import {
   FlatList,
   TouchableOpacity,
   Alert,
-  ActivityIndicator,
   RefreshControl,
   StatusBar,
   Platform,
@@ -145,7 +145,7 @@ const BlockedUserItem = React.memo(({ item, index, onUnblock, onNavigate, unbloc
           disabled={isUnblocking}
         >
           {isUnblocking ? (
-            <ActivityIndicator size="small" color={T.ink} />
+            <LoadingRing size="small" color={T.ink} />
           ) : (
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.unblockButtonText}>unblock</Text>
           )}

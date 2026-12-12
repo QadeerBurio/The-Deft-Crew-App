@@ -1,4 +1,5 @@
 // app/src/screens/ProfileScreen.js
+import LoadingRing from "../ui/LoadingRing";
 import React, {
   useContext,
   useEffect,
@@ -15,7 +16,6 @@ import {
   Modal,
   Animated,
   Easing,
-  ActivityIndicator,
   ScrollView,
   StatusBar,
   Dimensions,
@@ -619,7 +619,7 @@ export default function ProfileScreen() {
                   accessibilityLabel="save photo"
                 >
                   {isSaving ? (
-                    <ActivityIndicator size="small" color={T.ink} />
+                    <LoadingRing size="small" color={T.ink} />
                   ) : (
                     <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={P.saveBtnText}>save photo</Text>
                   )}
@@ -985,7 +985,7 @@ export default function ProfileScreen() {
                     disabled={deleting}
                   >
                     {deleting ? (
-                      <ActivityIndicator color={T.white} size="small" />
+                      <LoadingRing color={T.white} size="small" />
                     ) : (
                       <Text style={styles.modalDangerText}>delete permanently</Text>
                     )}

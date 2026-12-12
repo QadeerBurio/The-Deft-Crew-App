@@ -1,10 +1,11 @@
 // UserProfile.js - Complete Fixed Version
+import LoadingRing from "../../ui/LoadingRing";
 import ReportModal from "./ReportModal";
 import React, { useState, useEffect, useContext, useCallback, useRef, useMemo, memo } from 'react';
 import {
   View, Text, StyleSheet, Image, TouchableOpacity,
   FlatList, Dimensions, Platform, StatusBar,
-  ActivityIndicator, Alert, Share, BackHandler, RefreshControl,
+  Alert, Share, BackHandler, RefreshControl,
   Modal, Animated, Linking, TextInput, KeyboardAvoidingView, Keyboard,
   AppState,
 } from 'react-native';
@@ -1289,7 +1290,7 @@ export default function UserProfile({ route, navigation }) {
       return (
         <View style={styles.btnRow}>
           <View style={[styles.connectBtn, { justifyContent: 'center', alignItems: 'center' }]}>
-            <ActivityIndicator size="small" color={T.ink} />
+            <LoadingRing size="small" />
           </View>
         </View>
       );
@@ -1927,7 +1928,7 @@ export default function UserProfile({ route, navigation }) {
                           style={styles.postCommentBtnGradient}
                         >
                           {isSubmittingComment ? (
-                            <ActivityIndicator size="small" color={T.white} />
+                            <LoadingRing size="small" color={T.white} />
                           ) : (
                             <Ionicons name="send" size={18} color={T.white} />
                           )}

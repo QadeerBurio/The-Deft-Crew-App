@@ -1,4 +1,5 @@
 // app/src/screens/Resume/ResumeShare.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useContext, useEffect } from 'react';
 import {
   View,
@@ -9,7 +10,6 @@ import {
   Share,
   Alert,
   TextInput,
-  ActivityIndicator,
     Linking
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -236,7 +236,7 @@ View full resume: ${shareLink}
   if (loading || isGenerating) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={T.ink} />
+        <LoadingRing size="large" />
         <Text style={styles.loadingText}>loading...</Text>
       </View>
     );

@@ -50,7 +50,7 @@ export default function ResumeStack() {
             showBack 
           />
         ),
-        cardStyle: { backgroundColor: '#f5f7fa' }
+        cardStyle: { backgroundColor: T.paper }
       }}
     >
       <Stack.Screen 

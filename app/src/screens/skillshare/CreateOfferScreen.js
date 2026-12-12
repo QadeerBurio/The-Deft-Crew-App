@@ -1,4 +1,5 @@
 // screens/CreateOfferScreen.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useContext, useRef } from 'react';
 import {
   View,
@@ -8,7 +9,6 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-  ActivityIndicator,
   StatusBar,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -263,7 +263,7 @@ export default function CreateOfferScreen({ route, navigation }) {
               activeOpacity={0.85}
             >
               {submitting ? (
-                <ActivityIndicator color={INK} size="small" />
+                <LoadingRing color={INK} size="small" />
               ) : (
                 <>
                   <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.submitBtnText}>{submitLabel}</Text>

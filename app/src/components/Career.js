@@ -1,3 +1,6 @@
+import LoadingRing from "../ui/LoadingRing";
+import { AuthContext } from "../context/AuthContext";
+import { useJobsDeviceCity } from "../services/jobsDeviceCity";
 import React, { useState, useEffect, useCallback, useRef, useContext } from "react";
 import { useStableCallback } from "../hooks/useStableCallback";
 import {
@@ -13,13 +16,10 @@ import {
   Alert,
   Platform,
   ScrollView,
-  ActivityIndicator,
   RefreshControl,
   TouchableWithoutFeedback,
   Keyboard,
-  Share,
   Linking,
-  Animated,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -27,72 +27,43 @@ import axios from "axios";
 import { useOpenFromParams } from '../engagement/hooks/useOpenFromParams';
 import { WebViewModal, formatUrl, buildLocationUrl } from "./career/JobWebView"; // in-app browser (also used by JobDetails)
 import { openJobDetails } from "../utils/careerNav"; // a job opens full screen; Apply is on JobApplicationForm
-import CareerApplications from "./CareerApplications"; // FLAG_CAREER_TIMELINE: "my applications" on the hiring timeline
-import { careerEnabled } from "../api/careerApi";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import Constants from 'expo-constants';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
-import { renderResumeHTML } from '../services/templateService';
 import { resumeHtmlWithFonts } from '../services/templates/print'; // P3-6: fonts embedded (library templates / chosen pair)
 import { ResumeContext } from '../context/ResumeContext';
 import { BASE_URL } from '../api/api';
 
 const { width, height } = Dimensions.get("window");
+const QUICK_CITIES = [
+  { value: "", label: "All cities" },
+  { value: "karachi", label: "Karachi" },
+  { value: "islamabad", label: "Islamabad" },
+  { value: "lahore", label: "Lahore" },
+];
+const DEFAULT_FILTERS = { type: "", locationType: "", experienceLevel: "", category: "", datePosted: "all", isTdc: false };
 const API_URL = `${BASE_URL}/jobs`;
 
 import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { useGuestGate } from '../guest/GuestGate';
 import { plainError } from "../utils/plainError";
-import { copyToClipboard } from "../utils/clipboard";
 // Design system tokens (tdc-full-redesign/DESIGN_SYSTEM.md)
-const COLORS = {
-  page: T.paper,
-  surface: T.sand,
-  line: T.line,
-  primary: T.ink,
-  accent: T.yellow,
-  accentSoft: T.yellowSoft,
-  muted: T.textFaint,
-  body: T.textMuted,
-  error: T.danger,
-  success: T.success,
-  warning: T.textMuted,
-  info: T.ink,
-  purple: T.ink,
-};
 
-const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
+
 
 // ==================== URL HELPERS ====================
 
 
 // ==================== ENHANCED CAREER CARD ====================
-const CareerCard = React.memo(({ item, index, onPress, onLocationPress, hasApplied, isRecommended, onOptimizePress }) => {
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(18)).current;
-  const scale = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    const animDelay = Math.min(index, 8) * 55;
-    Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 320, delay: animDelay, useNativeDriver: true }),
-      Animated.timing(translateY, { toValue: 0, duration: 320, delay: animDelay, useNativeDriver: true }),
-    ]).start();
-  }, [index]);
-
-  const animatePress = (toValue) => {
-    Animated.spring(scale, { toValue, friction: 8, tension: 90, useNativeDriver: true }).start();
-  };
-
+const CareerCard = React.memo(({ item, onPress, onLocationPress, hasApplied, isRecommended, onOptimizePress }) => {
   const isTDC =
-    (item.companyName || '').toLowerCase().includes('deft crew') ||
-    (item.companyName || '').toLowerCase().includes('tdc') ||
-    (item.company || '').toLowerCase().includes('deft crew') ||
-    (item.company || '').toLowerCase().includes('tdc') ||
+    String(item.companyName || '').toLowerCase().includes('deft crew') ||
+    String(item.companyName || '').toLowerCase().includes('tdc') ||
+    String(item.company || '').toLowerCase().includes('deft crew') ||
+    String(item.company || '').toLowerCase().includes('tdc') ||
     item.isExternal === false ||
-    (item.applyUrl && item.applyUrl.includes('/apply/')) ||
+    (typeof item.applyUrl === 'string' && item.applyUrl.includes('/apply/')) ||
     item.createdBy === 'tdc' ||
     item.createdBy === 'admin' ||
     item.source === 'tdc' ||
@@ -104,13 +75,7 @@ const CareerCard = React.memo(({ item, index, onPress, onLocationPress, hasAppli
   const isExpired = item.isExpired || item.active === false || (item.applicationDeadline && new Date(item.applicationDeadline) < new Date());
 
   return (
-    <AnimatedTouchable
-      style={[styles.card, { opacity, transform: [{ translateY }, { scale }] }]}
-      activeOpacity={0.92}
-      onPress={() => onPress(item)}
-      onPressIn={() => animatePress(0.97)}
-      onPressOut={() => animatePress(1)}
-    >
+    <TouchableOpacity style={styles.card} activeOpacity={0.85} onPress={() => onPress(item)} accessibilityRole="button">
       {isExpired ? (
         <View style={styles.expiredBanner}>
           <Ionicons name="time-outline" size={12} color={T.danger} />
@@ -127,10 +92,10 @@ const CareerCard = React.memo(({ item, index, onPress, onLocationPress, hasAppli
         {item.companyName && (
           <View style={styles.companyNameRow}>
             <View style={styles.companyDot} />
-            <Text style={styles.companyNameText} numberOfLines={1}>{item.companyName}</Text>
+            <Text style={styles.companyNameText} numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE}>{String(item.companyName)}</Text>
           </View>
         )}
-        <Text style={styles.jobTitle} numberOfLines={2}>{item.title}</Text>
+        <Text style={styles.jobTitle} numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>{item.title || "Untitled job"}</Text>
         {item.department && <Text style={styles.departmentText}>{item.department}</Text>}
       </View>
 
@@ -184,7 +149,7 @@ const CareerCard = React.memo(({ item, index, onPress, onLocationPress, hasAppli
         >
           <Ionicons name="location-sharp" size={14} color={T.yellow} />
           <Text style={[styles.metaText, styles.metaTextLink]} numberOfLines={1}>
-            {item.location}
+            {item.citySlug ? item.citySlug[0].toUpperCase() + item.citySlug.slice(1) : item.locationType === "Remote" ? "Remote" : item.location}
           </Text>
           <Ionicons name="open-outline" size={11} color={T.yellow} />
         </TouchableOpacity>
@@ -264,7 +229,7 @@ const CareerCard = React.memo(({ item, index, onPress, onLocationPress, hasAppli
           color={isExpired ? T.danger : hasApplied ? T.success : isTDC && !isExternal ? T.yellow : T.ink}
         />
       </View>
-    </AnimatedTouchable>
+    </TouchableOpacity>
   );
 });
 CareerCard.displayName = "CareerCard";
@@ -272,220 +237,6 @@ CareerCard.displayName = "CareerCard";
 // ==================== WEBVIEW MODAL ====================
 
 // ==================== JOB DETAILS MODAL (For Applied Jobs) ====================
-
-// ==================== INTERVIEW DETAILS MODAL ====================
-const InterviewDetailsModal = ({ visible, interview, onClose }) => {
-  const scaleAnim = useRef(new Animated.Value(0.9)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (visible) {
-      Animated.parallel([
-        Animated.spring(scaleAnim, { toValue: 1, friction: 5, tension: 40, useNativeDriver: true }),
-        Animated.timing(fadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
-      ]).start();
-    } else {
-      scaleAnim.setValue(0.9);
-      fadeAnim.setValue(0);
-    }
-  }, [visible]);
-
-  if (!interview) return null;
-
-  const addToCalendar = () => {
-    const date = new Date(interview.interviewDate);
-    const endDate = new Date(date.getTime() + 3600000);
-    const title = encodeURIComponent(`TDC Interview: ${interview.jobId?.title}`);
-    const details = encodeURIComponent(interview.interviewNotes || "Interview via TDC Careers");
-    const location = encodeURIComponent(interview.meetingLink || "Online");
-    Linking.openURL(`https://calendar.google.com/calendar/r/eventedit?text=${title}&dates=${date.toISOString().replace(/-|:|\.\d+/g, '')}/${endDate.toISOString().replace(/-|:|\.\d+/g, '')}&details=${details}&location=${location}`);
-  };
-
-  const joinMeeting = () => {
-    if (interview.meetingLink) {
-      Linking.canOpenURL(interview.meetingLink).then(supported => {
-        if (supported) Linking.openURL(interview.meetingLink);
-        else Alert.alert("Error", "Cannot open meeting link");
-      });
-    } else {
-      Alert.alert("No Meeting Link", "The interviewer hasn't provided a meeting link yet.");
-    }
-  };
-
-  const copyMeetingLink = async () => {
-    if (interview.meetingLink) {
-      await copyToClipboard(interview.meetingLink, { title: "Copied!", message: "Meeting link copied to clipboard" });
-    }
-  };
-
-  const getMeetingPlatform = () => {
-    if (!interview.meetingLink) return "Not specified";
-    if (interview.meetingLink.includes("zoom")) return "Zoom";
-    if (interview.meetingLink.includes("meet.google")) return "Google Meet";
-    if (interview.meetingLink.includes("teams.microsoft")) return "Microsoft Teams";
-    if (interview.meetingLink.includes("skype")) return "Skype";
-    return "Online Meeting";
-  };
-
-  return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
-      <View style={styles.interviewModalOverlay}>
-        <TouchableWithoutFeedback onPress={onClose}><View style={styles.interviewModalBackdrop} /></TouchableWithoutFeedback>
-        <Animated.View style={[styles.interviewModalContent, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-          <View style={styles.interviewModalHandle} />
-
-          <TouchableOpacity style={styles.closeXButton} onPress={onClose}>
-            <Ionicons name="close" size={24} color={T.ink} />
-          </TouchableOpacity>
-
-          <View style={styles.interviewModalHeader}>
-            <View style={styles.interviewModalIcon}>
-              <MaterialCommunityIcons name="calendar-clock" size={28} color={T.yellow} />
-            </View>
-            <Text style={styles.interviewModalTitle}>interview scheduled</Text>
-            <Text style={styles.interviewModalSubtitle}>{interview.jobId?.companyName || interview.jobId?.department}</Text>
-          </View>
-          <ScrollView showsVerticalScrollIndicator={false}>
-            <View style={styles.interviewDetailCard}>
-              <View style={styles.interviewDetailRow}>
-                <View style={styles.interviewDetailIcon}><Ionicons name="briefcase-outline" size={18} color={T.yellow} /></View>
-                <View style={{ flex: 1 }}><Text style={styles.interviewDetailLabel}>position</Text><Text style={styles.interviewDetailValue}>{interview.jobId?.title}</Text></View>
-              </View>
-              <View style={styles.interviewDetailRow}>
-                <View style={styles.interviewDetailIcon}><Ionicons name="calendar-outline" size={18} color={T.yellow} /></View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.interviewDetailLabel}>date & time</Text>
-                  <Text style={styles.interviewDetailValue}>{new Date(interview.interviewDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</Text>
-                </View>
-              </View>
-              <View style={styles.interviewDetailRow}>
-                <View style={styles.interviewDetailIcon}><Ionicons name="videocam-outline" size={18} color={T.yellow} /></View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.interviewDetailLabel}>meeting platform</Text>
-                  <Text style={styles.interviewDetailValue}>{getMeetingPlatform()}</Text>
-                  {interview.meetingLink && (
-                    <TouchableOpacity onPress={copyMeetingLink} style={styles.copyLinkBtn}>
-                      <Text style={styles.interviewLink} numberOfLines={1}>{interview.meetingLink}</Text>
-                      <Ionicons name="copy-outline" size={14} color={T.yellow} />
-                    </TouchableOpacity>
-                  )}
-                </View>
-              </View>
-              {interview.interviewNotes && (
-                <View style={styles.interviewDetailRow}>
-                  <View style={styles.interviewDetailIcon}><Ionicons name="document-text-outline" size={18} color={T.yellow} /></View>
-                  <View style={{ flex: 1 }}><Text style={styles.interviewDetailLabel}>notes</Text><Text style={styles.interviewNotes}>{interview.interviewNotes}</Text></View>
-                </View>
-              )}
-            </View>
-            <View style={styles.interviewActions}>
-              <TouchableOpacity style={styles.interviewActionBtn} onPress={addToCalendar}>
-                <View style={styles.interviewActionGradient}>
-                  <Ionicons name="calendar" size={18} color={T.yellow} />
-                  <Text style={styles.interviewActionText}>calendar</Text>
-                </View>
-              </TouchableOpacity>
-              <TouchableOpacity style={[styles.interviewJoinBtn, !interview.meetingLink && styles.interviewJoinBtnDisabled]} onPress={joinMeeting}>
-                <View style={[styles.interviewJoinGradient, !interview.meetingLink && styles.interviewJoinGradientDisabled]}>
-                  <Ionicons name="videocam" size={18} color={interview.meetingLink ? T.white : T.textFaint} />
-                  <Text style={[styles.interviewJoinText, !interview.meetingLink && styles.interviewJoinTextDisabled]}>join</Text>
-                </View>
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
-          <TouchableOpacity style={styles.interviewCloseBtn} onPress={onClose}><Text style={styles.interviewCloseText}>close</Text></TouchableOpacity>
-        </Animated.View>
-      </View>
-    </Modal>
-  );
-};
-
-// ==================== APPLICATIONS MODAL ====================
-// timeline (FLAG_CAREER_TIMELINE): the hiring timeline (CareerApplications: answer interviews and offers, withdraw);
-// otherwise the classic list
-const ApplicationsModal = ({ visible, applications, onClose, onInterviewPress, timeline = false }) => {
-  const getStatusColor = (status) => {
-    switch (status?.toLowerCase()) {
-      case "pending": return COLORS.warning;
-      case "reviewed": return COLORS.info;
-      case "shortlisted": return COLORS.success;
-      case "interview": return COLORS.purple;
-      case "rejected": return COLORS.error;
-      case "hired": return T.success;
-      default: return COLORS.muted;
-    }
-  };
-
-  const getStatusLabel = (status) => {
-    switch (status?.toLowerCase()) {
-      case "pending": return "Pending";
-      case "reviewed": return "Reviewed";
-      case "shortlisted": return "Shortlisted";
-      case "interview": return "Interview";
-      case "rejected": return "Not Selected";
-      case "hired": return "Hired! 🎉";
-      default: return status || "Unknown";
-    }
-  };
-
-  return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.applicationsModalOverlay}>
-        <TouchableWithoutFeedback onPress={onClose}><View style={StyleSheet.absoluteFill} /></TouchableWithoutFeedback>
-        <View style={styles.applicationsModalContent}>
-          <View style={styles.modalDragHandle} />
-
-          <TouchableOpacity style={styles.closeXButton} onPress={onClose}>
-            <Ionicons name="close" size={24} color={T.ink} />
-          </TouchableOpacity>
-
-          <Text style={styles.applicationsModalTitle}>my applications</Text>
-          <Text style={styles.applicationsModalCount}>{applications.length} applications</Text>
-          {timeline ? (
-            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: height * 0.7 }}>
-              <CareerApplications />
-            </ScrollView>
-          ) : applications.length === 0 ? (
-            <View style={styles.emptyState}><MaterialCommunityIcons name="briefcase-search" size={50} color={T.textFaint} /><Text style={styles.emptyStateText}>no applications yet</Text></View>
-          ) : (
-            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: height * 0.6 }}>
-              {applications.map((app) => (
-                <TouchableOpacity key={app._id} activeOpacity={0.9} onPress={() => app.interviewDate ? onInterviewPress(app) : null}>
-                  <View style={styles.applicationCard}>
-                    <View style={styles.appHeader}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.appJobTitle}>{app.jobId?.title}</Text>
-                        <Text style={styles.appCompany}>{app.jobId?.companyName || app.jobId?.department}</Text>
-                      </View>
-                      <View style={[styles.appStatus, { backgroundColor: getStatusColor(app.status) + "20" }]}>
-                        <Text style={[styles.appStatusText, { color: getStatusColor(app.status) }]}>{getStatusLabel(app.status)}</Text>
-                      </View>
-                    </View>
-                    <View style={styles.appDetails}>
-                      <Text style={styles.appDetail}><Ionicons name="location-outline" size={12} /> {app.jobId?.location}</Text>
-                      <Text style={styles.appDetail}><Ionicons name="cash-outline" size={12} /> {app.jobId?.salary || "Competitive"}</Text>
-                      <Text style={styles.appDate}>Applied: {new Date(app.appliedAt).toLocaleDateString()}</Text>
-                    </View>
-                    {app.interviewDate && (
-                      <View style={styles.interviewInfo}>
-                        <View style={styles.interviewInfoInner}>
-                          <Ionicons name="calendar" size={14} color={T.yellow} />
-                          <Text style={styles.interviewText}>Interview: {new Date(app.interviewDate).toLocaleDateString()} at {new Date(app.interviewDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
-                          <Ionicons name="chevron-forward" size={14} color={T.yellow} />
-                        </View>
-                      </View>
-                    )}
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          )}
-          <TouchableOpacity style={styles.applicationsCloseBtn} onPress={onClose}><Text style={styles.applicationsCloseText}>close</Text></TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
-  );
-};
 
 // ==================== FILTER MODAL ====================
 const FilterModal = React.memo(({ visible, filters, setFilters, onClose, onApply, onClear }) => (
@@ -514,6 +265,12 @@ const FilterModal = React.memo(({ visible, filters, setFilters, onClose, onApply
           <View style={styles.filterGroup}>
             <Text style={styles.filterLabel}>job type</Text>
             <View style={styles.filterOptions}>
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: filters.isTdc }}
+                style={[styles.filterChip, styles.easyApplyChip, filters.isTdc && styles.filterChipActive]}
+                onPress={() => setFilters((previous) => ({ ...previous, isTdc: !previous.isTdc }))}>
+                <Ionicons name="flash-outline" size={15} color={T.ink} />
+                <Text style={[styles.filterChipText, filters.isTdc && styles.filterChipTextActive]}>Easy apply</Text>
+              </TouchableOpacity>
               {["Full-time", "Part-time", "Contract", "Internship"].map(t => (
                 <TouchableOpacity key={t} style={[styles.filterChip, filters.type === t && styles.filterChipActive]} onPress={() => setFilters(p => ({ ...p, type: p.type === t ? "" : t }))}>
                   <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.filterChipText, filters.type === t && styles.filterChipTextActive]}>{t}</Text>
@@ -522,7 +279,7 @@ const FilterModal = React.memo(({ visible, filters, setFilters, onClose, onApply
             </View>
           </View>
           <View style={styles.filterGroup}>
-            <Text style={styles.filterLabel}>location</Text>
+            <Text style={styles.filterLabel}>Work arrangement</Text>
             <View style={styles.filterOptions}>
               {["Remote", "On-site", "Hybrid"].map(t => (
                 <TouchableOpacity key={t} style={[styles.filterChip, filters.locationType === t && styles.filterChipActive]} onPress={() => setFilters(p => ({ ...p, locationType: p.locationType === t ? "" : t }))}>
@@ -555,6 +312,25 @@ FilterModal.displayName = "FilterModal";
 // ==================== MAIN CAREER SCREEN ====================
 const Career = ({ navigation, route }) => {
   const { resumes = [], optimizeResume, checkResumeFit } = useContext(ResumeContext);
+  const { user, isGuest } = useContext(AuthContext) || {};
+  const deviceCity = useJobsDeviceCity(isGuest ? null : (user?._id || user?.id));
+  const [cities, setCities] = useState(QUICK_CITIES.slice(1));
+  const [manualCity, setManualCity] = useState(null);
+  const [showCities, setShowCities] = useState(false);
+  const [citySearch, setCitySearch] = useState("");
+  const supportedCity = (value) => cities.find((entry) => entry.value === String(value || "").trim().toLowerCase())?.value || "";
+  const unconfirmedKarachi = supportedCity(user?.city) === "karachi" && !user?.cityConfirmedAt
+    && !(new Date(user?.createdAt).getTime() >= Date.parse("2026-11-24T14:20:54+05:00"));
+  const profileCity = isGuest || unconfirmedKarachi ? "" : supportedCity(user?.city);
+  const city = manualCity ?? (supportedCity(deviceCity) || profileCity);
+  const cityLabel = cities.find((entry) => entry.value === city)?.label || "All cities";
+  useEffect(() => {
+    const controller = new AbortController();
+    axios.get(`${API_URL}/public/cities`, { signal: controller.signal }).then(({ data }) => {
+      if (Array.isArray(data?.cities) && data.cities.length) setCities(data.cities);
+    }).catch(() => {});
+    return () => controller.abort();
+  }, []);
   const [optimizing, setOptimizing] = useState(false);
   const [skillGapVisible, setSkillGapVisible] = useState(false);
   const [skillGapData, setSkillGapData] = useState({ missingSkills: [], message: "" });
@@ -563,18 +339,14 @@ const Career = ({ navigation, route }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
   const [search, setSearch] = useState("");
-  const [filters, setFilters] = useState({ type: "All", locationType: "", experienceLevel: "", category: "", datePosted: "all", isTdc: false });
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const scope = 'pakistan';
   const [showFilters, setShowFilters] = useState(false);
+  const [draftFilters, setDraftFilters] = useState(DEFAULT_FILTERS);
   const [myApplications, setMyApplications] = useState([]);
-  const [showApplicationsModal, setShowApplicationsModal] = useState(false);
-  // FLAG_CAREER_TIMELINE: pilot students see their applications on the hiring timeline (was TDCCareers' sheet)
-  const [careerOn, setCareerOn] = useState(false);
   const [token, setToken] = useState(null);
   const { requireAccount } = useGuestGate();
   const [appliedJobIds, setAppliedJobIds] = useState(new Set());
-  const [selectedInterview, setSelectedInterview] = useState(null);
-  const [showInterviewModal, setShowInterviewModal] = useState(false);
 
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
@@ -587,9 +359,8 @@ const Career = ({ navigation, route }) => {
   const [webViewUrl, setWebViewUrl] = useState(null);
   const [webViewTitle, setWebViewTitle] = useState('');
 
-  const entranceOpacity = useRef(new Animated.Value(0)).current;
-  const entranceTranslate = useRef(new Animated.Value(20)).current;
-  const scrollY = useRef(new Animated.Value(0)).current;
+  const jobsRequest = useRef(null);
+  const [loadMoreError, setLoadMoreError] = useState(false);
 
   useEffect(() => { loadAuthData(); }, []);
 
@@ -600,17 +371,13 @@ const Career = ({ navigation, route }) => {
     } catch (err) { console.log("Error loading auth data:", err); }
   };
 
-  const runEntranceAnimation = useCallback(() => {
-    entranceOpacity.setValue(0); entranceTranslate.setValue(20);
-    Animated.parallel([
-      Animated.timing(entranceOpacity, { toValue: 1, duration: 360, useNativeDriver: true }),
-      Animated.timing(entranceTranslate, { toValue: 0, duration: 360, useNativeDriver: true }),
-    ]).start();
-  }, []);
-
   const fetchJobs = useCallback(async (pageNum = 1, shouldAppend = false) => {
     const cleanPage = typeof pageNum === 'number' && !isNaN(pageNum) ? pageNum : 1;
     const cleanAppend = typeof shouldAppend === 'boolean' ? shouldAppend : false;
+    if (cleanAppend && jobsRequest.current) return;
+    jobsRequest.current?.abort();
+    const controller = new AbortController();
+    jobsRequest.current = controller;
 
     if (cleanPage === 1) {
       setLoading(true);
@@ -618,9 +385,11 @@ const Career = ({ navigation, route }) => {
       setLoadingMore(true);
     }
     setError(false);
+    setLoadMoreError(false);
 
     try {
       let queryString = `page=${cleanPage}&limit=30&scope=${scope}`;
+      if (city) queryString += `&city=${encodeURIComponent(city)}`;
       if (search) queryString += `&search=${encodeURIComponent(search)}`;
       if (filters.isTdc) queryString += `&isExternal=false`;
       Object.entries(filters).forEach(([key, value]) => {
@@ -633,9 +402,11 @@ const Career = ({ navigation, route }) => {
       const requestUrl = filters.isTdc
         ? `${API_URL}/public/tdc?${queryString}`
         : `${API_URL}/public/all?${queryString}`;
-      const response = await axios.get(requestUrl, { headers, timeout: 10000 });
-      let jobsData = Array.isArray(response.data.jobs) ? response.data.jobs : [];
-      const total = response.data.total || 0;
+      const response = await axios.get(requestUrl, { headers, timeout: 10000, signal: controller.signal });
+      if (controller.signal.aborted) return;
+      const data = response.data;
+      let jobsData = Array.isArray(data?.jobs) ? data.jobs.filter((job) => job && typeof job === "object") : [];
+      const total = Number(data?.total) || 0;
 
       if (filters.datePosted && filters.datePosted !== "all") {
         const now = new Date();
@@ -660,22 +431,29 @@ const Career = ({ navigation, route }) => {
           seen.add(j._id);
           return true;
         });
-        setHasMore(unique.length < total);
         return unique;
       });
 
       setPage(cleanPage);
       setTotalJobsCount(total);
-      runEntranceAnimation();
-    } catch (err) {
-      setError(true);
-      if (!cleanAppend) setJobs([]);
+      setHasMore(cleanPage < (Number(data?.totalPages) || Math.ceil(total / 30)));
+    } catch {
+      if (controller.signal.aborted) return;
+      if (cleanAppend) {
+        setLoadMoreError(true);
+      } else {
+        setError(true);
+        setJobs([]);
+      }
     } finally {
-      setLoading(false);
-      setLoadingMore(false);
-      setRefreshing(false);
+      if (jobsRequest.current === controller) {
+        jobsRequest.current = null;
+        setLoading(false);
+        setLoadingMore(false);
+        setRefreshing(false);
+      }
     }
-  }, [filters, search, runEntranceAnimation, token]);
+  }, [city, filters, search, token]);
 
   const fetchMyApplications = async () => {
     if (!token) return;
@@ -688,28 +466,32 @@ const Career = ({ navigation, route }) => {
   };
 
   useEffect(() => {
+    setLoading(true);
     setPage(1);
     setJobs([]);
     setHasMore(true);
     const delayDebounceFn = setTimeout(() => {
       fetchJobs(1, false);
-    }, 450);
-    return () => clearTimeout(delayDebounceFn);
+    }, search.trim() ? 250 : 0);
+    return () => {
+      clearTimeout(delayDebounceFn);
+      const active = jobsRequest.current;
+      jobsRequest.current = null;
+      active?.abort();
+    };
   }, [search, filters, fetchJobs]);
 
   useEffect(() => { if (token) fetchMyApplications(); }, [token]);
 
   // back from JobApplicationForm after the server confirmed the application (utils/careerNav.backToJobsList):
   // the job shows "Applied" at once, then the statuses reload
-  useEffect(() => { careerEnabled().then(setCareerOn).catch(() => setCareerOn(false)); }, [token]);
 
-  // a job push without a job (utils/careerNav.jobTarget) → { openApplications: true }: the applications sheet;
+  // Older job notifications can open the applications screen from this route.
   // the old TDC careers list (TDCCareers) → { tdc: true }: this list, TDC jobs only
   const openApplications = route?.params?.openApplications;
   useEffect(() => {
     if (!openApplications) return;
-    setShowApplicationsModal(true);
-    if (token) fetchMyApplications();
+    navigation.navigate("JobApplications");
     navigation.setParams({ openApplications: undefined });
   }, [openApplications]);
   const tdcOnly = route?.params?.tdc;
@@ -735,10 +517,9 @@ const Career = ({ navigation, route }) => {
   const openJob = useStableCallback((job) => openJobDetails(navigation, job));
   const locationPress = useStableCallback((job) => handleLocationPress(job));
   const optimizeJob = useStableCallback((job) => handleOptimizeResumeFlow(job));
-  const renderJob = useCallback(({ item, index }) => (
+  const renderJob = useCallback(({ item }) => (
     <CareerCard
       item={item}
-      index={index}
       onPress={openJob}
       onLocationPress={locationPress}
       hasApplied={appliedJobIds.has(item._id)}
@@ -746,13 +527,6 @@ const Career = ({ navigation, route }) => {
       onOptimizePress={optimizeJob}
     />
   ), [openJob, locationPress, optimizeJob, appliedJobIds]);
-
-  const openInterviewDetails = (application) => {
-    if (application.interviewDate) {
-      setSelectedInterview(application);
-      setShowInterviewModal(true);
-    }
-  };
 
   const handleOptimizeResumeFlow = async (job) => {
     if (!token) {
@@ -847,11 +621,12 @@ const Career = ({ navigation, route }) => {
       .catch(() => openInWebView(mapUrl, job.location));
   };
 
-  const clearAllFilters = () => setFilters({ type: "", locationType: "", experienceLevel: "", category: "", datePosted: "all" });
-
-  const headerAnimatedStyle = {
-    opacity: scrollY.interpolate({ inputRange: [0, 80], outputRange: [1, 0.95], extrapolate: 'clamp' }),
-    transform: [{ scale: scrollY.interpolate({ inputRange: [0, 80], outputRange: [1, 0.98], extrapolate: 'clamp' }) }],
+  const hasFilters = Object.keys(DEFAULT_FILTERS).some((key) => filters[key] !== DEFAULT_FILTERS[key]);
+  const openFilters = () => {
+    Keyboard.dismiss();
+    setShowCities(false);
+    setDraftFilters(filters);
+    setShowFilters(true);
   };
 
   const filteredData = jobs;
@@ -868,60 +643,69 @@ const Career = ({ navigation, route }) => {
       <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
 
       {/* ===== HEADER ===== */}
-      <Animated.View style={[styles.header, headerAnimatedStyle]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBtn}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBtn} accessibilityRole="button" accessibilityLabel="back">
           <Ionicons name="chevron-back" size={22} color={T.ink} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerTitle} accessibilityRole="header">jobs<Text style={{ color: T.yellow }}>.</Text></Text>
-          <Text style={styles.headerSub}>careers, internships and easy apply</Text>
+          <Text style={styles.headerSub}>Discover jobs and internships</Text>
         </View>
-        <TouchableOpacity style={styles.headerBtn} onPress={() => {
-          if (!token) { Alert.alert("Login Required", "Please login"); return; }
-          setShowApplicationsModal(true);
+        <TouchableOpacity style={[styles.headerBtn, styles.applicationsButton]} accessibilityRole="button" accessibilityLabel="My applications" onPress={() => {
+          navigation.navigate("JobApplications");
         }}>
-          <Ionicons name="document-text-outline" size={22} color={T.yellow} />
-          {myApplications.length > 0 && <View style={styles.headerBadge}><Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerBadgeText}>{myApplications.length}</Text></View>}
+          <Ionicons name="document-text-outline" size={22} color={T.ink} />
+          {myApplications.length > 0 && <View style={styles.headerBadge}><Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerBadgeText}>{myApplications.length > 99 ? "99+" : myApplications.length}</Text></View>}
         </TouchableOpacity>
-      </Animated.View>
+      </View>
 
       {/* ===== SEARCH BAR ===== */}
       <View style={styles.searchWrapper}>
         <View style={styles.searchBar}>
           <Ionicons name="search" size={18} color={T.textFaint} />
-          <TextInput style={styles.searchInput} placeholder="Search jobs, skills, companies..." placeholderTextColor={T.textFaint} value={search} onChangeText={setSearch} />
-          {search.length > 0 && <TouchableOpacity onPress={() => setSearch("")}><Ionicons name="close-circle" size={18} color={T.textFaint} /></TouchableOpacity>}
-          <TouchableOpacity onPress={() => setShowFilters(true)} style={styles.filterIcon}>
+          <TextInput style={styles.searchInput} placeholder="Search job title, company, or skill" placeholderTextColor={T.textFaint} value={search} onChangeText={setSearch} accessibilityLabel="search jobs" returnKeyType="search" />
+          {search.length > 0 && <TouchableOpacity onPress={() => setSearch("")} hitSlop={8} accessibilityRole="button" accessibilityLabel="clear search"><Ionicons name="close-circle" size={18} color={T.textFaint} /></TouchableOpacity>}
+          <TouchableOpacity onPress={openFilters} style={styles.filterIcon} accessibilityRole="button" accessibilityLabel="job filters">
             <Ionicons name="options-outline" size={20} color={T.ink} />
-            {Object.values(filters).some(v => v && v !== "all" && v !== false) && <View style={styles.filterDot} />}
+            {hasFilters && <View style={styles.filterDot} />}
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* ===== TOP QUICK FILTER TABS ===== */}
-      <View style={styles.topTabsWrapper}>
-        <View style={styles.topTabsContainer}>
-          <TouchableOpacity
-            style={[styles.topTabChip, !filters.isTdc && styles.topTabChipActive]}
-            onPress={() => setFilters(prev => ({ ...prev, isTdc: false }))}
-          >
-            <Ionicons name="grid-outline" size={13} color={!filters.isTdc ? T.ink : T.textMuted} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.topTabChipText, !filters.isTdc && styles.topTabChipTextActive]}>all listings</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.topTabChip, filters.isTdc && styles.topTabChipTdcActive]}
-            onPress={() => setFilters(prev => ({ ...prev, isTdc: true }))}
-          >
-            <Ionicons name="sparkles" size={14} color={filters.isTdc ? T.ink : T.yellow} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.topTabChipText, filters.isTdc && styles.topTabChipTdcTextActive]}> easy apply</Text>
-          </TouchableOpacity>
-        </View>
+      <View style={styles.browseRow}>
+        <Text accessibilityRole="header" style={styles.browseTitle}>{filters.isTdc ? "Easy apply" : "All jobs"}</Text>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`City, ${cityLabel}`}
+          accessibilityState={{ expanded: showCities }} style={styles.cityTrigger}
+          onPress={() => { Keyboard.dismiss(); setCitySearch(""); setShowCities((open) => !open); }}>
+          <Ionicons name="location-outline" size={17} color={T.ink} />
+          <Text numberOfLines={1} style={styles.cityLabel}>{cityLabel}</Text>
+          <Ionicons name={showCities ? "chevron-up" : "chevron-down"} size={16} color={T.textMuted} />
+        </TouchableOpacity>
       </View>
+      {showCities && (
+        <View style={styles.cityDropdown}>
+          <View style={styles.citySearch}>
+            <Ionicons name="search" size={17} color={T.textMuted} />
+            <TextInput style={styles.searchInput} placeholder="Search cities" placeholderTextColor={T.textFaint}
+              accessibilityLabel="Search cities" value={citySearch} onChangeText={setCitySearch} />
+          </View>
+          <FlatList data={[QUICK_CITIES[0], ...cities].filter(({ label }) => label.toLowerCase().includes(citySearch.trim().toLowerCase()))}
+            keyExtractor={({ value }) => value} keyboardShouldPersistTaps="handled" style={styles.cityOptions}
+            ListEmptyComponent={<Text style={[styles.loadingText, { padding: 16 }]}>No matching cities</Text>}
+            renderItem={({ item }) => (
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: city === item.value }}
+                style={[styles.cityOption, city === item.value && styles.cityOptionSelected]}
+                onPress={() => { Keyboard.dismiss(); setManualCity(item.value); setShowCities(false); }}>
+                <Text style={styles.cityLabel}>{item.label}</Text>
+                {city === item.value && <Ionicons name="checkmark" color={T.ink} size={19} />}
+              </TouchableOpacity>
+            )} />
+        </View>
+      )}
 
       {/* ===== CONTENT ===== */}
       {loading ? (
-        <View style={styles.centerSection}><ActivityIndicator size="large" color={T.yellow} /><Text style={styles.loadingText}>loading jobs...</Text></View>
+        <View style={styles.centerSection}><LoadingRing size="large" /><Text style={styles.loadingText}>loading jobs...</Text></View>
       ) : error ? (
         <View style={styles.centerSection}>
           <MaterialCommunityIcons name="wifi-off" size={50} color={T.textFaint} />
@@ -929,14 +713,13 @@ const Career = ({ navigation, route }) => {
           <TouchableOpacity style={styles.retryBtn} onPress={() => fetchJobs(1, false)}><View style={styles.retryGradient}><Text style={styles.retryText}>retry</Text></View></TouchableOpacity>
         </View>
       ) : (
-        <Animated.View style={[styles.listWrap, { opacity: entranceOpacity, transform: [{ translateY: entranceTranslate }] }]}>
+        <View style={styles.listWrap}>
           <FlatList
             data={filteredData}
             renderItem={renderJob}
             keyExtractor={(item, index) => item._id || `${item.title}-${index}`}
             contentContainerStyle={styles.listContainer}
             showsVerticalScrollIndicator={false}
-            onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false })}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[T.yellow]} tintColor={T.yellow} />}
             initialNumToRender={10}
             maxToRenderPerBatch={15}
@@ -945,10 +728,10 @@ const Career = ({ navigation, route }) => {
             ListFooterComponent={
               loadingMore ? (
                 <View style={{ paddingVertical: 20, alignItems: 'center' }}>
-                  <ActivityIndicator size="small" color={T.yellow} />
+                  <LoadingRing size="small" />
                   <Text style={{ marginTop: 8, fontSize: 13, color: T.textMuted, fontFamily: F.bodySemi }}>loading more listings...</Text>
                 </View>
-              ) : (hasMore && filteredData.length > 0) ? (
+              ) : hasMore ? (
                 <TouchableOpacity
                   style={styles.showMoreButton}
                   onPress={() => fetchJobs(page + 1, true)}
@@ -956,7 +739,7 @@ const Career = ({ navigation, route }) => {
                 >
                   <Ionicons name="sparkles" size={16} color={T.ink} />
                   <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.showMoreButtonText}>
-                    Show All Listings ({totalJobsCount - filteredData.length} remaining)
+                    {loadMoreError ? "Try loading more again" : "Load more jobs"}
                   </Text>
                   <Ionicons name="chevron-down" size={16} color={T.ink} />
                 </TouchableOpacity>
@@ -972,34 +755,27 @@ const Career = ({ navigation, route }) => {
                 )}
               </View>
             )}
-            ListEmptyComponent={
-              <View style={styles.emptyState}><MaterialCommunityIcons name="briefcase-search-outline" size={60} color={T.textFaint} /><Text style={styles.emptyStateText}>no jobs found</Text></View>
-            }
+            ListEmptyComponent={city && !hasMore ? (
+              <View style={styles.topTabsWrapper}>
+                <Text style={styles.loadingText}>No matching jobs in {cities.find((entry) => entry.value === city)?.label}.</Text>
+                <View style={[styles.topTabsContainer, { marginTop: 10, flexWrap: "wrap" }]}>
+                  <TouchableOpacity style={styles.topTabChip} onPress={() => setManualCity("")}><Text style={styles.topTabChipText}>See all cities</Text></TouchableOpacity>
+                  <TouchableOpacity style={styles.topTabChip} onPress={() => { setManualCity(""); setFilters((previous) => ({ ...previous, locationType: "Remote" })); }}><Text style={styles.topTabChipText}>Browse remote jobs</Text></TouchableOpacity>
+                </View>
+              </View>
+            ) : <View style={styles.emptyState}><MaterialCommunityIcons name="briefcase-search-outline" size={46} color={T.textFaint} /><Text style={styles.emptyStateText}>No jobs found</Text></View>}
           />
-        </Animated.View>
+        </View>
       )}
 
       <FilterModal
         visible={showFilters}
-        filters={filters}
-        setFilters={setFilters}
+        filters={draftFilters}
+        setFilters={setDraftFilters}
         onClose={() => setShowFilters(false)}
-        onApply={() => { setShowFilters(false); fetchJobs(1, false); }}
-        onClear={() => { clearAllFilters(); setShowFilters(false); }}
+        onApply={() => { setFilters(draftFilters); setShowFilters(false); }}
+        onClear={() => setDraftFilters(DEFAULT_FILTERS)}
       />
-      <ApplicationsModal
-        visible={showApplicationsModal}
-        timeline={careerOn}
-        applications={myApplications}
-        onClose={() => setShowApplicationsModal(false)}
-        onInterviewPress={openInterviewDetails}
-      />
-      <InterviewDetailsModal
-        visible={showInterviewModal}
-        interview={selectedInterview}
-        onClose={() => setShowInterviewModal(false)}
-      />
-
       {/* ✅ NEW: In-app WebView for external job applications */}
       <WebViewModal
         visible={webViewVisible}
@@ -1017,7 +793,7 @@ const Career = ({ navigation, route }) => {
       <Modal visible={optimizing} transparent animationType="fade" onRequestClose={() => {}}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' }}>
           <View style={{ backgroundColor: T.card, padding: 24, borderRadius: 16, alignItems: 'center', width: width * 0.8 }}>
-            <ActivityIndicator size="large" color={T.yellow} />
+            <LoadingRing size="large" />
             <Text style={{ marginTop: 16, fontSize: 16, fontFamily: F.bodyBold, color: T.ink }}>optimizing resume...</Text>
             <Text style={{ marginTop: 6, fontSize: 12, color: T.textFaint, textAlign: 'center' }}>AI is customizing your resume achievements & profile for this role.</Text>
           </View>
@@ -1060,29 +836,40 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: T.paper },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 8, backgroundColor: T.paper },
   headerBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: T.card, borderWidth: 1, borderColor: T.line, justifyContent: 'center', alignItems: 'center', position: 'relative' },
+  applicationsButton: { backgroundColor: T.yellow, borderColor: T.yellow },
+  browseRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginHorizontal: 16, marginTop: 12 },
+  browseTitle: { flex: 1, fontSize: 21, fontFamily: F.heading, color: T.ink },
+  cityTrigger: { flexDirection: "row", alignItems: "center", gap: 7, maxWidth: "58%", minHeight: 44, borderRadius: 15, paddingHorizontal: 12, backgroundColor: T.yellowSoft, borderWidth: 1, borderColor: T.line },
+  cityLabel: { flexShrink: 1, fontSize: 14, fontFamily: F.bodySemi, color: T.ink },
+  cityDropdown: { marginHorizontal: 16, marginTop: 8, backgroundColor: T.card, borderRadius: 17, borderWidth: 1, borderColor: T.line, padding: 8 },
+  citySearch: { flexDirection: "row", alignItems: "center", backgroundColor: T.sand, borderRadius: 11, minHeight: 42, paddingHorizontal: 10, marginBottom: 5 },
+  cityOptions: { maxHeight: 170 },
+  cityOption: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, paddingHorizontal: 12, borderRadius: 9 },
+  cityOptionSelected: { backgroundColor: T.yellowSoft },
+  easyApplyChip: { flexDirection: "row", alignItems: "center", gap: 5 },
   headerCenter: { alignItems: 'center' },
   headerTitle: { fontSize: 26, fontFamily: F.heading, letterSpacing: -0.6, color: T.ink },
   headerSub: { fontSize: 12.5, color: T.textMuted, fontFamily: F.body, marginTop: 0 },
   headerBadge: { position: 'absolute', top: -4, right: -4, backgroundColor: T.yellow, width: 18, height: 18, borderRadius: 9, justifyContent: 'center', alignItems: 'center' },
   headerBadgeText: { color: T.ink, fontSize: 9, fontFamily: F.bodyBold },
   searchWrapper: { paddingHorizontal: 14, marginTop: 8, marginBottom: 4 },
-  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: T.sand, borderRadius: 14, paddingHorizontal: 14, height: 46, borderWidth: 1, borderColor: T.line },
+  searchBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: T.card, borderRadius: 14, paddingHorizontal: 12, minHeight: 54, borderWidth: 1, borderColor: T.line },
   searchInput: { flex: 1, marginLeft: 8, fontSize: 14, fontFamily: F.body, color: T.ink },
-  filterIcon: { padding: 6, position: 'relative' },
-  filterDot: { position: 'absolute', top: 3, right: 3, width: 7, height: 7, borderRadius: 4, backgroundColor: T.yellow },
+  filterIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', position: 'relative', marginLeft: 6, borderRadius: 12, backgroundColor: T.yellowSoft },
+  filterDot: { position: 'absolute', top: 3, right: 3, width: 7, height: 7, borderRadius: 4, backgroundColor: T.ink },
   listWrap: { flex: 1 },
   listContainer: { padding: 14, paddingBottom: 30 },
   listHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, paddingHorizontal: 4 },
   resultCount: { fontSize: 12, color: T.textFaint, fontFamily: F.bodyMedium },
   activeFilterBadge: { backgroundColor: T.yellowSoft, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10 },
   activeFilterText: { fontSize: 10, color: T.yellow, fontFamily: F.bodySemi },
-  card: { backgroundColor: T.card, borderRadius: 20, padding: 18, marginBottom: 14, borderWidth: 2, borderColor: T.line, position: 'relative' },
+  card: { backgroundColor: T.card, borderRadius: 20, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: T.line, position: 'relative' },
   appliedBanner: { position: 'absolute', top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: T.successBg, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, zIndex: 1, borderWidth: 1, borderColor: T.success },
   appliedBannerText: { fontSize: 10, fontFamily: F.bodyBold, color: T.success },
   cardCompHeader: { marginBottom: 10, marginTop: 4 },
   companyNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
   companyDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: T.yellow },
-  companyNameText: { fontSize: 13, fontFamily: F.bodyBold, color: T.yellow },
+  companyNameText: { flexShrink: 1, fontSize: 13, fontFamily: F.bodyBold, color: T.textMuted },
   jobTitle: { fontSize: 17, fontFamily: F.bodyBold, color: T.ink, lineHeight: 22 },
   departmentText: { fontSize: 12, color: T.textFaint, fontFamily: F.bodySemi, marginTop: 2 },
   badgeRow: { flexDirection: 'row', gap: 8, marginBottom: 10, flexWrap: 'wrap' },
@@ -1134,54 +921,8 @@ const styles = StyleSheet.create({
   clearFiltersBtn: { flex: 1, paddingVertical: 12, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: T.line },
   clearFiltersText: { fontFamily: F.bodySemi, color: T.textFaint, fontSize: 13 },
   applyFiltersBtn: { flex: 1, borderRadius: 12, overflow: 'hidden' },
-  applyFiltersGradient: { paddingVertical: 12, alignItems: 'center', backgroundColor: T.ink },
-  applyFiltersText: { color: T.white, fontFamily: F.bodyBold, fontSize: 13 },
-  applicationsModalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: T.overlay },
-  applicationsModalContent: { backgroundColor: T.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: height * 0.8 },
-  applicationsModalTitle: { fontSize: 18, fontFamily: F.headingBold, color: T.ink, marginBottom: 2 },
-  applicationsModalCount: { fontSize: 11, fontFamily: F.body, color: T.textFaint, marginBottom: 16 },
-  applicationCard: { backgroundColor: T.sand, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: T.line },
-  appHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 },
-  appJobTitle: { fontSize: 14, fontFamily: F.bodyBold, color: T.ink },
-  appCompany: { fontSize: 11, fontFamily: F.body, color: T.textFaint, marginTop: 2 },
-  appStatus: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
-  appStatusText: { fontSize: 9, fontFamily: F.bodyBold },
-  appDetails: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  appDetail: { fontSize: 11, fontFamily: F.body, color: T.textMuted },
-  appDate: { fontSize: 10, fontFamily: F.body, color: T.textFaint },
-  interviewInfo: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: T.line },
-  interviewInfoInner: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: T.yellowSoft, padding: 8, borderRadius: 8 },
-  interviewText: { fontSize: 11, color: T.yellow, fontFamily: F.bodySemi, flex: 1 },
-  applicationsCloseBtn: { paddingVertical: 12, alignItems: 'center', borderTopWidth: 1, borderTopColor: T.line, marginTop: 10 },
-  applicationsCloseText: { fontFamily: F.bodySemi, color: T.textFaint, fontSize: 14 },
-  interviewModalOverlay: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: T.overlay },
-  interviewModalBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  interviewModalContent: { backgroundColor: T.card, borderRadius: 24, padding: 20, width: '90%', maxWidth: 400, maxHeight: '80%' },
-  interviewModalHandle: { width: 40, height: 5, backgroundColor: T.sand, borderRadius: 3, alignSelf: 'center', marginBottom: 16 },
-  interviewModalHeader: { alignItems: 'center', marginBottom: 16 },
-  interviewModalIcon: { width: 56, height: 56, borderRadius: 20, backgroundColor: T.yellowSoft, justifyContent: 'center', alignItems: 'center', marginBottom: 8 },
-  interviewModalTitle: { fontSize: 18, fontFamily: F.heading, color: T.ink },
-  interviewModalSubtitle: { fontSize: 12, fontFamily: F.body, color: T.textFaint, marginTop: 2 },
-  interviewDetailCard: { backgroundColor: T.sand, borderRadius: 14, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: T.line },
-  interviewDetailRow: { flexDirection: 'row', marginBottom: 12, alignItems: 'flex-start' },
-  interviewDetailIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: T.yellowSoft, justifyContent: 'center', alignItems: 'center', marginRight: 10 },
-  interviewDetailLabel: { fontSize: 10, color: T.textFaint, fontFamily: F.bodySemi, marginBottom: 2 },
-  interviewDetailValue: { fontSize: 13, color: T.ink, fontFamily: F.bodyMedium },
-  copyLinkBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  interviewLink: { fontSize: 11, fontFamily: F.body, color: T.yellow, textDecorationLine: 'underline', flex: 1 },
-  interviewNotes: { fontSize: 12, fontFamily: F.body, color: T.textMuted, lineHeight: 16 },
-  interviewActions: { flexDirection: 'row', gap: 10, marginBottom: 16 },
-  interviewActionBtn: { flex: 1, borderRadius: 12, overflow: 'hidden' },
-  interviewActionGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, backgroundColor: T.yellowSoft, borderRadius: 12, borderWidth: 1, borderColor: T.line },
-  interviewActionText: { fontFamily: F.bodySemi, color: T.yellow, fontSize: 12 },
-  interviewJoinBtn: { flex: 1, borderRadius: 12, overflow: 'hidden' },
-  interviewJoinBtnDisabled: { opacity: 0.5 },
-  interviewJoinGradient: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, backgroundColor: T.yellow, borderRadius: 12 },
-  interviewJoinGradientDisabled: { backgroundColor: T.sand },
-  interviewJoinText: { fontFamily: F.bodySemi, color: T.white, fontSize: 12 },
-  interviewJoinTextDisabled: { color: T.textFaint },
-  interviewCloseBtn: { paddingVertical: 10, alignItems: 'center', borderTopWidth: 1, borderTopColor: T.line },
-  interviewCloseText: { fontFamily: F.bodySemi, color: T.textFaint, fontSize: 13 },
+  applyFiltersGradient: { paddingVertical: 12, alignItems: 'center', backgroundColor: T.yellow },
+  applyFiltersText: { color: T.ink, fontFamily: F.bodyBold, fontSize: 13 },
   applyModalOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: T.overlay },
   applyModalContent: { backgroundColor: T.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: height * 0.9, paddingTop: 8 },
   applyModalHeader: { alignItems: 'center', marginBottom: 16, paddingTop: 8 },
@@ -1318,11 +1059,7 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
   },
-  topTabChipActive: { backgroundColor: T.ink },
-  topTabChipTdcActive: { backgroundColor: T.ink },
   topTabChipText: { fontSize: 14, fontFamily: F.bodySemi, color: T.ink },
-  topTabChipTextActive: { color: T.white, fontFamily: F.bodyBold },
-  topTabChipTdcTextActive: { color: T.white, fontFamily: F.bodyBold },
   showMoreButton: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -296,7 +296,7 @@ export const resumeApi = {
         return { recommendations: [], total: 0 };
       }
 
-      const { limit = 10, page = 1 } = params;
+      const { limit = 10, page = 1, city } = params;
 
       let url = '/jobs/recommendations';
       if (resumeId) {
@@ -304,7 +304,7 @@ export const resumeApi = {
       }
 
       const response = await api.get(url, {
-        params: { limit, page }
+        params: { limit, page, ...(resumeId && city ? { city } : {}) }
       });
 
       return response.data;

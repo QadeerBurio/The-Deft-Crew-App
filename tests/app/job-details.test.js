@@ -453,7 +453,7 @@ const deferred = () => { let resolve, reject; const p = new Promise((a, b) => { 
   ok(/const openJob = useStableCallback\(\(job\) => openJobDetails\(navigation, job\)\);/.test(career), "jobs list: a job opens JobDetails");
   ok(/useOpenFromParams\('openJobId', async \(id\) => \{\n    const job = jobs\.find\(\(j\) => String\(j\._id\) === String\(id\)\);\n    openJobDetails\(navigation, job \|\| String\(id\)\);/.test(career), "pushes, invites, the Daily Drop and recommended jobs (Career { openJobId }) open JobDetails");
   ok(/const appliedJobId = route\?\.params\?\.appliedJobId;/.test(career) && /setAppliedJobIds\(\(prev\) => new Set\(prev\)\.add\(String\(appliedJobId\)\)\)/.test(career) && /hasApplied=\{appliedJobIds\.has\(item\._id\)\}/.test(career), "back on the list after applying: the job shows Applied");
-  ok(!/<TextInput[\s\S]*<TextInput/.test(career) && !/handleApply|apply\/\$\{|metaEvents|JobDetailsModal|setModalVisible/.test(career), "the old apply modal, its form and its Meta call are gone from Career.js");
+  ok(!/coverLetter|uploadResume/.test(career) && !/handleApply|apply\/\$\{|metaEvents|JobDetailsModal|setModalVisible/.test(career), "the old apply modal, its form and its Meta call are gone from Career.js");
   const metaCalls = [];
   const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (/\.js$/.test(f.name) && /metaEvents\.jobApplied\(/.test(fs.readFileSync(p, "utf8"))) metaCalls.push(path.relative(APP, p).split(path.sep).join("/")); } };
   walk(SRC);

@@ -6,8 +6,9 @@
 //
 // Full-screen Modal with its OWN SafeAreaProvider: insets are measured inside the modal,
 // so the title never sits under the status bar (Android, notch, large fonts).
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useEffect, useMemo, useState } from "react";
-import { Modal, View, Text, Image, StyleSheet, TouchableOpacity, Pressable, ActivityIndicator, Alert, Platform } from "react-native";
+import { Modal, View, Text, Image, StyleSheet, TouchableOpacity, Pressable, Alert, Platform } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Ionicons } from "@expo/vector-icons";
@@ -268,7 +269,7 @@ function PaymentStep({ total, info, infoState, onRetry, pay, setPay, errors }) {
   if (infoState === "loading") {
     return (
       <View style={s.center}>
-        <ActivityIndicator color={T.ink} />
+        <LoadingRing />
         <Text style={s.muted} maxFontSizeMultiplier={MAX_FONT_SCALE}>loading payment details…</Text>
       </View>
     );
@@ -496,7 +497,7 @@ export default function RegisterSheet({ event: listEvent, token, user, onClose, 
     return (
       <Frame visible title="register" subtitle={listEvent.title} onClose={onClose}>
         <View style={s.center}>
-          <ActivityIndicator color={T.ink} />
+          <LoadingRing />
           <Text style={s.muted} maxFontSizeMultiplier={MAX_FONT_SCALE}>loading the latest form…</Text>
         </View>
       </Frame>

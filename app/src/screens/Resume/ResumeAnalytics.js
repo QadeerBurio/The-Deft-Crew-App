@@ -1,4 +1,5 @@
 // app/src/screens/Resume/ResumeAnalyticsScreen.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useContext, useEffect, useRef } from 'react';
 import {
   View,
@@ -6,7 +7,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   Dimensions,
   Alert,
   Share,
@@ -307,7 +307,7 @@ ${analytics.improvements?.map(i => `- ${i.title}: ${i.description}`).join('\n') 
       <SafeAreaView style={styles.safeArea}>
         <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={T.yellow} />
+          <LoadingRing size="large" />
           <Text style={styles.loadingText}>loading analytics...</Text>
         </View>
       </SafeAreaView>

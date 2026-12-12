@@ -1,4 +1,5 @@
 // screens/ChatMatch.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
 import {
   View,
@@ -6,7 +7,6 @@ import {
   StyleSheet,
   FlatList,
   TouchableOpacity,
-  ActivityIndicator,
   StatusBar,
   Platform,
   TextInput,
@@ -297,7 +297,7 @@ export default function ChatMatch({ route, navigation }) {
     return (
       <SafeAreaView style={styles.loadingContainer} edges={['top']}>
         <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-        <ActivityIndicator size="large" color={T.yellow} />
+        <LoadingRing size="large" />
         <Text style={styles.loadingText}>loading conversation...</Text>
       </SafeAreaView>
     );
@@ -368,7 +368,7 @@ export default function ChatMatch({ route, navigation }) {
                   style={styles.sendGradient}
                 >
                   {sending ? (
-                    <ActivityIndicator color={T.white} size="small" />
+                    <LoadingRing color={T.white} size="small" />
                   ) : (
                     <Ionicons
                       name="send"

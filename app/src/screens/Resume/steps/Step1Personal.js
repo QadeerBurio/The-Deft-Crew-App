@@ -2,8 +2,10 @@
 // Step 1 of the resume builder (personal), moved unchanged out of ResumeBuilder.js (P3a split-only).
 // The builder passes the state and helpers this step uses in one object.
 // Keyboard: rendered inside the builder's KeyboardAwareScrollView (the focused field scrolls above the keyboard).
+import LoadingRing from "../../../ui/LoadingRing";
 import React from 'react';
-import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { color as T, MAX_FONT_SCALE } from '../../../theme/tokens';
 import { defaultResumeName } from '../../../utils/resumeRules';
 import { styles } from './builderShared';
@@ -149,7 +151,7 @@ export default function renderStep1(ctx) {
         <Text style={styles.fieldHint}>only you see this. leave it empty to use &quot;{defaultResumeName(buildLiveResume())}&quot;.</Text>
 
         <TouchableOpacity 
-          style={[styles.yellowButton, { marginTop: 20 }]} 
+          style={styles.yellowButton}
           onPress={handleSaveStep1}
           disabled={saveStep1.running}
           accessibilityRole="button"
@@ -157,9 +159,9 @@ export default function renderStep1(ctx) {
           accessibilityState={{ busy: saveStep1.running }}
         >
           {saveStep1.running ? (
-            <ActivityIndicator color={T.ink} size="small" />
+            <LoadingRing color={T.ink} size="small" />
           ) : (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>💾 Save Personal Information</Text>
+            <><Ionicons name="checkmark-circle-outline" size={17} color={T.ink} /><Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>Save personal information</Text></>
           )}
         </TouchableOpacity>
       </View>

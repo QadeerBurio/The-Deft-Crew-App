@@ -2,6 +2,7 @@
 // Modern design · WHITE #ffffff · GOLD #f9c349 · BLACK #0f0f0f
 // Live ledger + recent activity + View All modal + CSV export.
 
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
   View,
@@ -10,7 +11,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   AccessibilityInfo,
   Animated,
   Easing,
@@ -596,7 +596,7 @@ https://go.gettdc.pk` });
         right={
           <HeaderIconButton label="refresh rewards" onPress={onRefresh}>
             {refreshing ? (
-              <ActivityIndicator size="small" color={T.ink} />
+              <LoadingRing size="small" />
             ) : (
               <Ionicons name="refresh" size={19} color={T.ink} />
             )}
@@ -606,7 +606,7 @@ https://go.gettdc.pk` });
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={T.ink} />
+          <LoadingRing />
           <Text style={styles.loadingText}>loading rewards…</Text>
         </View>
       ) : (
@@ -767,7 +767,7 @@ https://go.gettdc.pk` });
                       accessibilityLabel={unavailable ? actionLabel : `redeem ${r.title}`}
                     >
                       {busyThis ? (
-                        <ActivityIndicator size="small" color={T.ink} />
+                        <LoadingRing size="small" color={T.ink} />
                       ) : (
                         <Text style={[R.redeemText, unavailable && R.redeemTextOff]}>
                           {actionLabel}
@@ -825,7 +825,7 @@ https://go.gettdc.pk` });
               how you earned<Text style={{ color: GOLD }}>.</Text>
             </Text>
             {!ledgerLoaded ? (
-              <View style={R.emptyCard}><ActivityIndicator color={T.ink} /></View>
+              <View style={R.emptyCard}><LoadingRing /></View>
             ) : breakdownRows.length === 0 ? (
               <View style={R.emptyCard}>
                 <Text style={R.emptyTitle}>no earnings yet.</Text>
@@ -962,7 +962,7 @@ https://go.gettdc.pk` });
             title="My rewards"
             onBack={() => { setCounterClaim(null); setShowSavedRewards(false); }}
             right={<HeaderIconButton label="Refresh saved rewards" onPress={onRefresh}>
-              {refreshing ? <ActivityIndicator color={T.ink} /> : <Ionicons name="refresh" size={19} color={T.ink} />}
+              {refreshing ? <LoadingRing /> : <Ionicons name="refresh" size={19} color={T.ink} />}
             </HeaderIconButton>}
           />
           {counterClaim ? (
@@ -1042,7 +1042,7 @@ https://go.gettdc.pk` });
                 {savedRewardsError && <Text accessibilityRole="alert" style={R.savedText}>Could not refresh saved codes. Tap refresh to try again.</Text>}
               </View>
             }
-            ListEmptyComponent={refreshing ? <ActivityIndicator color={T.ink} /> : !savedRewardsError && (
+            ListEmptyComponent={refreshing ? <LoadingRing /> : !savedRewardsError && (
               <View style={R.emptyCard}>
                 <Text style={R.emptyTitle}>No saved codes yet</Text>
                 <Text style={R.emptySub}>Claim a reward, accept a gift, or receive a voucher from an eligible campaign.</Text>
@@ -1181,7 +1181,7 @@ https://go.gettdc.pk` });
 
           {ledgerFullLoading && (ledgerFull || []).length === 0 ? (
             <View style={styles.center}>
-              <ActivityIndicator color={T.ink} />
+              <LoadingRing />
               <Text style={styles.loadingText}>loading transactions…</Text>
             </View>
           ) : (
@@ -1209,8 +1209,7 @@ https://go.gettdc.pk` });
                 onEndReached={loadFullLedgerMore}
                 ListFooterComponent={
                   ledgerFullLoading && (ledgerFull || []).length > 0 ? (
-                    <ActivityIndicator
-                      color={T.ink}
+                    <LoadingRing
                       style={{ paddingVertical: 16 }}
                     />
                   ) : !ledgerFullCursor && (ledgerFull || []).length > 0 ? (

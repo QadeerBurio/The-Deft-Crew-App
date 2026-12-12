@@ -1,7 +1,8 @@
 // screens/MyOffersScreen.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useEffect, useContext, useCallback, useRef, memo } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator,
+  View, Text, StyleSheet, FlatList, TouchableOpacity,
   Alert, RefreshControl, StatusBar, Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -200,7 +201,7 @@ export default function MyOffersScreen({ navigation }) {
       <ScreenHeader title="my offers" onBack={goBack} right={<HeaderIconButton icon="notifications-outline" label="notifications" onPress={() => navigation.navigate('NotificationSkillshare')} />} />
 
       {loading && offers.length === 0 ? (
-        <View style={styles.centerFill}><ActivityIndicator size="large" color={BRAND} /></View>
+        <View style={styles.centerFill}><LoadingRing size="large" /></View>
       ) : (
         <FlatList
           data={filtered}

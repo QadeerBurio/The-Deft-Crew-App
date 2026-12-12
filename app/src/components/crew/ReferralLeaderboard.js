@@ -2,8 +2,9 @@
 // This month / all time, everyone / my campus. First names only, the counts are verified friends (joined with the code
 // and started using tdc). Shows my rank and "invite N more to pass <name>" when the server says so. Real numbers only:
 // nothing is shown until the list has loaded, and an empty month says so.
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useEffect, useState } from "react";
-import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
+import { View, Text, TouchableOpacity } from "react-native";
 import { engagementApi } from "../../engagement/api/engagementApi";
 import { color as T, font as F } from "../../theme/tokens";
 
@@ -49,7 +50,7 @@ export default function ReferralLeaderboard({ universityId = null }) {
       {error ? (
         <Text style={{ fontFamily: F.body, fontSize: 14, color: T.textMuted, marginTop: 8 }}>couldn&apos;t load the list. pull down to try again.</Text>
       ) : !data ? (
-        <ActivityIndicator style={{ marginVertical: 14 }} color={T.ink} />
+        <LoadingRing style={{ marginVertical: 14 }} />
       ) : list.length === 0 ? (
         <Text style={{ fontFamily: F.body, fontSize: 14, color: T.textMuted, marginTop: 8 }} maxFontSizeMultiplier={1.3}>
           {period === "month" ? "no one yet this month. be the first." : "no one yet. be the first."}

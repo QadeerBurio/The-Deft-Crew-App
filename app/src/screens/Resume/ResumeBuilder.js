@@ -1,4 +1,5 @@
 // app/src/screens/Resume/ResumeBuilder.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useContext, useEffect, useRef } from 'react';
 import {
   View,
@@ -8,7 +9,7 @@ import {
   Modal,
   TextInput,
   Dimensions,
-  ActivityIndicator,
+  Keyboard,
   Alert,
   Platform,
   Switch,
@@ -335,6 +336,8 @@ const ResumeBuilderScreen = () => {
   const stepDef = (id) => steps.find((s) => s.id === id) || EXTRA_STEPS[id] || steps[0];
   const firstStep = order[0];
   const lastStep = order[order.length - 1];
+  const stepNumber = Math.max(1, order.indexOf(activeStep) + 1);
+  const currentStep = stepDef(activeStep);
   // the new steps save through the builder (a new resume is created first)
   const stepIo = { ensureResume: () => ensureResume(), updateResume: (...a) => updateResume(...a) };
   // P3b: the coach (under resumeV2), speak mode (resumeSpeak) inside it
@@ -701,12 +704,14 @@ const ResumeBuilderScreen = () => {
     if (activeStep === 1) await savePersonalInfo();
     else if (activeStep === 6) await saveTargetSummary();
   };
-  const goToStep = (next) => moveStep.run(async () => {
+  const goToStep = (next, beforeSave) => moveStep.run(async () => {
     try {
+      await beforeSave?.();
       await saveCurrentStep();
     } catch (err) {
-      Alert.alert('not saved yet', `${errorMessage(err)} your changes stay on this screen; tap save to try again.`);
+      Alert.alert('Not saved yet', `${errorMessage(err)} Return to this section to try again.`);
     }
+    Keyboard?.dismiss?.();
     setActiveStep(next);
   });
 
@@ -716,14 +721,13 @@ const ResumeBuilderScreen = () => {
   const handleGoBack = () => navigation.goBack();
 
   // what is typed in an item form but not added yet
-  const unsavedItem = () => {
-    if (eduInstitution.trim() || eduDegree.trim()) return 'education';
-    if (workCompany.trim() || workPosition.trim()) return 'experience';
-    if (projName.trim() || projDesc.trim()) return 'project';
-    if (certName.trim() || certIssuer.trim()) return 'certification';
-    return null;
+  const unsavedItems = {
+    2: Boolean(eduInstitution.trim() || eduDegree.trim()),
+    3: Boolean(workCompany.trim() || workPosition.trim()),
+    4: Boolean(projName.trim() || projDesc.trim()),
+    5: Boolean(certName.trim() || certIssuer.trim()),
   };
-  const leaveUnsaved = !!unsavedItem() || personalUnsaved() || summaryUnsaved();
+  const leaveUnsaved = Object.values(unsavedItems).some(Boolean) || personalUnsaved() || summaryUnsaved();
   // header back, iOS swipe back and Android back all pass here: save what changed, keep what is typed, leave
   usePreventRemove(leaveUnsaved, ({ data }) => {
     clearTimeout(autosaveTimer.current);
@@ -741,14 +745,9 @@ const ResumeBuilderScreen = () => {
 
   // Continue: an item typed but not added is added first (never lost, never blocks)
   const handleNextStep = () => {
-    const item = unsavedItem();
-    // the new steps (8–11) add what is typed themselves (nothing typed: nothing happens)
-    const add = (item && { education: 2, experience: 3, project: 4, certification: 5 }[item] === activeStep && addHandlers.current[activeStep]) || (activeStep >= 8 && addHandlers.current[activeStep]);
-    if (add) {
-      Promise.resolve(add({ quiet: true })).finally(() => goToStep((prev) => nextStep(order, prev)));
-      return;
-    }
-    goToStep((prev) => nextStep(order, prev));
+    // The newer sections check their own draft before adding it.
+    const add = (unsavedItems[activeStep] || activeStep >= 8) && addHandlers.current[activeStep];
+    goToStep((prev) => nextStep(order, prev), add ? () => add({ quiet: true }) : undefined);
   };
   // skip for now: optional sections never block; what is typed stays on the phone for later (a required minimum of a
   // gated resume can't be skipped: the same block as continue)
@@ -849,12 +848,26 @@ const ResumeBuilderScreen = () => {
   // ============================================================
   // STEP 6: TARGET JOB (NEW POSITION)
   // ============================================================
-  const renderStep6 = () => renderStep6File({ aiSummary, currentResume, ensureResume, expandedIndustry, getTargetRoleFallback, handleSaveStep6, lastSummaryRef, requireAccount, roleSearchQuery, saveStep6, saveSummaryQuietly, setExpandedIndustry, setRoleSearchQuery, setTargetSummary, targetSummary, toggleRole, updateResume });
+  const renderStep6 = () => renderStep6File({ aiSummary, currentResume, ensureResume, expandedIndustry, getTargetRoleFallback, handleSaveStep6, lastSummaryRef, requireAccount, roleSearchQuery, saveStep6, saveSummaryQuietly, setExpandedIndustry, setRoleSearchQuery, setTargetSummary, targetSummary, toggleRole, updateResume,
+    renderSummaryActions: coachOn ? (generateAction) => (
+      <CoachSummary
+        leadingAction={generateAction}
+        programme={programme}
+        university={(currentResume?.education || [])[0]?.institution || ''}
+        targetRole={getTargetRoleFallback()}
+        strengths={[...(currentResume?.activities || []).map((a) => [a.role, a.organisation].filter(Boolean).join(' at ')), ...(currentResume?.projects || []).map((x) => x.name)].filter(Boolean)}
+        skills={(currentResume?.skills || []).map((x) => x?.name || x)}
+        onPick={(t) => { coachTap(); setTargetSummary(t); ensureResume().then((r) => r?._id && updateResume(r._id, { professionalSummary: { summary: t } })).then(() => { lastSummaryRef.current = t; }).catch(() => {}); }}
+      />
+    ) : undefined });
 
   // ============================================================
   // STEP 7: SKILLS (NEW POSITION - LAST)
   // ============================================================
-  const renderStep7 = () => renderStep7File({ addSkill, aiSkills, confirmRemove, currentResume, ensureResume, getTargetRoleFallback, removeItem, requireAccount, setSkillInput, skillInput, updateResume });
+  const renderStep7 = () => renderStep7File({ addSkill, aiSkills, confirmRemove, currentResume, ensureResume, getTargetRoleFallback, removeItem, requireAccount, setSkillInput, skillInput, updateResume,
+    renderSkillActions: coachOn ? (suggestionsAction) => (
+      <CoachSkills leadingAction={suggestionsAction} resume={currentResume} programme={programme} targetRole={getTargetRoleFallback()} io={stepIo} />
+    ) : undefined });
 
   // Compile responsive WebView HTML for pure preview modal
   const renderPreviewHTMLMobile = () => {
@@ -900,60 +913,62 @@ const ResumeBuilderScreen = () => {
     };
   }
 
-  // the step buttons (unchanged); with the coach they sit above the keyboard (P3-5, moved to P3b by the owner)
+  const stepBusy = moveStep.running || finish.running;
   const footerEl = (
-        <View style={styles.footerContainer}>
-          <TouchableOpacity 
-            style={[styles.backButton, activeStep === firstStep && { opacity: 0.5 }]}
-            disabled={activeStep === firstStep || moveStep.running}
-            onPress={handlePrevStep}
-          >
-            <Ionicons name="arrow-back" size={16} color={T.white} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.backButtonText}>back</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-  style={[styles.continueButton, activeStep === lastStep && { backgroundColor: T.success }]}
-  disabled={moveStep.running || finish.running}
-  accessibilityRole="button"
-  accessibilityState={{ busy: moveStep.running || finish.running }}
-  onPress={() => {
-    if (activeStep === lastStep && v2) {
-      handleFinish(); // owner (29 Nov): to the template step, never stopped here
-    } else if (activeStep === lastStep && coachOn) {
-      openReady(); // P3-4b "ready to send?": advice, then the same finish
-    } else if (activeStep === lastStep) {
-      // skills are saved on every add; a new resume that was never saved is created first
-      handleFinish();
-    } else {
-      handleNextStep();
-    }
-  }}
->
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.continueButtonText, activeStep === lastStep && { color: T.white }]}>
-              {activeStep === lastStep ? 'Finish & Preview 🚀' : 'Continue'}
-            </Text>
-            <Ionicons 
-              name={activeStep === lastStep ? "checkmark-done" : "arrow-forward"} 
-              size={16} 
-              color={activeStep === lastStep ? T.white : T.ink} 
-            />
-          </TouchableOpacity>
-        </View>
+    <View style={styles.builderFooter}>
+      {optionalStep(activeStep) && (
+        <TouchableOpacity onPress={handleSkipStep} disabled={stepBusy} style={styles.skipLink} accessibilityRole="button" accessibilityLabel="skip for now">
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.skipLinkText}>Skip this section</Text>
+        </TouchableOpacity>
+      )}
+      <View style={styles.footerContainer}>
+        <TouchableOpacity
+          style={[styles.backButton, (activeStep === firstStep || stepBusy) && styles.stepButtonDisabled]}
+          disabled={activeStep === firstStep || stepBusy}
+          accessibilityRole="button"
+          onPress={handlePrevStep}
+        >
+          <Ionicons name="arrow-back" size={18} color={T.ink} />
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.backButtonText}>Back</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.continueButton, stepBusy && styles.stepButtonDisabled]}
+          disabled={stepBusy}
+          accessibilityRole="button"
+          accessibilityState={{ busy: stepBusy, disabled: stepBusy }}
+          onPress={() => {
+            if (activeStep === lastStep && v2) {
+              handleFinish();
+            } else if (activeStep === lastStep && coachOn) {
+              openReady();
+            } else if (activeStep === lastStep) {
+              handleFinish();
+            } else {
+              handleNextStep();
+            }
+          }}
+        >
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.continueButtonText}>
+            {stepBusy ? 'Saving...' : activeStep === lastStep ? 'Finish & Preview' : 'Continue'}
+          </Text>
+          {stepBusy ? <LoadingRing size="small" color={T.ink} /> : (
+            <Ionicons name={activeStep === lastStep ? "checkmark-done" : "arrow-forward"} size={18} color={T.ink} />
+          )}
+        </TouchableOpacity>
+      </View>
+    </View>
   );
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={T.ink} />
+      <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
 
       {/* Top Header */}
       <ScreenHeader
-        dark
         title="resume builder"
         onBack={handleGoBack}
         right={
           <HeaderIconButton
-            dark
             label="preview resume"
             onPress={() => {
               savePersonalQuietly();
@@ -961,45 +976,44 @@ const ResumeBuilderScreen = () => {
               setPreviewVisible(true);
             }}
           >
-            <Ionicons name="eye-outline" size={20} color={T.yellow} />
+            <Ionicons name="eye-outline" size={20} color={T.ink} />
           </HeaderIconButton>
         }
       />
 
-      {/* P3-5 (resumeV2): a progress bar with the step and minutes left, instead of the icons */}
       {v2 && (
-        <View style={{ paddingHorizontal: 16, paddingTop: 8 }} accessible accessibilityLabel={`step ${order.indexOf(activeStep) + 1} of ${order.length}`}>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: T.line, overflow: 'hidden' }}>
-            <View style={{ height: 6, borderRadius: 3, backgroundColor: T.yellow, width: `${Math.round(((order.indexOf(activeStep) + 1) / order.length) * 100)}%` }} />
+        <View style={styles.builderProgress} accessible accessibilityLabel={`step ${stepNumber} of ${order.length}: ${currentStep.title}`}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.progressLabel}>step {stepNumber} of {order.length}</Text>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${Math.round((stepNumber / order.length) * 100)}%` }]} />
           </View>
-          <Text style={{ fontFamily: F.bodyMedium, fontSize: 12, color: T.textMuted, marginTop: 6 }}>{`step ${order.indexOf(activeStep) + 1} of ${order.length}`}</Text>
         </View>
       )}
       {/* Stepper icons */}
       {!v2 && (
       <View style={styles.stepperContainer}>
-        {steps.map((s, idx) => (
+        {order.map(stepDef).map((s, idx) => (
           <React.Fragment key={s.id}>
             <View style={styles.stepIndicatorWrapper}>
               <TouchableOpacity 
                 style={[
                   styles.stepCircle, 
                   activeStep === s.id && styles.stepCircleActive,
-                  activeStep > s.id && styles.stepCircleCompleted
+                  stepNumber > idx + 1 && styles.stepCircleCompleted
                 ]}
                 onPress={() => handleStepChange(s.id)}
                 disabled={moveStep.running}
                 accessibilityRole="button"
-                accessibilityLabel={`step ${s.id}: ${s.name}`}
+                accessibilityLabel={`step ${idx + 1}: ${s.name}`}
               >
                 <Ionicons 
-                  name={activeStep > s.id ? 'checkmark' : s.icon} 
+                  name={stepNumber > idx + 1 ? 'checkmark' : s.icon}
                   size={16} 
-                  color={activeStep === s.id ? T.ink : activeStep > s.id ? T.white : T.textMuted} 
+                  color={activeStep === s.id ? T.ink : stepNumber > idx + 1 ? T.white : T.textMuted}
                 />
               </TouchableOpacity>
-              {idx < steps.length - 1 && (
-                <View style={[styles.stepLine, activeStep > s.id && styles.stepLineCompleted]} />
+              {idx < order.length - 1 && (
+                <View style={[styles.stepLine, stepNumber > idx + 1 && styles.stepLineCompleted]} />
               )}
             </View>
           </React.Fragment>
@@ -1008,15 +1022,22 @@ const ResumeBuilderScreen = () => {
       )}
 
       {/* The White Card containing the active step form */}
-      <KeyboardAwareScrollView style={styles.scrollContainer} contentContainerStyle={styles.scrollContent} bottomOffset={24} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView key={activeStep} style={styles.scrollContainer} contentContainerStyle={styles.scrollContent} bottomOffset={24} keyboardShouldPersistTaps="handled">
         <View style={styles.cardContainer}>
           <View style={styles.cardHeaderRow}>
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardTitle}>{stepDef(activeStep).title}</Text>
-            <View style={styles.cardStepBadge}>
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardStepBadgeText}>{v2 ? `${order.indexOf(activeStep) + 1}/${order.length}` : `${activeStep}/7`}</Text>
+            <View style={styles.sectionIcon}>
+              <Ionicons name={currentStep.icon || 'document-text-outline'} size={21} color={T.ink} />
             </View>
+            <View style={styles.sectionHeading}>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardTitle}>{currentStep.title}</Text>
+              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardSubtitle}>{currentStep.desc}</Text>
+            </View>
+            {!v2 && (
+              <View style={styles.cardStepBadge}>
+                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.cardStepBadgeText}>{stepNumber}/{order.length}</Text>
+              </View>
+            )}
           </View>
-          <Text style={styles.cardSubtitle}>{stepDef(activeStep).desc}</Text>
           {v2 && currentResume?._id && !String(currentResume._id).startsWith('guest_') ? (
             <View style={{ marginBottom: 8 }} testID="v2-status">
               <PageFillMeter resume={currentResume} compact />
@@ -1036,7 +1057,7 @@ const ResumeBuilderScreen = () => {
           {coachOn && <CoachBar resume={currentResume ? buildLiveResume() : null} io={stepIo} chatLoading={openChat.running} onChat={() => openChat.run(async () => {
             if (guestMode) return requireAccount();
             const draft = await ensureResume();
-            if (draft?._id) navigation.navigate('ResumeCoachChat', { resumeId: draft._id });
+            if (draft?._id) navigation.navigate('ResumeCoachChat', { resumeId: draft._id, ...(!isNew ? { review: true } : {}) });
           })} />}
           {problems.length > 0 && (
             <View style={styles.problemBox} accessibilityRole="alert" testID="finish-problems">
@@ -1085,46 +1106,15 @@ const ResumeBuilderScreen = () => {
               {!!projName.trim() && <StoryPrompt section="projects" organisation={projName} speak={speakOn} onTap={coachTap} onTyped={coachTyped} onTools={(tools) => setProjTech((t) => [...new Set([...String(t || '').split(',').map((x) => x.trim()).filter(Boolean), ...tools])].join(', '))} onKeep={(lines) => setProjDesc((d) => [d, ...lines].filter((x) => String(x || '').trim()).join('\n'))} />}
             </View>
           )}
-          {coachOn && activeStep === 6 && (
-            <View>
-              <CoachSummary
-                programme={programme}
-                university={(currentResume?.education || [])[0]?.institution || ''}
-                targetRole={getTargetRoleFallback()}
-                strengths={[...(currentResume?.activities || []).map((a) => [a.role, a.organisation].filter(Boolean).join(' at ')), ...(currentResume?.projects || []).map((x) => x.name)].filter(Boolean)}
-                skills={(currentResume?.skills || []).map((x) => x?.name || x)}
-                onPick={(t) => { coachTap(); setTargetSummary(t); ensureResume().then((r) => r?._id && updateResume(r._id, { professionalSummary: { summary: t } })).then(() => { lastSummaryRef.current = t; }).catch(() => {}); }}
-              />
-              {!!targetSummary.trim() && <LiveCheck field="summary" text={targetSummary} onFix={setTargetSummary} />}
-            </View>
+          {coachOn && activeStep === 6 && !!targetSummary.trim() && (
+            <LiveCheck field="summary" text={targetSummary} onFix={setTargetSummary} />
           )}
-          {coachOn && activeStep === 7 && <CoachSkills resume={currentResume} programme={programme} targetRole={getTargetRoleFallback()} io={stepIo} />}
           {activeStep === 10 && <AwardsStep resume={currentResume} io={stepIo} registerAdd={(fn) => { addHandlers.current[10] = fn; }} />}
           {activeStep === 11 && <LanguagesStep resume={currentResume} io={stepIo} registerAdd={(fn) => { addHandlers.current[11] = fn; }} />}
         </View>
 
-        {/* Bottom Stepper Navigation buttons (pinned above the keyboard with the coach: see below) */}
-        {!coachOn && footerEl}
-
-        {optionalStep(activeStep) && (
-          <TouchableOpacity onPress={handleSkipStep} disabled={moveStep.running} style={styles.skipLink} accessibilityRole="button" accessibilityLabel="skip for now">
-            <Text style={styles.skipLinkText}>skip for now</Text>
-          </TouchableOpacity>
-        )}
-
-        {/* Label list underneath the stepper */}
-        <View style={styles.bottomLabelsContainer}>
-          {steps.map(s => (
-            <Text 
-              key={s.id} 
-              style={[styles.bottomLabelText, activeStep === s.id && styles.bottomLabelTextActive]}
-            >
-              {s.name}
-            </Text>
-          ))}
-        </View>
       </KeyboardAwareScrollView>
-      {coachOn && <KeyboardStickyView>{footerEl}</KeyboardStickyView>}
+      <KeyboardStickyView>{footerEl}</KeyboardStickyView>
       {coachOn && <ReadyCheck visible={ready.open} items={ready.items} loading={ready.loading} onClose={() => setReady({ open: false, items: [], loading: false })} onContinue={() => { setReady({ open: false, items: [], loading: false }); handleFinish(); }} />}
 
       {/* CLEAN MODAL PREVIEW */}
@@ -1133,7 +1123,7 @@ const ResumeBuilderScreen = () => {
           <View style={styles.previewHeader}>
             <Text style={styles.previewTitle}>resume template preview</Text>
             <TouchableOpacity onPress={() => setPreviewVisible(false)} hitSlop={10} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="button" accessibilityLabel="close preview">
-              <Ionicons name="close" size={26} color={T.white} />
+              <Ionicons name="close" size={26} color={T.ink} />
             </TouchableOpacity>
           </View>
           {currentResume ? (
@@ -1162,7 +1152,7 @@ const ResumeBuilderScreen = () => {
       <Modal visible={aiGeneratingVisible} transparent={true} animationType="fade" onRequestClose={() => {}}>
         <View style={styles.aiModalOverlay}>
           <View style={styles.aiModalContent}>
-            <ActivityIndicator size="large" color={T.yellow} style={{ marginBottom: 16 }} />
+            <LoadingRing size="large" style={{ marginBottom: 16 }} />
             <Text style={styles.aiModalTitle}>AI Resume Parser 🤖</Text>
             <Text style={styles.aiModalStep}>{aiGeneratingStep}</Text>
             <View style={styles.aiProgressTrack}>

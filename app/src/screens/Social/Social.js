@@ -376,6 +376,7 @@ export default function Social() {
           tabBar={(props) => <CustomTabBar {...props} feedCreateRef={feedCreateRef} />}
           screenOptions={{
             headerShown: false,
+            sceneStyle: styles.content,
             tabBarActiveTintColor: T.yellow,
             tabBarInactiveTintColor: T.onInkMuted,
           }}

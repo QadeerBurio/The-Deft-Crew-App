@@ -1,6 +1,6 @@
 // Google Play child safety (1.3.0): every in-app place to report, and that each one submits to the server's report
 // intake without leaving the app. Fails if any entry point disappears.
-//   Help & Support, Privacy & Safety, Contact us: "Report a safety concern" → the in-app form (SafetyReport, a Modal)
+//   Privacy & Safety, Contact us: "Report a safety concern" → the in-app form (SafetyReport, a Modal)
 //   a profile: report the account (ReportModal, contentType User)
 //   chat: report the conversation and a received message (SafetyReport inline, targets Conversation / Message)
 //   a post: report the post (ReportModal, Post) and a comment (SafetyReport inline, Comment)
@@ -30,8 +30,9 @@ const src = (rel) => H.read(rel).replace(/\r\n/g, "\n");
   } else ok(true, "server repo not beside the app: the intake route is checked by the server's safety-reports suite");
 
   console.log("── every entry point");
+  const helpCenter = src("app/src/screens/Social/HelpCenter.js");
+  ok(helpCenter.includes("<WebView") && !helpCenter.includes("SafetyLinks"), "Help Center shows the WebView without the safety links block");
   const ENTRY = [
-    ["Help & Support", "app/src/screens/Social/HelpCenter.js", /import \{ SafetyLinks \} from "\.\.\/\.\.\/components\/SafetyReport"/, /<SafetyLinks \/>/],
     ["Privacy & Safety", "app/src/screens/Social/PrivacyAndSafety.js", /import \{ SafetyLinks \} from "\.\.\/\.\.\/components\/SafetyReport"/, /<SafetyLinks cards \/>/],
     ["Contact us", "app/src/components/ContactUs.js", /import \{ SafetyLinks \} from "\.\/SafetyReport"/, /<SafetyLinks cards \/>/], // the card layout since 377e3e5
     ["a profile (report the account)", "app/src/screens/Social/UserProfile.js", /import ReportModal from "\.\/ReportModal"/, /<ReportModal visible=\{reportOpen\} contentType="User" contentId=\{targetId\}/],

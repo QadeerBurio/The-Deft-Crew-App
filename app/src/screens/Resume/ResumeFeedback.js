@@ -17,9 +17,9 @@ import { KEY_TO_ID } from '../../resume/resumeV2';
 import { funnel } from '../../analytics/funnel';
 
 const SECTIONS = [
-  ['strong', 'what works', 'checkmark-circle', T.success],
-  ['weak', 'what to fix', 'alert-circle', T.danger],
-  ['improvements', 'next steps', 'arrow-forward-circle', T.ink],
+  ['strong', 'What works', 'checkmark-circle-outline', T.success, T.successBg],
+  ['weak', 'What to fix', 'alert-circle-outline', T.danger, T.dangerBg],
+  ['improvements', 'Next steps', 'arrow-forward-circle-outline', T.ink, T.yellowSoft],
 ];
 
 export default function ResumeFeedback() {
@@ -49,38 +49,46 @@ export default function ResumeFeedback() {
   const { loading, data, error } = state;
   return (
     <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-      <ScreenHeader title="feedback" />
+      <ScreenHeader title="recruiter feedback" />
       <ScrollView contentContainerStyle={s.body}>
         {loading && (
           <View accessibilityLabel="loading your feedback">
-            <Text style={s.lead} maxFontSizeMultiplier={M}>reading your resume like a recruiter…</Text>
+            <Text style={s.lead} maxFontSizeMultiplier={M} accessibilityLiveRegion="polite">Reading your resume like a recruiter...</Text>
             <Skeleton rows={3} height={96} />
           </View>
         )}
         {!!error && (
           <Card>
             <Text style={s.item} maxFontSizeMultiplier={M} accessibilityLiveRegion="polite">{error}</Text>
-            <Button title="try again" variant="secondary" onPress={load} style={{ marginTop: 12 }} />
+            <Button title="try again" variant="accent" size="small" full={false} onPress={load} style={s.retry} />
           </Card>
         )}
         {data && (
           <>
-            <Text style={s.lead} maxFontSizeMultiplier={M}>
-              {data.ai ? 'here\'s how a recruiter would read it.' : 'a quick check from the rules. the detailed review is busy right now: try again later for more.'}
-            </Text>
-            {SECTIONS.map(([key, title, icon, tint]) => {
+            <View style={s.overview}>
+              <View style={s.overviewIcon}><Ionicons name="document-text-outline" size={22} color={T.ink} /></View>
+              <View style={s.copy}>
+                <Text style={s.overviewTitle} maxFontSizeMultiplier={M}>{data.ai ? "AI-assisted review" : "Quick resume check"}</Text>
+                <Text style={s.lead} maxFontSizeMultiplier={M}>
+                  {data.ai ? "See what stands out and which sections to improve." : "These tips come from the resume checklist. Try again later for a detailed review."}
+                </Text>
+              </View>
+            </View>
+            {SECTIONS.map(([key, title, icon, tint, background]) => {
               const items = Array.isArray(data[key]) ? data[key] : [];
               if (!items.length) return null;
               return (
                 <Card key={key} style={s.card}>
-                  <Text style={s.h} accessibilityRole="header" maxFontSizeMultiplier={M}>{title}</Text>
+                  <View style={s.sectionHeader}>
+                    <View style={[s.sectionIcon, { backgroundColor: background }]}><Ionicons name={icon} size={19} color={tint} /></View>
+                    <Text style={s.h} accessibilityRole="header" maxFontSizeMultiplier={M}>{title}</Text>
+                  </View>
                   {items.map((it, i) => (
                     <View key={`${key}-${i}`} style={s.row}>
-                      <Ionicons name={icon} size={18} color={tint} style={{ marginTop: 2 }} />
-                      <View style={{ flex: 1 }}>
+                      <View style={s.copy}>
                         <Text style={s.item} maxFontSizeMultiplier={M}>{it.text}</Text>
                         {key !== 'strong' && it.stepKey && KEY_TO_ID[it.stepKey] ? (
-                          <Button title="fix it" size="small" variant="secondary" full={false} onPress={() => fix(it)} style={{ marginTop: 6 }} accessibilityLabel={`fix it: ${it.text}`} />
+                          <Button title="fix it" icon={<Ionicons name="create-outline" size={15} color={T.ink} />} size="small" variant="secondary" full={false} onPress={() => fix(it)} style={s.fixButton} accessibilityLabel={`fix it: ${it.text}`} />
                         ) : null}
                       </View>
                     </View>
@@ -98,9 +106,17 @@ export default function ResumeFeedback() {
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: T.paper },
   body: { padding: 16, paddingBottom: 32, gap: 12 },
-  lead: { fontFamily: F.body, fontSize: 14, color: T.textMuted, marginBottom: 4 },
-  card: { gap: 10 },
+  lead: { fontFamily: F.body, fontSize: 14, color: T.textMuted, marginTop: 3 },
+  overview: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: T.yellowSoft },
+  overviewIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: T.yellow },
+  overviewTitle: { fontFamily: F.headingBold, fontSize: 17, color: T.ink },
+  copy: { flex: 1, minWidth: 0 },
+  card: { gap: 0 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  sectionIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   h: { fontFamily: F.bodyBold, fontSize: 16, color: T.ink, marginBottom: 2 },
-  row: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+  row: { flexDirection: 'row', paddingVertical: 9, borderTopWidth: 1, borderTopColor: T.line },
+  retry: { marginTop: 12, minHeight: 44 },
+  fixButton: { marginTop: 7, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: T.line, backgroundColor: T.yellowSoft },
   item: { fontFamily: F.body, fontSize: 14.5, lineHeight: 20, color: T.ink },
 });

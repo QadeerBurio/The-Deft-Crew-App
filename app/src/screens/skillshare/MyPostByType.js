@@ -1,5 +1,6 @@
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useCallback, useContext, useRef, useMemo, memo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, StatusBar, FlatList, ActivityIndicator, ScrollView, RefreshControl, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, StatusBar, FlatList, ScrollView, RefreshControl, Platform } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { AuthContext } from '../../context/AuthContext';
@@ -131,7 +132,7 @@ export default function MyPostsByType({ route, navigation }) {
       </ScrollView>
 
       {loading ? (
-        <ActivityIndicator color={BRAND} style={{ marginTop: 40 }} />
+        <LoadingRing style={{ marginTop: 40 }} />
       ) : (
         <FlatList
           data={filtered}

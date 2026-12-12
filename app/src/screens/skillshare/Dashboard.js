@@ -1,3 +1,4 @@
+import LoadingRing from "../../ui/LoadingRing";
 import SkillshareHeader from './SkillshareHeader';
 // screens/skillshare/Dashboard.js — "Home": shows only the current user's own listings
 import React, { useState, useCallback, useContext, useRef, useMemo, memo } from 'react';
@@ -6,7 +7,6 @@ import {
   Text,
   StyleSheet,
   FlatList,
-  ActivityIndicator,
   TouchableOpacity,
   RefreshControl,
   StatusBar,
@@ -148,7 +148,7 @@ export default function Dashboard({ navigation }) {
 
       {loading ? (
         <View style={styles.centerFill}>
-          <ActivityIndicator size="large" color={BRAND} />
+          <LoadingRing size="large" />
         </View>
       ) : (
         <FlatList

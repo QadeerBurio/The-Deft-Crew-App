@@ -1,7 +1,7 @@
 // app/src/resume/resumeV2.js
 // Plan P3a (flag resumeV2): the builder's order per track, the new sections' steps, "build from my tdc profile",
 // the one-page estimate and "~N min left". Pure functions (tested in tests/app/resume-v2.test.js).
-// Flag off: none of this is used; the builder keeps its 7 steps in today's order.
+// Flag off: none of this is used; the builder keeps the seven core steps.
 import { trackOf } from "../utils/resumeRules";
 
 // the builder's own steps are 1..7 (ResumeBuilder.js); the new sections (P3-3) get their own ids
@@ -13,15 +13,15 @@ export const EXTRA_STEPS = Object.freeze({
 });
 export const KEY_TO_ID = Object.freeze({ personal: 1, education: 2, experience: 3, projects: 4, certifications: 5, summary: 6, skills: 7, activities: 8, volunteering: 9, awards: 10, languages: 11 });
 
-// P3-3 orders. Fresher: what a student has first, experience last and optional. Experienced: today's 7, then the
+// P3-3 orders. Fresher: what a student has first, experience last and optional. Experienced: the seven core steps, then the
 // new sections as optional extras.
 export const ORDER = Object.freeze({
-  fresher: Object.freeze([1, 2, 4, 8, 9, 7, 10, 5, 11, 6, 3]),
+  fresher: Object.freeze([1, 2, 4, 8, 9, 10, 5, 11, 6, 7, 3]),
   experienced: Object.freeze([1, 2, 3, 4, 5, 6, 7, 11, 10, 8]),
   legacy: Object.freeze([1, 2, 3, 4, 5, 6, 7]),
 });
 
-/** the builder's step ids in order (flag off: today's 1..7) */
+/** the builder's step ids in order (flag off: the seven core steps) */
 export function stepOrder(resume, v2) {
   if (!v2) return ORDER.legacy;
   return trackOf(resume) === "fresher" ? ORDER.fresher : ORDER.experienced;

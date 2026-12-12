@@ -1,3 +1,4 @@
+import LoadingRing from "../ui/LoadingRing";
 import React, { useState, useContext, useRef, useEffect } from "react";
 import {
   View,
@@ -7,7 +8,6 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Image,
@@ -416,7 +416,7 @@ export default function PaymentScreen({ navigation }) {
                 >
                   {loading ? (
                     <View style={styles.loadingContainer}>
-                      <ActivityIndicator color={T.white} size="small" />
+                      <LoadingRing color={T.white} size="small" />
                       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.submitBtnText}>PROCESSING...</Text>
                     </View>
                   ) : (

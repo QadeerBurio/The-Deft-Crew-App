@@ -1,8 +1,9 @@
 // app/src/screens/Resume/ResumeTemplate.js — pick one of the five ATS templates. Each card is the student's own
 // resume in that template (the same HTML as the PDF, scaled down), so what they pick is what they get in the
 // preview, the PDF and when sharing. "use this template" saves it (works offline) and opens the preview.
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useContext } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Dimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -86,7 +87,7 @@ const ResumeTemplateScreen = () => {
           accessibilityLabel="use this template"
           accessibilityState={{ busy: apply.running }}
         >
-          {apply.running ? <ActivityIndicator color={T.ink} /> : <Text style={styles.ctaText} maxFontSizeMultiplier={M}>use this template</Text>}
+          {apply.running ? <LoadingRing color={T.ink} /> : <Text style={styles.ctaText} maxFontSizeMultiplier={M}>use this template</Text>}
         </TouchableOpacity>
       </View>
     </SafeAreaView>

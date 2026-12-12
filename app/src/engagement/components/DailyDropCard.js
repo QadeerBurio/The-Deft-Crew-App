@@ -1,13 +1,13 @@
 // app/src/engagement/components/DailyDropCard.js
 // Modern · compact · even-width options · animated vote bars · deep link to content
 
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   Alert,
   Animated,
   Platform,
@@ -496,7 +496,7 @@ export default function DailyDropCard({ variant } = {}) {
       {/* Busy */}
       {busy && (
         <View style={styles.busyWrap}>
-          <ActivityIndicator size="small" color={GOLD_DARK} />
+          <LoadingRing size="small" />
         </View>
       )}
 

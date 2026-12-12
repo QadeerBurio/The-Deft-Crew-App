@@ -90,6 +90,11 @@ export const COLORS = {
   success: T.success,
   warning: T.yellow,
 };
+export function eventCityLabel(value) {
+  if (typeof value !== "string") return "";
+  return value.split(",")[0].trim().replace(/\s+/g, " ").replace(/ (?:city|district)$/i, "");
+}
+
 export const formatCategoryLabel = (cat) => (cat === "All" ? "All" : cat);
 // ─── Real data only ──────────────────────────────────────────────────────
 // The Event model fills empty fields with placeholders (date "TBA", location

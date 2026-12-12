@@ -1,10 +1,11 @@
 // FeedScreen.js - Complete with back icon on header left, tdc logo centered
 
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useContext, useMemo } from "react";
 import {
   View, Text, StyleSheet, StatusBar,
   FlatList, TouchableOpacity, Platform, TextInput,
-  LayoutAnimation, ActivityIndicator, RefreshControl, Keyboard,
+  LayoutAnimation, RefreshControl, Keyboard,
   Animated, Dimensions, Alert, AppState
 } from "react-native";
 import RemoteImage from "../../ui/RemoteImage";
@@ -485,7 +486,7 @@ export default function FeedScreen({ navigation, feedCreateRef }) {
     if (!isLoadingMore) return <View style={styles.footerEnd}><Text style={styles.footerEndText}>{"you're all caught up"}<Text style={{ color: T.yellow }}>.</Text></Text></View>;
     return (
       <View style={styles.footerLoader}>
-        <ActivityIndicator size="small" color={T.ink} />
+        <LoadingRing size="small" />
         <Text style={styles.loadingText}>loading more…</Text>
       </View>
     );

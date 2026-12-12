@@ -11,8 +11,9 @@
 //   F send: attach the version to your application for that job (the employer sees exactly this one)
 //   G versions: your approved versions, export as PDF, delete one you never sent
 // Route params: { jobId, jobTitle } from a job's details, { view: "versions" }, or nothing.
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, TouchableOpacity, TextInput, Switch, ActivityIndicator, Alert, StyleSheet, Modal } from "react-native";
+import { View, Text, TouchableOpacity, TextInput, Switch, Alert, StyleSheet, Modal } from "react-native";
 import { WebView } from "react-native-webview";
 import { TEMPLATES, renderResumeHTML } from "../../services/templateService";
 import { makeResumePdf, saveResumePdf } from "../../utils/resumeFiles";
@@ -123,7 +124,14 @@ export default function ResumeStudio({ route, navigation }) {
   const jobId = params.jobId || null;
   const jobTitle = params.jobTitle || "";
 
-  const loadVersions = useCallback(() => studioApi.versions().then(setVersions).catch((e) => { setVersions([]); setMessage(e.message); }), []);
+  const loadVersions = useCallback(() => {
+    setVersions(null);
+    setMessage("");
+    return studioApi.versions().then(setVersions).catch((e) => {
+      setVersions([]);
+      setMessage(e?.message || "Couldn't load your versions. Try again.");
+    });
+  }, []);
   const showDraft = (d) => {
     setDraft(d);
     setLabel(d.defaultLabel || (d.target?.title ? `${d.target.title}` : ""));
@@ -286,11 +294,11 @@ export default function ResumeStudio({ route, navigation }) {
       {children}
     </View>
   );
-  if (enabled === null) return frame(<View style={styles.center}><ActivityIndicator color={T.ink} accessibilityLabel="loading" /></View>);
+  if (enabled === null) return frame(<View style={styles.center}><LoadingRing accessibilityLabel="loading" /></View>);
   if (!enabled) return frame(<View style={styles.center}><Text style={styles.muted} maxFontSizeMultiplier={M}>resume studio isn&apos;t available for your account yet.</Text></View>);
 
   return frame(
-    <KeyboardAwareScrollView style={styles.screen} contentContainerStyle={{ padding: 16, paddingBottom: 40 + insets.bottom }} bottomOffset={24} keyboardShouldPersistTaps="handled">
+    <KeyboardAwareScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]} bottomOffset={24} keyboardShouldPersistTaps="handled">
       <View style={styles.tabs} accessibilityRole="tablist">
         <Tab label="tailor" on={step !== "versions"} onPress={() => setStep(draft ? (draft.status === "approved" ? "approved" : "review") : "start")} />
         <Tab label="my versions" on={step === "versions"} onPress={() => { setStep("versions"); loadVersions(); }} />
@@ -300,23 +308,32 @@ export default function ResumeStudio({ route, navigation }) {
 
       {step === "start" && (
         <View>
-          <Text style={styles.h1} accessibilityRole="header" maxFontSizeMultiplier={M}>{jobId ? `tailor for ${jobTitle || "this job"}` : "tailor for a job"}</Text>
-          <Text style={styles.muted} maxFontSizeMultiplier={M}>we only reword and reorder what&apos;s already in your resume. you review every change; nothing is added without you.</Text>
-          <Text style={styles.h2} maxFontSizeMultiplier={M}>your resume</Text>
-          {resumes.length === 0 && <Text style={styles.muted} maxFontSizeMultiplier={M}>build or upload a resume first.</Text>}
-          {resumes.map((r) => (
-            <TouchableOpacity key={r._id} style={[styles.option, resumeId === r._id && styles.optionOn]} onPress={() => setResumeId(r._id)} accessibilityRole="radio" accessibilityState={{ checked: resumeId === r._id }} accessibilityLabel={`resume ${r.title || r.professionalSummary?.title || "untitled"}`}>
-              <Ionicons name={resumeId === r._id ? "radio-button-on" : "radio-button-off"} size={20} color={T.ink} />
-              <Text style={styles.body} maxFontSizeMultiplier={M}>{r.title || r.professionalSummary?.title || "untitled resume"}</Text>
-            </TouchableOpacity>
-          ))}
+          <View style={styles.hero}>
+            <View style={styles.heroIcon}><Ionicons name="briefcase-outline" size={21} color={T.ink} /></View>
+            <View style={styles.heroCopy}>
+              <Text style={styles.heroTitle} accessibilityRole="header" maxFontSizeMultiplier={M}>{jobId ? `Tailor for ${jobTitle || "this job"}` : "Tailor for a job"}</Text>
+              <Text style={styles.muted} maxFontSizeMultiplier={M}>Choose a resume and a role, then review the suggested changes before approving a version.</Text>
+            </View>
+          </View>
+          <View style={styles.card}>
+            <Text style={styles.panelTitle} maxFontSizeMultiplier={M}>Choose a resume</Text>
+            {resumes.length === 0 && <Text style={styles.muted} maxFontSizeMultiplier={M}>build or upload a resume first.</Text>}
+            {resumes.map((r) => (
+              <TouchableOpacity key={r._id} style={[styles.option, resumeId === r._id && styles.optionOn]} onPress={() => setResumeId(r._id)} accessibilityRole="radio" accessibilityState={{ checked: resumeId === r._id }} accessibilityLabel={`resume ${r.title || r.professionalSummary?.title || "untitled"}`}>
+                <Ionicons name={resumeId === r._id ? "radio-button-on" : "radio-button-off"} size={20} color={T.ink} />
+                <Text style={styles.body} maxFontSizeMultiplier={M}>{r.title || r.professionalSummary?.title || "untitled resume"}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
           {!jobId && (
-            <View>
-              <Text style={styles.h2} maxFontSizeMultiplier={M}>the job</Text>
-              <TextInput style={styles.inputLine} value={pasteTitle} onChangeText={setPasteTitle} placeholder="job title" placeholderTextColor={T.textFaint} accessibilityLabel="job title" maxFontSizeMultiplier={M} />
-              <TextInput style={styles.inputLine} value={pasteCompany} onChangeText={setPasteCompany} placeholder="company (optional)" placeholderTextColor={T.textFaint} accessibilityLabel="company" maxFontSizeMultiplier={M} />
-              <TextInput style={styles.input} value={pasteText} onChangeText={setPasteText} multiline placeholder="paste the job description" placeholderTextColor={T.textFaint} accessibilityLabel="job description" maxFontSizeMultiplier={M} />
-              <Text style={styles.muted} maxFontSizeMultiplier={M}>a pasted job isn&apos;t linked to a tdc application.</Text>
+            <View style={styles.card}>
+              <Text style={styles.panelTitle} maxFontSizeMultiplier={M}>Job details</Text>
+              <Text style={styles.fieldLabel} maxFontSizeMultiplier={M}>Job title</Text>
+              <TextInput style={styles.inputLine} value={pasteTitle} onChangeText={setPasteTitle} placeholder="e.g. Marketing intern" placeholderTextColor={T.textFaint} accessibilityLabel="job title" maxFontSizeMultiplier={M} />
+              <Text style={styles.fieldLabel} maxFontSizeMultiplier={M}>Company (optional)</Text>
+              <TextInput style={styles.inputLine} value={pasteCompany} onChangeText={setPasteCompany} placeholder="e.g. Acme" placeholderTextColor={T.textFaint} accessibilityLabel="company" maxFontSizeMultiplier={M} />
+              <Text style={styles.fieldLabel} maxFontSizeMultiplier={M}>Job description</Text>
+              <TextInput style={styles.input} value={pasteText} onChangeText={setPasteText} multiline placeholder="Paste the responsibilities and requirements" placeholderTextColor={T.textFaint} accessibilityLabel="job description" maxFontSizeMultiplier={M} />
             </View>
           )}
           <View style={styles.actions}><Button primary label="tailor my resume" disabled={busy || !resumeId} onPress={startTailoring} /></View>
@@ -339,7 +356,7 @@ export default function ResumeStudio({ route, navigation }) {
 
       {step === "working" && (
         <View style={styles.center} accessibilityLiveRegion="polite">
-          <ActivityIndicator color={T.ink} />
+          <LoadingRing />
           <Text style={styles.body} maxFontSizeMultiplier={M}>{progress === "running" ? "tailoring your resume…" : "starting…"}</Text>
           <Text style={styles.muted} maxFontSizeMultiplier={M}>you can leave this screen; your draft will be waiting.</Text>
           <Button label="cancel" onPress={() => { cancelled.current.cancelled = true; setStep("start"); }} />
@@ -518,15 +535,32 @@ export default function ResumeStudio({ route, navigation }) {
 
       {step === "versions" && (
         <View>
-          <Text style={styles.h1} accessibilityRole="header" maxFontSizeMultiplier={M}>my versions</Text>
-          {versions === null && <ActivityIndicator color={T.ink} accessibilityLabel="loading" />}
-          {versions?.length === 0 && <Text style={styles.muted} maxFontSizeMultiplier={M}>no approved versions yet.</Text>}
+          <View style={styles.hero}>
+            <View style={styles.heroIcon}><Ionicons name="layers-outline" size={21} color={T.ink} /></View>
+            <View style={styles.heroCopy}>
+              <Text style={styles.heroTitle} accessibilityRole="header" maxFontSizeMultiplier={M}>My versions</Text>
+              <Text style={styles.muted} maxFontSizeMultiplier={M}>Find your approved resumes and download a PDF for the role you tailored it for.</Text>
+            </View>
+          </View>
+          {versions === null && <View style={styles.card}><LoadingRing accessibilityLabel="loading" /></View>}
+          {versions?.length === 0 && !message && (
+            <View style={styles.emptyVersions}>
+              <Ionicons name="folder-open-outline" size={27} color={T.textMuted} />
+              <Text style={styles.panelTitle} maxFontSizeMultiplier={M}>No approved versions yet</Text>
+              <Text style={[styles.muted, styles.emptyCopy]} maxFontSizeMultiplier={M}>Tailor and approve a resume to see it here.</Text>
+              <Button primary label="tailor for a job" onPress={() => setStep(draft ? (draft.status === "approved" ? "approved" : "review") : "start")} />
+            </View>
+          )}
+          {message && versions?.length === 0 && <View style={styles.actions}><Button label="retry loading versions" text="try again" onPress={loadVersions} /></View>}
           {versions?.map((v) => (
             <View key={v.id} style={styles.card}>
-              <Text style={styles.title} maxFontSizeMultiplier={M}>{v.label || "tailored resume"}</Text>
+              <View style={styles.versionHeading}>
+                <View style={styles.versionIcon}><Ionicons name="document-text-outline" size={18} color={T.ink} /></View>
+                <Text style={styles.title} maxFontSizeMultiplier={M}>{v.label || "Tailored resume"}</Text>
+              </View>
               <Text style={styles.muted} maxFontSizeMultiplier={M}>{v.target?.kind === "pasted" ? "pasted job" : "tdc job"} · approved {new Date(v.approvedAt).toLocaleDateString()}{v.usedInApplication ? " · sent with an application, kept 2 years" : ""}</Text>
               <View style={styles.actions}>
-                <Button label={`download ${v.label || "version"}`} text="download pdf" disabled={pdfAction.running} onPress={() => studioApi.version(v.id).catch(() => null).then((full) => (APP_TEMPLATES.includes(full?.templateId) && full?.content
+                <Button primary label={`download ${v.label || "version"}`} text="Download PDF" icon="download-outline" disabled={pdfAction.running} onPress={() => studioApi.version(v.id).catch(() => null).then((full) => (APP_TEMPLATES.includes(full?.templateId) && full?.content
                   ? pdfAction.run(() => saveInTemplate(full.content, full.templateId, v.label))
                   : confirmExport(full?.pdf, () => pdfAction.run(() => openPdf(`versions/${v.id}/export.pdf`, v.label || "resume")))))} />
                 {v.deletable && <Button label={`delete ${v.label || "version"}`} text="delete" disabled={removeAction.running} onPress={() => Alert.alert("delete this version?", "you can't undo this.", [{ text: "no" }, { text: "yes", onPress: () => removeAction.run(() => studioApi.deleteVersion(v.id).then(loadVersions)) }])} />}
@@ -694,9 +728,10 @@ function Tab({ label, on, onPress }) {
   );
 }
 
-function Button({ label, text, onPress, primary, disabled }) {
+function Button({ label, text, onPress, primary, disabled, icon }) {
   return (
     <TouchableOpacity onPress={onPress} disabled={disabled} style={[styles.btn, primary && styles.btnPrimary, disabled && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }}>
+      {icon && <Ionicons name={icon} size={16} color={T.ink} />}
       <Text style={[styles.btnText, primary && styles.btnTextPrimary]} maxFontSizeMultiplier={M}>{text || label}</Text>
     </TouchableOpacity>
   );
@@ -718,11 +753,20 @@ const styles = StyleSheet.create({
   sideText: { fontFamily: F.body, fontSize: 13, color: T.ink, marginTop: 2 },
   screen: { flex: 1, backgroundColor: T.paper },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
-  tabs: { flexDirection: "row", gap: 8, marginBottom: 10 },
-  tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, backgroundColor: T.sand, minHeight: 36, justifyContent: "center" },
-  tabOn: { backgroundColor: T.ink },
+  content: { paddingHorizontal: 14, paddingTop: 8 },
+  hero: { flexDirection: "row", alignItems: "center", gap: 10, padding: 13, borderRadius: 16, backgroundColor: T.yellowSoft },
+  heroIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: T.yellow },
+  heroCopy: { flex: 1, minWidth: 0 },
+  heroTitle: { fontFamily: F.heading, fontSize: 20, color: T.ink },
+  panelTitle: { fontFamily: F.headingBold, fontSize: 16, color: T.ink },
+  fieldLabel: { fontFamily: F.bodySemi, fontSize: 13, color: T.ink, marginTop: 10 },
+  emptyVersions: { alignItems: "center", gap: 8, padding: 18, marginTop: 12, borderWidth: 1, borderColor: T.line, borderRadius: 16, backgroundColor: T.card },
+  emptyCopy: { textAlign: "center" },
+  tabs: { flexDirection: "row", gap: 5, marginBottom: 12, backgroundColor: T.sand, padding: 4, borderRadius: 14 },
+  tab: { flex: 1, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 11, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  tabOn: { backgroundColor: T.yellow },
   tabText: { fontFamily: F.bodySemi, fontSize: 13, color: T.ink },
-  tabTextOn: { color: T.white },
+  tabTextOn: { fontFamily: F.bodyBold },
   h1: { fontFamily: F.heading, fontSize: 20, color: T.ink, marginTop: 4 },
   h2: { fontFamily: F.heading, fontSize: 16, color: T.ink, marginTop: 16, marginBottom: 6 },
   title: { fontFamily: F.bodyBold, fontSize: 15, color: T.ink, flex: 1 },
@@ -739,13 +783,15 @@ const styles = StyleSheet.create({
   pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   pillText: { fontFamily: F.bodyBold, fontSize: 11.5, color: T.ink },
   option: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.card, marginTop: 6, minHeight: 44 },
-  optionOn: { borderColor: T.ink },
+  optionOn: { borderColor: T.yellow, backgroundColor: T.yellowSoft },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10, minHeight: 44 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
-  btn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.card, minHeight: 44, justifyContent: "center" },
-  btnPrimary: { backgroundColor: T.ink, borderColor: T.ink },
+  versionHeading: { flexDirection: "row", alignItems: "center", gap: 8 },
+  versionIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: T.yellowSoft },
+  btn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.card, minHeight: 44, justifyContent: "center" },
+  btnPrimary: { backgroundColor: T.yellow, borderColor: T.yellow },
   btnText: { fontFamily: F.bodySemi, fontSize: 13.5, color: T.ink },
-  btnTextPrimary: { color: T.white },
+  btnTextPrimary: { fontFamily: F.bodyBold },
   input: { minHeight: 90, borderWidth: 1, borderColor: T.line, borderRadius: 14, padding: 10, fontFamily: F.body, fontSize: 14, color: T.ink, textAlignVertical: "top", marginTop: 6, backgroundColor: T.card },
   inputLine: { minHeight: 44, borderWidth: 1, borderColor: T.line, borderRadius: 14, paddingHorizontal: 10, fontFamily: F.body, fontSize: 14, color: T.ink, marginTop: 6, backgroundColor: T.card },
 });

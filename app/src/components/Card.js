@@ -1,6 +1,7 @@
 // ==================== PremiumMemberCard.js (CLEAN BANK-GRADE V4) ====================
 // No shadow overlay · crisp card · gold accents · tight layout
 
+import LoadingRing from "../ui/LoadingRing";
 import React, { useState, useEffect, useRef, useContext, useCallback } from "react";
 import {
   StyleSheet,
@@ -13,7 +14,6 @@ import {
   Dimensions,
   ScrollView,
   Animated,
-  ActivityIndicator,
   Image,
   Platform,
   PermissionsAndroid,
@@ -488,7 +488,7 @@ export default function PremiumMemberCard() {
         edges={["top", "bottom"]}
       >
         <StatusBar barStyle="dark-content" backgroundColor={WHITE} />
-        <ActivityIndicator size="large" color={GOLD} />
+        <LoadingRing size="large" />
         <Text style={styles.loadingText}>loading card...</Text>
       </SafeAreaView>
     );
@@ -579,7 +579,7 @@ export default function PremiumMemberCard() {
             </View>
           ) : paymentStatus === "Pending Verification" ? (
             <View style={styles.statusPending}>
-              <ActivityIndicator size="small" color={GOLD_DARK} />
+              <LoadingRing size="small" />
               <Text style={styles.statusPendingText}>
                 waiting for verification
               </Text>
@@ -633,7 +633,7 @@ export default function PremiumMemberCard() {
             activeOpacity={0.85}
           >
             {downloading ? (
-              <ActivityIndicator size="small" color={isVip ? BLACK : MUTED} />
+              <LoadingRing size="small" color={isVip ? BLACK : MUTED} />
             ) : (
               <>
                 <Ionicons

@@ -1,9 +1,9 @@
+import LoadingRing from "../ui/LoadingRing";
 import { useContext } from "react";
 import {
   View,
   Text,
   StyleSheet,
-  ActivityIndicator,
   TouchableOpacity,
   Image,
 } from "react-native";
@@ -20,7 +20,7 @@ const navigation = useNavigation();
   if (!user) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={T.ink} />
+        <LoadingRing size="large" />
       </View>
     );
   }

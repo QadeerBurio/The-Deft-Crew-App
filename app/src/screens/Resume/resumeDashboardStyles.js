@@ -483,6 +483,13 @@ export const styles = StyleSheet.create({
     marginTop: 12,
   },
   buildResumeButtonText: { color: T.yellow, fontSize: 14, fontFamily: F.bodySemi },
+  jobCityOptions: { gap: 6, marginTop: 10 },
+  jobCityTrigger: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 46, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: T.yellowSoft, borderColor: T.line, borderWidth: 1 },
+  jobCityMenu: { padding: 4, gap: 2, borderRadius: 14, backgroundColor: T.card, borderColor: T.line, borderWidth: 1 },
+  jobCityOption: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 10 },
+  jobCityOptionOn: { backgroundColor: T.yellowSoft },
+  jobCityLabel: { fontFamily: F.bodySemi, fontSize: 14, color: T.ink },
+  jobCityLabelFill: { flex: 1 },
   recommendationsLoading: { padding: 30, alignItems: 'center' },
   retryButton: {
     backgroundColor: T.yellow,
@@ -566,13 +573,11 @@ export const styles = StyleSheet.create({
 });
 // ─── Resume dashboard design layout ──────────────────────────────────
 export const RD = StyleSheet.create({
-  studio: { padding: 16, borderRadius: 22, backgroundColor: T.card, borderWidth: 1, borderColor: T.line },
-  studioTitle: { fontFamily: F.bodyBold, fontSize: 15, color: T.ink },
-  studioText: { fontFamily: F.body, fontSize: 13, color: T.textMuted, marginTop: 4 },
-  studioRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  studioBtn: { minHeight: 44, paddingHorizontal: 16, borderRadius: 14, backgroundColor: T.ink, justifyContent: 'center' },
-  studioBtnLight: { backgroundColor: T.card, borderWidth: 1, borderColor: T.line },
-  studioBtnText: { fontFamily: F.bodySemi, fontSize: 13.5, color: T.white },
+  feedbackCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: T.yellowSoft, borderWidth: 1, borderColor: T.yellow },
+  feedbackIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: T.yellow },
+  feedbackCopy: { flex: 1 },
+  feedbackTitle: { fontFamily: F.headingBold, color: T.ink, fontSize: 16 },
+  feedbackDetail: { fontFamily: F.body, color: T.textMuted, fontSize: 13, marginTop: 2 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, backgroundColor: T.paper },
   hello: { fontFamily: F.bodySemi, fontSize: 13.5, color: T.textMuted },
   title: { fontFamily: F.heading, fontSize: 24, color: T.ink },

@@ -13,7 +13,7 @@
 
 export const ROOT = ["Splash", "Drawer", "CommunityGuidelines", "Signup", "SignupVerify", "Login", "ForgotPassword", "VerifyOTP", "ResetPassword", "LegalTerms", "LegalPrivacy", "Resume", "OrganizerHome", "OrganizerAccount"];
 export const DRAWER = ["HomeTabs", "Profile", "Dashboard"];
-export const HOME_STACK = ["HomeTabs", "University", "ContactUs", "Home", "BrandOffers", "Points", "WhyPoints", "How It Works", "About", "Terms & Conditions", "Privacy Policy", "Disclaimer", "FAQ", "Career", "JobDetails", "JobApplicationForm", "ResumeStudio", "TDCCareers", "MyApplications", "Booking", "Exchange", "AdmissionDetail", "SavedDeadlines", "ApplicationForm", "Payment", "Card", "DigitalBadge", "MainCharacter", "DeftPro", "FounderCircle", "SocialStack", "Social", "Messages", "MessagesScreen", "ChatDetailScreen", "UserProfile", "PostDetailScreen", "CreatePostScreen", "FeedScreen", "Notifications", "SocialNotifications", "SettingsScreen", "YourAccount", "SecurityAndAccess", "PrivacyAndSafety", "HelpCenter", "EditProfileScreen", "ChangePassword", "BlockedUsers", "Terrms", "Guideline", "Events", "EventTicket", "ProfileScreen", "ProfileDetails", "MyDiscountScreen", "Explore", "Brands", "SurpriseBoxes", "Badges", "Travelling", "Rewards", "NotificationSettings", "OfferScreen", "AmbassadorIntro", "AmbassadorApply", "AmbassadorHub"];
+export const HOME_STACK = ["HomeTabs", "University", "ContactUs", "Home", "BrandOffers", "Points", "WhyPoints", "How It Works", "About", "Terms & Conditions", "Privacy Policy", "Disclaimer", "FAQ", "Career", "JobDetails", "JobApplicationForm", "JobApplications", "ResumeStudio", "TDCCareers", "MyApplications", "Booking", "Exchange", "AdmissionDetail", "SavedDeadlines", "ApplicationForm", "Payment", "Card", "DigitalBadge", "MainCharacter", "DeftPro", "FounderCircle", "SocialStack", "Social", "Messages", "MessagesScreen", "ChatDetailScreen", "UserProfile", "PostDetailScreen", "CreatePostScreen", "FeedScreen", "Notifications", "SocialNotifications", "SettingsScreen", "YourAccount", "SecurityAndAccess", "PrivacyAndSafety", "HelpCenter", "EditProfileScreen", "ChangePassword", "BlockedUsers", "Terrms", "Guideline", "Events", "EventTicket", "ProfileScreen", "ProfileDetails", "MyDiscountScreen", "Explore", "Brands", "SurpriseBoxes", "Badges", "Travelling", "Rewards", "NotificationSettings", "OfferScreen", "AmbassadorIntro", "AmbassadorApply", "AmbassadorHub"];
 export const TABS = ["Home", "Explore", "Social", "Campus", "Profile"];
 export const PROFILE = ["ProfileMain", "ProfileDetails", "MyDiscountScreen", "Card", "SettingScreen", "NotificationModal", "NotificationSettings", "Badges", "Rewards"];
 export const SKILLSHARE = ["SkillShareGate", "ProfileWelcome", "ProfileSetup", "ProfileSuccess", "ProfessionalProfile", "DashboardMain", "BrowseListings", "CreateListing", "ListingDetail", "NotificationSkillshare", "SelectListingTypeScreen", "CreateOffer", "ManageOffers", "MyOffers", "MyListings", "MatchChat", "InquiryChat", "ChatMatch", "SkillProfile", "MyPostsByType", "MyInquiries", "MyMatches", "Activity", "SkillProfileEdit"];
@@ -130,7 +130,7 @@ export const BACK = {
       University: "Home", ContactUs: "Home", Points: "Home", WhyPoints: "Points", "How It Works": "Home", About: "Home",
       "Terms & Conditions": "About", "Privacy Policy": "About", Disclaimer: "About", FAQ: "Home", Notifications: "Home",
       MainCharacter: "Home", DeftPro: "Home", FounderCircle: "Home",
-      Career: "Campus", JobDetails: "Career", JobApplicationForm: "JobDetails", TDCCareers: "Career", MyApplications: "Career",
+      Career: "Campus", JobDetails: "Career", JobApplicationForm: "JobDetails", JobApplications: "Career", TDCCareers: "Career", MyApplications: "Career",
       ResumeStudio: "Resume", Exchange: "Campus", ApplicationForm: "Exchange", AdmissionDetail: "Exchange", SavedDeadlines: "Exchange",
       Brands: "Explore", OfferScreen: "Brands", BrandOffers: "Brands", SurpriseBoxes: "Home",
       Events: "Explore", EventTicket: "Events", Travelling: "Explore", Booking: "Travelling", Payment: "Booking",
@@ -175,6 +175,8 @@ export const BACK = {
   },
   SOCIAL_TABS: { tabs: true },
 };
+
+export const RESUME_FULLSCREEN_ROUTES = ["Resume", ...BACK.RESUME.start, ...Object.keys(BACK.RESUME.parent)];
 
 /** the screen "back" leads to from `name` in navigator `nav` (a BACK key) when nothing is behind it; null = start / tab */
 export function backParent(nav, name) {

@@ -156,8 +156,8 @@ const card = (extra = {}) => ({
   const ex = H.read("app/src/components/ExchangeScreen.js");
   ok(/const \[admissionsOn, setAdmissionsOn\] = useState\(false\);/.test(ex) && /Admissions\.enabled\(\)\.then\(\(on\) => \{ if \(!live\) return; setAdmissionsOn\(!!on\); if \(on\) loadSaved\(\); \}\)/.test(ex), "study abroad: off until the flag says on; the saved list only then");
   ok(/if \(isGuest\) \{ setAdmissionsOn\(false\); return undefined; \}/.test(ex), "guests never see it");
-  ok(/\{admissionsOn && \(\s*<View style=\{EX\.tabs\}/.test(ex) && /right=\{admissionsOn \? <HeaderIconButton icon="bookmark-outline" label="saved deadlines"/.test(ex) && /\{admissionsOn \? \(\s*<TouchableOpacity\s*onPress=\{\(\) => toggleSave\('scholarship', item\._id\)\}/.test(ex), "the tab, the saved button and the scholarship bookmark are behind the flag");
-  ok(/<Ionicons name="arrow-forward" size=\{16\} color=\{T\.ink\} \/>/.test(ex), "flag off: the card's arrow as before");
+  ok(/\{admissionsOn && \(\s*<View style=\{EX\.tabs\}/.test(ex) && /right=\{admissionsOn \? <HeaderIconButton icon="bookmark-outline" label="saved deadlines"/.test(ex) && /\{admissionsOn && \(\s*<TouchableOpacity\s*onPress=\{\(\) => toggleSave\('scholarship', item\._id\)\}/.test(ex), "the tab, the saved button and the scholarship bookmark are behind the flag");
+  ok(/<Ionicons name="arrow-forward" size=\{16\} color=\{T\.ink\} \/>/.test(ex), "the details action shows an arrow with either flag setting");
   const routes = H.read("app/src/navigation/routes.js");
   const nav = H.read("app/src/navigation/DrawerNavigator.js");
   ok(/"Exchange", "AdmissionDetail", "SavedDeadlines"/.test(routes) && /AdmissionDetail: "Exchange", SavedDeadlines: "Exchange"/.test(routes), "routes: in the home stack, back goes to study abroad");

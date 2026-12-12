@@ -31,6 +31,7 @@ import {
 } from "@expo-google-fonts/dm-sans";
 
 import { NavigationContainer, DarkTheme } from "@react-navigation/native";
+import { color as T } from "./app/src/theme/tokens";
 import AuthProvider, { AuthContext } from "./app/src/context/AuthContext";
 import ChatProvider from "./app/src/context/ChatContext";
 import AppNavigator from "./app/src/navigation/AuthNavigator";
@@ -186,7 +187,7 @@ const queryClient = new QueryClient({
 
 const MyTheme = {
   ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: "#000000" },
+  colors: { ...DarkTheme.colors, background: T.paper },
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -392,7 +393,7 @@ function AppContent() {
 
       <ResumeProvider>
         <ChatProvider>
-          <StatusBar barStyle="light-content" backgroundColor="#000000" />
+          <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
           <View style={{ flex: 1 }}>
             {/* Q-4 (tabletLayout, off): on a tablet, a centred column of at most 600 pt; phones: no extra view */}
             <TabletFrame>
@@ -476,7 +477,7 @@ export default function App() {
   if (!appIsReady) return null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#000000" }} onLayout={hideSplash}>
+    <View style={{ flex: 1, backgroundColor: T.paper }} onLayout={hideSplash}>
     {/* fix/app-batch1: a render error anywhere shows "something went wrong" (try again / go home: the app remounts on
         Home) instead of a white screen; each screen also has its own boundary (navigators' screenLayout) */}
     <ErrorBoundary scope="root" onHome={() => {}}>

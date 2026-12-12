@@ -7,6 +7,7 @@
 //   ReadyCheck     "ready to send?": 6 checks before the preview / download; advises, never blocks
 import React, { useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import Button from "../../../ui/Button";
 import Chip from "../../../ui/Chip";
 import Sheet from "../../../ui/Sheet";
@@ -21,7 +22,7 @@ const RULE_NAMES = { order: "newest first", capitals: "capital letters", bullets
 const show = (v) => (Array.isArray(v) ? v.join(" · ") : String(v == null ? "" : v)) || "(empty)";
 const errText = (e) => (e?.response?.status === 429 ? "that's a lot of requests. try again in a few minutes." : "the coach couldn't help right now. try again.");
 
-export function CoachSummary({ programme, university, targetRole, strengths = [], skills = [], onPick }) {
+export function CoachSummary({ programme, university, targetRole, strengths = [], skills = [], onPick, leadingAction }) {
   const [out, setOut] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -31,7 +32,24 @@ export function CoachSummary({ programme, university, targetRole, strengths = []
   };
   return (
     <View style={s.box}>
-      <Button title="write my summary" variant="accent" onPress={run} loading={busy} disabled={busy} accessibilityLabel="write my summary" />
+      <View style={s.actionRow}>
+        {leadingAction && <View style={s.actionSlot}>{leadingAction}</View>}
+        <View style={leadingAction ? s.actionSlot : undefined}>
+          <Button
+            variant="secondary"
+            size="small"
+            full={!!leadingAction}
+            style={[s.compactAction, leadingAction && s.pairedAction]}
+            icon={<Ionicons name="create-outline" size={16} color={T.ink} />}
+            onPress={run}
+            loading={busy}
+            disabled={busy}
+            accessibilityLabel="write my summary"
+          >
+            <Text style={s.actionLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>Write my summary</Text>
+          </Button>
+        </View>
+      </View>
       {!!err && <Text style={s.err} maxFontSizeMultiplier={MAX_FONT_SCALE}>{err}</Text>}
       {(out?.questions || []).map((q) => <Text key={q.key} style={s.note} maxFontSizeMultiplier={MAX_FONT_SCALE}>{q.text}</Text>)}
       {!!out?.suggestions?.length && <SuggestionList key={out.suggestions.join("|")} items={out.suggestions} single keepLabel="use this" onKeep={(t) => onPick?.(t)} />}
@@ -39,7 +57,7 @@ export function CoachSummary({ programme, university, targetRole, strengths = []
   );
 }
 
-export function CoachSkills({ resume, programme, targetRole, io }) {
+export function CoachSkills({ resume, programme, targetRole, io, leadingAction }) {
   const [out, setOut] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -58,7 +76,24 @@ export function CoachSkills({ resume, programme, targetRole, io }) {
   };
   return (
     <View style={s.box}>
-      <Button title="suggest my skills" variant="accent" onPress={run} loading={busy} disabled={busy} accessibilityLabel="suggest my skills" />
+      <View style={s.actionRow}>
+        {leadingAction && <View style={s.actionSlot}>{leadingAction}</View>}
+        <View style={leadingAction ? s.actionSlot : undefined}>
+          <Button
+            variant="secondary"
+            size="small"
+            full={!!leadingAction}
+            style={[s.compactAction, leadingAction && s.pairedAction]}
+            icon={<Ionicons name="bulb-outline" size={16} color={T.ink} />}
+            onPress={run}
+            loading={busy}
+            disabled={busy}
+            accessibilityLabel="suggest my skills"
+          >
+            <Text style={s.actionLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>Suggest my skills</Text>
+          </Button>
+        </View>
+      </View>
       {!!err && <Text style={s.err} maxFontSizeMultiplier={MAX_FONT_SCALE}>{err}</Text>}
       {(out?.questions || []).map((q) => <Text key={q.key} style={s.note} maxFontSizeMultiplier={MAX_FONT_SCALE}>{q.text}</Text>)}
       {!!out?.suggestions?.length && (
@@ -184,6 +219,11 @@ export function ReadyCheck({ visible, items = [], loading, onContinue, onClose }
 export { readyChecklist };
 
 const s = StyleSheet.create({
+  actionRow: { flexDirection: "row", gap: 8, alignItems: "stretch" },
+  actionSlot: { flex: 1, minWidth: 0 },
+  pairedAction: { borderWidth: 1, borderColor: T.yellow },
+  actionLabel: { flexShrink: 1, color: T.ink, fontFamily: F.bodyBold, fontSize: 13 },
+  compactAction: { height: "auto", minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: T.yellowSoft },
   box: { marginTop: 12, marginBottom: 8 },
   bar: { marginBottom: 10 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },

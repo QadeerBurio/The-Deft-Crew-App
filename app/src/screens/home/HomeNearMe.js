@@ -1,3 +1,4 @@
+import { publishJobsCity } from "../../services/jobsDeviceCity";
 // app/src/screens/home/HomeNearMe.js
 // The "near me" slot on Home (tdc-full-redesign/NEAR_ME_SPEC.md §3).
 //   granted + /brands/nearby has brands with a distance → "near me.", "1.2 km · food"
@@ -51,6 +52,7 @@ export default function HomeNearMe({ signedIn, userId, allDeals, dealsLoading, s
   const [city] = useSelectedCity();
   const [perm, setPerm] = useState(null); // null (checking) | "undetermined" | "granted" | "denied"
   const [coords, setCoords] = useState(null); // { lat, lng } rounded to 3 decimals
+  const [positionVersion, setPositionVersion] = useState(0);
   const [positionFailed, setPositionFailed] = useState(false);
   const lastLocAtRef = useRef(0);
   const mountedRef = useRef(true);
@@ -95,6 +97,7 @@ export default function HomeNearMe({ signedIn, userId, allDeals, dealsLoading, s
       if (typeof acc === "number" && acc > minAccuracyM) return false;
       if (maxAgeMs && typeof pos.timestamp === "number" && Date.now() - pos.timestamp > maxAgeMs) return false;
       setCoords({ lat: round3(pos.coords.latitude), lng: round3(pos.coords.longitude) });
+      setPositionVersion((value) => value + 1);
       setPositionFailed(false);
       return true;
     };
@@ -131,6 +134,21 @@ export default function HomeNearMe({ signedIn, userId, allDeals, dealsLoading, s
       if (positionFailed || Date.now() - lastLocAtRef.current >= LOCATION_TTL_MS) readPosition();
     }, [signedIn, perm, readPosition, positionFailed])
   );
+
+  const lat = coords?.lat;
+  const lng = coords?.lng;
+  useEffect(() => {
+    if (!signedIn || !userId || perm !== "granted") {
+      publishJobsCity(userId, "");
+      return;
+    }
+    if (lat == null || lng == null) return;
+    let active = true;
+    Location.reverseGeocodeAsync({ latitude: lat, longitude: lng }).then(([address]) => {
+      if (active) publishJobsCity(userId, address?.isoCountryCode === "PK" ? (address.city || address.subregion || "") : "");
+    }).catch(() => { if (active) publishJobsCity(userId, ""); });
+    return () => { active = false; };
+  }, [signedIn, userId, perm, lat, lng, positionVersion]);
 
   const nearby = useQuery({
     queryKey: NEARBY_KEY(userId, coords?.lat, coords?.lng),

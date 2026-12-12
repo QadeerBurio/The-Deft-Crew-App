@@ -2,8 +2,9 @@
 // Step 2 of the resume builder (education), moved unchanged out of ResumeBuilder.js (P3a split-only).
 // The builder passes the state and helpers this step uses in one object.
 // Keyboard: rendered inside the builder's KeyboardAwareScrollView (the focused field scrolls above the keyboard).
+import LoadingRing from "../../../ui/LoadingRing";
 import React from 'react';
-import { ActivityIndicator, Alert, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { color as T, MAX_FONT_SCALE } from '../../../theme/tokens';
 import { indexOfKey, keyOf, styles } from './builderShared';
@@ -165,9 +166,12 @@ export default function renderStep2(ctx) {
         )}
 
         <TouchableOpacity style={styles.yellowButton} onPress={handleAddEducation} disabled={saveItem.running} accessibilityRole="button" accessibilityLabel={editingEduIndex !== null ? 'update education' : 'add education'} accessibilityState={{ busy: saveItem.running }}>
-          {saveItem.running ? <ActivityIndicator color={T.ink} size="small" /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>
+          {saveItem.running ? <LoadingRing color={T.ink} size="small" /> : <>
+            <Ionicons name="add-circle-outline" size={17} color={T.ink} />
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>
             {editingEduIndex !== null ? 'Update Education' : 'Add Education'}
-          </Text>}
+          </Text>
+          </>}
         </TouchableOpacity>
       </View>
     );

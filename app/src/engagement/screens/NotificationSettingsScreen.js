@@ -1,4 +1,5 @@
 // app/src/engagement/screens/NotificationSettingsScreen.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
@@ -8,7 +9,6 @@ import {
   ScrollView,
   TouchableOpacity,
   Linking,
-  ActivityIndicator,
   Animated,
   Platform,
   Alert,
@@ -393,7 +393,7 @@ export default function NotificationSettingsScreen() {
             activeOpacity={0.85}
           >
             {testing ? (
-              <ActivityIndicator color={DARK} />
+              <LoadingRing color={DARK} />
             ) : (
               <>
                 <Ionicons name="paper-plane" size={16} color={DARK} />

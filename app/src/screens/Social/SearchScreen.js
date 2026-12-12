@@ -1,5 +1,6 @@
 // SearchScreen.js - Modern Design with Enhanced Animations & Student-Only Search
 
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useEffect, useRef, useContext, useCallback } from "react";
 import {
   View,
@@ -7,7 +8,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   FlatList,
-  ActivityIndicator,
   Animated,
   Dimensions,
   Keyboard,
@@ -987,7 +987,7 @@ export default function SearchScreen({ navigation }) {
     if (searchLoadingMore) {
       return (
         <View style={styles.searchFooterLoader}>
-          <ActivityIndicator size="small" color={COLORS.primary} />
+          <LoadingRing size="small" />
           <Text style={styles.searchFooterText}>loading more students...</Text>
         </View>
       );

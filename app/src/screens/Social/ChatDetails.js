@@ -1,9 +1,10 @@
 // ChatDetailScreen.js
+import LoadingRing from "../../ui/LoadingRing";
 import SafetyReport from "../../components/SafetyReport";
 import React, { useState, useEffect, useContext, useRef, useCallback, useMemo } from "react";
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput, FlatList,
-  Platform, Image, ActivityIndicator, StatusBar,
+  Platform, Image, StatusBar,
   Modal, Alert, Dimensions, Animated, Keyboard, Pressable,
   Vibration, KeyboardAvoidingView, BackHandler
 } from "react-native";
@@ -1193,7 +1194,7 @@ export default function ChatDetailScreen() {
 
           {uploading ? (
             <View style={styles.uploadBar}>
-              <ActivityIndicator size="small" color={C.dark} />
+              <LoadingRing size="small" />
               <Text style={styles.uploadText}>{uploadProgress}</Text>
             </View>
           ) : null}

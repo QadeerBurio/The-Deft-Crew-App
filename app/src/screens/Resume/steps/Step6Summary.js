@@ -2,15 +2,16 @@
 // Step 6 of the resume builder (summary), moved unchanged out of ResumeBuilder.js (P3a split-only).
 // The builder passes the state and helpers this step uses in one object.
 // Keyboard: rendered inside the builder's KeyboardAwareScrollView (the focused field scrolls above the keyboard).
+import LoadingRing from "../../../ui/LoadingRing";
 import React from 'react';
-import { ActivityIndicator, Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { INDUSTRIES, styles } from './builderShared';
 import { Ionicons } from '@expo/vector-icons';
 import { color as T, MAX_FONT_SCALE } from '../../../theme/tokens';
 import resumeApi from '../../../api/resumeApi';
 
 export default function renderStep6(ctx) {
-  const { aiSummary, currentResume, ensureResume, expandedIndustry, getTargetRoleFallback, handleSaveStep6, lastSummaryRef, requireAccount, roleSearchQuery, saveStep6, saveSummaryQuietly, setExpandedIndustry, setRoleSearchQuery, setTargetSummary, targetSummary, toggleRole, updateResume } = ctx;
+  const { aiSummary, currentResume, ensureResume, expandedIndustry, getTargetRoleFallback, handleSaveStep6, lastSummaryRef, requireAccount, renderSummaryActions, roleSearchQuery, saveStep6, saveSummaryQuietly, setExpandedIndustry, setRoleSearchQuery, setTargetSummary, targetSummary, toggleRole, updateResume } = ctx;
     const selectedRoles = currentResume?.targetJobs || [];
 
     // roles: toggled on the latest saved list
@@ -55,6 +56,23 @@ export default function renderStep6(ctx) {
         }
       });
     };
+
+    const generateAction = (
+      <TouchableOpacity
+        style={[styles.yellowButton, styles.aiAction, renderSummaryActions && styles.pairedButton]}
+        onPress={handleAIGenerateSummary}
+        disabled={aiSummary.running}
+        accessibilityRole="button"
+        accessibilityLabel="generate summary with ai"
+        accessibilityState={{ busy: aiSummary.running }}
+      >
+        {aiSummary.running ? (
+          <LoadingRing color={T.ink} size="small" />
+        ) : (
+          <><Ionicons name="sparkles-outline" size={16} color={T.ink} /><Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>Generate with AI</Text></>
+        )}
+      </TouchableOpacity>
+    );
 
     return (
       <View style={styles.formContainer}>
@@ -137,23 +155,10 @@ export default function renderStep6(ctx) {
           onBlur={saveSummaryQuietly}
         />
 
-        <TouchableOpacity 
-          style={styles.yellowButton} 
-          onPress={handleAIGenerateSummary}
-          disabled={aiSummary.running}
-          accessibilityRole="button"
-          accessibilityLabel="generate summary with ai"
-          accessibilityState={{ busy: aiSummary.running }}
-        >
-          {aiSummary.running ? (
-            <ActivityIndicator color={T.ink} size="small" />
-          ) : (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>⚡ Generate with AI</Text>
-          )}
-        </TouchableOpacity>
+        {renderSummaryActions ? renderSummaryActions(generateAction) : generateAction}
 
-        <TouchableOpacity 
-          style={[styles.yellowButton, { marginTop: 12, backgroundColor: T.ink }]} 
+        <TouchableOpacity
+          style={[styles.yellowButton, styles.summarySave]}
           onPress={handleSaveStep6}
           disabled={saveStep6.running}
           accessibilityRole="button"
@@ -161,9 +166,9 @@ export default function renderStep6(ctx) {
           accessibilityState={{ busy: saveStep6.running }}
         >
           {saveStep6.running ? (
-            <ActivityIndicator color={T.white} size="small" />
+            <LoadingRing color={T.ink} size="small" />
           ) : (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={[styles.yellowButtonText, { color: T.white }]}>💾 Save Target Job & Summary</Text>
+            <><Ionicons name="checkmark-circle-outline" size={17} color={T.ink} /><Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>Save target job &amp; summary</Text></>
           )}
         </TouchableOpacity>
       </View>

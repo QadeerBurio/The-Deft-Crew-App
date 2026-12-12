@@ -93,6 +93,7 @@ const MOCKS = {
   "@react-native-async-storage/async-storage": { __esModule: true, default: AsyncStorage },
   axios: { __esModule: true, default: axiosFake, ...axiosFake },
   "../../context/AuthContext": { AuthContext: {} },
+  "../../ui/LoadingRing": { __esModule: true, default: "LoadingRing" },
   "../../ui": { Button: "Button", EmptyState: "EmptyState", ScreenHeader: "ScreenHeader" },
 };
 const cache = new Map();
@@ -121,7 +122,7 @@ const qrs = (t) => all(t, (n) => n.type === "QRCode");
 const emptyState = (t) => all(t, (n) => n.type === "EmptyState")[0];
 const header = (t) => all(t, (n) => n.type === "ScreenHeader")[0];
 // the screen is done loading: no spinner, and not "checking for changes…" (a saved copy being refreshed)
-const settled = (t) => all(t, (n) => n.type === "ActivityIndicator").length === 0 && !text(t).includes("checking for changes…");
+const settled = (t) => all(t, (n) => n.type === "LoadingRing").length === 0 && !text(t).includes("checking for changes…");
 const nav = { navigated: [], canGoBack: () => true, goBack() { this.navigated.push("back"); }, navigate(r, p) { this.navigated.push([r, p]); } };
 async function show(registrationId, who) {
   auth = who ? { token: who.token, user: { _id: String(who._id), name: who.name } } : {};

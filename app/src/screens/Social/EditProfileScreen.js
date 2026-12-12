@@ -1,7 +1,8 @@
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useContext, useEffect, useRef } from "react";
-import { 
-  View, Text, StyleSheet, TextInput, TouchableOpacity, 
-  ScrollView, ActivityIndicator, Alert, Platform, 
+import {
+  View, Text, StyleSheet, TextInput, TouchableOpacity,
+  ScrollView, Alert, Platform,
   StatusBar, Animated, KeyboardAvoidingView
 } from "react-native";
 import RemoteImage from "../../ui/RemoteImage";
@@ -159,7 +160,7 @@ export default function EditProfileScreen({ navigation }) {
           <TouchableOpacity onPress={handleUpdate} disabled={loading || uploadingImage} style={styles.saveBtn} accessibilityRole="button" accessibilityLabel="save profile">
             <LinearGradient colors={[T.ink, T.ink]} style={styles.saveGradient}>
               {loading ? (
-                <ActivityIndicator size="small" color={T.white} />
+                <LoadingRing size="small" color={T.white} />
               ) : (
                 <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.saveBtnText}>save</Text>
               )}
@@ -180,7 +181,7 @@ export default function EditProfileScreen({ navigation }) {
                 <LinearGradient colors={[T.yellow, T.yellow]} style={styles.avatarRing}>
                   {uploadingImage ? (
                     <View style={styles.avatarPlaceholder}>
-                      <ActivityIndicator size="large" color={T.white} />
+                      <LoadingRing size="large" color={T.white} />
                     </View>
                   ) : (
                     <RemoteImage 

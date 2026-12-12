@@ -208,8 +208,8 @@ const byLabel = (tree, label) => all(tree, (x) => x.props?.accessibilityLabel ==
   console.log("── one jobs area, one apply form, one Meta call");
   ok(!fs.existsSync(path.join(SRC, "components/TDCCareers.js")), "TDCCareers.js (the second jobs list and its apply form) is gone");
   const career = read("app/src/components/Career.js");
-  ok(/const openApplications = route\?\.params\?\.openApplications;/.test(career) && /setShowApplicationsModal\(true\);/.test(career) && /const tdcOnly = route\?\.params\?\.tdc;/.test(career) && /setFilters\(\(f\) => \(\{ \.\.\.f, isTdc: true \}\)\);/.test(career), "the jobs list opens 'my applications' ({ openApplications }) and shows TDC jobs ({ tdc })");
-  ok(career.includes("<CareerApplications />") && career.includes("timeline={careerOn}"), "…and its 'my applications' sheet has the hiring timeline (from TDCCareers)");
+  ok(/const openApplications = route\?\.params\?\.openApplications;/.test(career) && /navigation\.navigate\("JobApplications"\);/.test(career) && /const tdcOnly = route\?\.params\?\.tdc;/.test(career) && /setFilters\(\(f\) => \(\{ \.\.\.f, isTdc: true \}\)\);/.test(career), "the jobs list opens 'my applications' ({ openApplications }) and shows TDC jobs ({ tdc })");
+  ok(read("app/src/screens/Career/JobApplications.js").includes("<CareerApplications />"), "the My applications screen preserves the hiring timeline");
   ok(/onPress=\{\(\) => openMyApplications\(navigation\)\}/.test(read("app/src/screens/Career/JobDetails.js")), "JobDetails: an applied job links to 'my application' (interviews, offers)");
   const files = [];
   const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (/\.js$/.test(f.name)) files.push(p); } };

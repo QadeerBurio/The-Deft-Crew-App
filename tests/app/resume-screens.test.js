@@ -36,6 +36,7 @@ global.__DEV__ = false;
         nativePdfView: () => null, canSaveToFilesDialog: () => true, resumeHtml: () => "<html>same html</html>", resumeHtmlAsync: async () => "<html>same html</html>", // P3-6: the preview with fonts
       },
       "react-native-webview": { WebView: "WebView" },
+      "react-native-svg": { __esModule: true, default: "Svg", Circle: "Circle" },
       "../../ui/ScreenHeader": { __esModule: true, default: (p) => ({ type: "Header", props: { title: p.title, children: null } }) },
       "../../components/ResumeStrength": { __esModule: true, default: () => null },
       // resume full fix: the flag and the page meter (flag off here: download / share exactly as before)
@@ -47,7 +48,7 @@ global.__DEV__ = false;
     const m = mount(React.createElement(View));
     await H.tick(20);
     const text = () => H.textOf(m.tree);
-    ok(/couldn't open this resume/.test(text()) && H.byLabel(m.tree, "try again"), "not fetched and not cached: a plain message with 'try again' (no endless spinner)");
+    ok(/couldn't open this resume/i.test(text()) && H.byLabel(m.tree, "try again"), "not fetched and not cached: a plain message with 'try again' (no endless spinner)");
     state.getFails = false;
     H.byLabel(m.tree, "try again").props.onPress();
     await H.tick(30);
@@ -122,7 +123,7 @@ global.__DEV__ = false;
   const d = H.read("app/src/screens/Resume/ResumeDashboard.js");
   ok(!/setTimeout\(\(\) => \{\s*setDownloadModalVisible\(false\)/.test(d) && !/setDownloading\(/.test(d), "dashboard: no timed resets of the file sheet (no state after leaving)");
   ok(/const exporter = useAction\([\s\S]{0,200}finally \{\s*setDownloadModalVisible\(false\);/.test(d), "dashboard: the file sheet always closes (finally), errors shown once");
-  ok(/\}, \[selectedResume\?\._id\]\);/.test(d) && !/loadResume\(firstResume\._id\);\n\s*fetchRecommendations/.test(d), "dashboard: recommendations once per selected resume, not on every save");
+  ok(/\}, \[selectedResume\?\._id, matchingOn, recommendationCity, fetchRecommendations\]\);/.test(d) && !/loadResume\(firstResume\._id\);\n\s*fetchRecommendations/.test(d), "dashboard: recommendations refresh for the selected resume or city, not every save");
   ok(/\}, \[\]\)\r?\n  \);/.test(d) && !/\[safeResumes\.length\]/.test(d), "dashboard: refresh on focus only (not again whenever the count changes)");
   ok(!/await updateResume\(resume\._id, \{ (download|share)Count/.test(d) && /const bump = /.test(d), "dashboard: counters never block or fail a download");
   ok(/if \(deletingRef\.current\) return;/.test(d), "dashboard: delete runs once per tap");

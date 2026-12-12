@@ -8,8 +8,9 @@
 //   Closed (disabled)    past the deadline or no longer active
 //   Apply on company site  external jobs: the company's page in the in-app browser
 // Opened from the jobs list, pushes, invites, the Daily Drop and "recommended for you" (utils/careerNav.js).
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, ScrollView, StyleSheet, Image, ActivityIndicator, TouchableOpacity, Linking, Share, RefreshControl } from "react-native";
+import { View, Text, ScrollView, StyleSheet, Image, TouchableOpacity, Linking, Share, RefreshControl } from "react-native";
 import RemoteImage from "../../ui/RemoteImage"; // Q-3i: cached, sized remote pictures
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -197,7 +198,7 @@ export default function JobDetails({ navigation, route }) {
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <ScreenHeader title="job" />
         <View style={styles.center}>
-          {loading ? <ActivityIndicator size="large" color={T.ink} /> : (
+          {loading ? <LoadingRing size="large" /> : (
             <>
               <Text style={styles.body} maxFontSizeMultiplier={MAX_FONT_SCALE} accessibilityLiveRegion="polite">{error || "This job couldn't be found."}</Text>
               <Button title="try again" variant="secondary" full={false} onPress={() => { setLoading(true); load(); }} style={{ marginTop: 16 }} />
@@ -228,7 +229,7 @@ export default function JobDetails({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <ScreenHeader title="job" right={<HeaderIconButton icon="share-outline" label="share this job" onPress={share} />} />
+      <ScreenHeader title="job details" right={<HeaderIconButton icon="share-outline" label="share this job" onPress={share} />} />
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 120 + insets.bottom }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={T.ink} />}
@@ -312,9 +313,10 @@ export default function JobDetails({ navigation, route }) {
       <View style={[styles.bar, { paddingBottom: 12 + insets.bottom }]}>
         <Button
           title={button.title}
+          variant="accent"
           disabled={button.disabled}
           onPress={apply}
-          icon={<Ionicons name={button.icon} size={17} color={button.disabled ? T.textFaint : T.white} />}
+          icon={<Ionicons name={button.icon} size={17} color={button.disabled ? T.textFaint : T.ink} />}
           accessibilityLabel={button.disabled ? `${button.title}` : `${button.title}: ${job.title}`}
         />
       </View>
@@ -326,8 +328,8 @@ export default function JobDetails({ navigation, route }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: T.paper },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  top: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 8 },
-  logo: { width: 56, height: 56, borderRadius: 14, backgroundColor: T.card, borderWidth: 1, borderColor: T.line },
+  top: { flexDirection: "row", alignItems: "center", gap: 11, marginBottom: 8, padding: 12, backgroundColor: T.yellowSoft, borderRadius: 16 },
+  logo: { width: 46, height: 46, borderRadius: 12, backgroundColor: T.card, borderWidth: 1, borderColor: T.line },
   logoBlank: { alignItems: "center", justifyContent: "center" },
   title: { fontFamily: F.heading, fontSize: 22, color: T.ink },
   company: { fontFamily: F.bodySemi, fontSize: 15, color: T.textMuted, marginTop: 2 },
@@ -337,7 +339,7 @@ const styles = StyleSheet.create({
   link: { textDecorationLine: "underline" },
   banner: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: T.successBg, borderRadius: 14, padding: 12, marginTop: 12 },
   bannerText: { fontFamily: F.bodySemi, fontSize: 14, color: T.success, flexShrink: 1 },
-  section: { marginTop: 22 },
+  section: { marginTop: 12, padding: 12, borderWidth: 1, borderColor: T.line, borderRadius: 15, backgroundColor: T.card },
   sectionTitle: { fontFamily: F.headingBold, fontSize: 17, color: T.ink, marginBottom: 8 },
   body: { fontFamily: F.body, fontSize: 14.5, color: T.ink, lineHeight: 21, flexShrink: 1 },
   bold: { fontFamily: F.bodyBold },

@@ -2,6 +2,7 @@
 // Modern design · only 3 colors: WHITE #ffffff · GOLD #f9c349 · BLACK #0f0f0f
 // Referral data + badges fetched live from the backend.
 
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import {
   View,
@@ -9,7 +10,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   Animated,
   Dimensions,
   Easing,
@@ -415,7 +415,7 @@ export default function BadgesScreen() {
       <SafeAreaView style={styles.container} edges={['top']}>
         <ScreenHeader title="badges" onBack={() => navigation.goBack()} />
         <View style={styles.center}>
-          <ActivityIndicator color={GOLD} />
+          <LoadingRing />
           <Text style={styles.loadingText}>loading badges…</Text>
         </View>
       </SafeAreaView>

@@ -2,8 +2,9 @@
 // The in-app browser for job links (an external job's apply page, a company website, a map fallback), moved out
 // of Career.js so the jobs list and the JobDetails screen share it.
 //   <WebViewModal visible url title onClose />   formatUrl(url) → https URL or null   buildLocationUrl(text) → maps URL
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useRef, useEffect } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Modal, ActivityIndicator, Alert, Linking, Platform, StatusBar, Dimensions } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, Modal, Alert, Linking, Platform, StatusBar, Dimensions } from "react-native";
 import { WebView } from "react-native-webview";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -199,7 +200,7 @@ export const WebViewModal = ({ visible, url, title, onClose }) => {
             }
             renderLoading={() => (
               <View style={webViewStyles.loadingOverlay}>
-                <ActivityIndicator size="large" color={T.yellow} />
+                <LoadingRing size="large" />
                 <Text style={webViewStyles.loadingText}>loading application...</Text>
               </View>
             )}

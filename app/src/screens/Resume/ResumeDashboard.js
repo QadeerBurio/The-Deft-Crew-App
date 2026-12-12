@@ -1,4 +1,5 @@
 // app/src/screens/Resume/ResumeDashboardScreen.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useContext, useEffect, useCallback, useRef } from 'react';
 import {
   View,
@@ -10,7 +11,6 @@ import {
   Alert,
   Dimensions,
   Share,
-  ActivityIndicator,
   Modal,
   Platform,
   TextInput,
@@ -20,6 +20,8 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useJobsDeviceCity } from "../../services/jobsDeviceCity";
+import { useStableCallback } from "../../hooks/useStableCallback";
 import { AuthContext } from '../../context/AuthContext';
 import { useGuestGate } from '../../guest/GuestGate';
 import { ResumeContext } from '../../context/ResumeContext';
@@ -43,7 +45,6 @@ import { matchingEnabled } from "../../api/matchingApi";
 import CareerInvites from "../../components/CareerInvites";
 import useAction from '../../hooks/useAction';
 import { TIMEOUT, withTimeout } from '../../config/timeouts';
-import { studioEnabled } from "../../api/resumeStudioApi";
 import ResumeStrength from "../../components/ResumeStrength";
 import { resumeStrength, resumeName } from "../../utils/resumeRules";
 import { makeResumePdf, saveResumePdf, openSavedPdf } from "../../utils/resumeFiles";
@@ -61,7 +62,6 @@ const ResumeDashboardScreen = ({ navigation, route }) => {
   const newResumeScreen = resumeV2 ? 'ResumeStart' : 'ResumeBuilder';
   // P3d (resumeV2 + resumeFeedback): recruiter-style feedback on the selected resume
   const feedbackOn = useFlag("resumeFeedback") === true && resumeV2;
-  const writerOn = useFlag("resumeWriter") === true && resumeV2; // r7 (P3-9): cover letter + linkedin
   // an invite push without a job: { openInvites: true } scrolls to the invites card
   const openInvites = !!route?.params?.openInvites;
   const scrollRef = useRef(null);
@@ -86,6 +86,12 @@ const ResumeDashboardScreen = ({ navigation, route }) => {
   };
   useEffect(() => { if (openMatches) scrolledToMatches.current = false; }, [openMatches, route?.params?.at]);
   const { user, isGuest } = useContext(AuthContext);
+  const detectedCity = useJobsDeviceCity(isGuest ? null : (user?._id || user?.id));
+  const cityLabel = detectedCity.split(",")[0].trim().replace(/ (?:city|district)$/i, "");
+  const [allJobCities, setAllJobCities] = useState(false);
+  const [jobCitiesOpen, setJobCitiesOpen] = useState(false);
+  const recommendationCity = allJobCities ? "" : cityLabel;
+  const recommendationsRequest = useRef(0);
   const { requireAccount } = useGuestGate();
   const insets = useSafeAreaInsets();
   const {
@@ -132,9 +138,6 @@ const ResumeDashboardScreen = ({ navigation, route }) => {
   const [skillGapData, setSkillGapData] = useState({ missingSkills: [], message: '' });
   const [savedJobIds, setSavedJobIds] = useState(new Set());
   const [savingJobId, setSavingJobId] = useState(null);
-  // AI Resume Studio (FLAG_RESUME_STUDIO_V2): "tailor for a job" and "my versions"
-  const [studioOn, setStudioOn] = useState(false);
-  useEffect(() => { studioEnabled().then(setStudioOn).catch(() => setStudioOn(false)); }, [isGuest]);
 
   // ============================================================
   // Entrance animation
@@ -187,12 +190,6 @@ const ResumeDashboardScreen = ({ navigation, route }) => {
     }
   }, [resumes]);
 
-  useEffect(() => {
-    if (matchingOn && selectedResume && selectedResume._id) {
-      fetchRecommendations(selectedResume._id);
-    }
-  }, [selectedResume?._id, matchingOn]);
-
   // Search filter
   useEffect(() => {
     if (searchQuery.trim() === '') {
@@ -220,25 +217,34 @@ const ResumeDashboardScreen = ({ navigation, route }) => {
     } finally {
       setRefreshing(false);
     }
-  }, [selectedResume?._id]);
+  }, [selectedResume?._id, matchingOn, recommendationCity, fetchResumes]);
 
   // ============================================================
   // Recommendations
   // ============================================================
-  const fetchRecommendations = async (resumeId) => {
+  const fetchRecommendations = useStableCallback(async (resumeId) => {
+    if (!resumeId) return;
+    const request = ++recommendationsRequest.current;
     try {
       setRecommendationsLoading(true);
       setRecommendationsError(null);
-      const response = await getJobRecommendations(resumeId, { limit: 10, page: 1 });
+      const response = await getJobRecommendations(resumeId, { limit: 10, page: 1, city: recommendationCity });
+      if (request !== recommendationsRequest.current) return;
       setRecommendations(response?.recommendations || []);
     } catch (error) {
+      if (request !== recommendationsRequest.current) return;
       console.error('Fetch recommendations error:', error);
       setRecommendations([]);
       setRecommendationsError('Failed to load personalized recommendations. Please try again.');
     } finally {
-      setRecommendationsLoading(false);
+      if (request === recommendationsRequest.current) setRecommendationsLoading(false);
     }
-  };
+  });
+
+  useEffect(() => {
+    if (matchingOn && selectedResume?._id) fetchRecommendations(selectedResume._id);
+    return () => { recommendationsRequest.current += 1; };
+  }, [selectedResume?._id, matchingOn, recommendationCity, fetchRecommendations]);
 
   // ============================================================
   // Resume selection
@@ -257,12 +263,12 @@ const ResumeDashboardScreen = ({ navigation, route }) => {
   const deletingRef = useRef(false);
   const handleDeleteResume = (resumeId) => {
     Alert.alert(
-      'Delete Resume',
-      'Are you sure you want to delete this resume? This action cannot be undone.',
+      'Delete resume?',
+      'This resume will be permanently deleted.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Delete',
+          text: 'Delete resume',
           style: 'destructive',
           onPress: async () => {
             if (deletingRef.current) return;
@@ -545,7 +551,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
     if (recommendationsLoading) {
       return (
         <View style={styles.recommendationsLoading}>
-          <ActivityIndicator size="large" color={T.ink} />
+          <LoadingRing size="large" />
           <Text style={styles.loadingText}>finding best matches...</Text>
         </View>
       );
@@ -566,6 +572,15 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
       );
     }
     if (!recommendations || recommendations.length === 0) {
+      if (recommendationCity) return (
+        <View style={styles.emptyJobsContainer}>
+          <Ionicons name="location-outline" size={34} color={T.textMuted} />
+          <Text style={styles.emptyJobsTitle}>No matches in {recommendationCity} yet</Text>
+          <TouchableOpacity style={styles.buildResumeButton} accessibilityRole="button" onPress={() => setAllJobCities(true)}>
+            <Text style={styles.buildResumeButtonText}>See all jobs</Text>
+          </TouchableOpacity>
+        </View>
+      );
       return (
         <View style={styles.emptyJobsContainer}>
           <Ionicons name="briefcase-outline" size={48} color={T.textFaint} />
@@ -695,7 +710,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
               accessibilityLabel={savedJobIds.has(job._id) ? 'saved job' : 'save job'}
             >
               {savingJobId === job._id ? (
-                <ActivityIndicator size="small" color={T.ink} />
+                <LoadingRing size="small" color={T.ink} />
               ) : (
                 <Ionicons
                   name={savedJobIds.has(job._id) ? 'bookmark' : 'bookmark-outline'}
@@ -736,7 +751,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
           </View>
           {downloading ? (
             <View style={styles.downloadProgressContainer}>
-              <ActivityIndicator size="large" color={T.ink} />
+              <LoadingRing size="large" />
               <Text style={styles.downloadProgressText}>making your pdf… {downloadProgress}%</Text>
               <View style={styles.progressBar}>
                 <View style={[styles.progressFill, { width: `${downloadProgress}%` }]} />
@@ -804,7 +819,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
       <SafeAreaView style={styles.safeArea} edges={['bottom']}>
         <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={T.ink} />
+          <LoadingRing size="large" />
           <Text style={styles.loadingText}>loading your resumes...</Text>
         </View>
       </SafeAreaView>
@@ -928,39 +943,20 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
 
               {selectedResume ? (
                 <>
-                  {studioOn && (
-                    <View style={RD.section}>
-                      <View style={RD.studio}>
-                        <Text style={RD.studioTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>resume studio</Text>
-                        <Text style={RD.studioText} maxFontSizeMultiplier={MAX_FONT_SCALE}>tailor this resume for a job. you review every change; nothing is invented.</Text>
-                        <View style={RD.studioRow}>
-                          <TouchableOpacity style={RD.studioBtn} accessibilityRole="button" accessibilityLabel="tailor for a job"
-                            onPress={() => navigation.navigate('ResumeStudio', { resumeId: selectedResume._id, fresh: true })}>
-                            <Text style={RD.studioBtnText} maxFontSizeMultiplier={MAX_FONT_SCALE}>tailor for a job</Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity style={[RD.studioBtn, RD.studioBtnLight]} accessibilityRole="button" accessibilityLabel="my tailored versions"
-                            onPress={() => navigation.navigate('ResumeStudio', { view: 'versions' })}>
-                            <Text style={[RD.studioBtnText, { color: T.ink }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>my versions</Text>
-                          </TouchableOpacity>
-                        </View>
-                      </View>
-                    </View>
-                  )}
-
                   {feedbackOn && (
                     <View style={RD.section}>
-                      <TouchableOpacity style={[RD.studioBtn, RD.studioBtnLight]} accessibilityRole="button" accessibilityLabel="get recruiter feedback on this resume"
-                        onPress={() => navigation.navigate('ResumeFeedback', { resumeId: selectedResume._id })}>
-                        <Text style={[RD.studioBtnText, { color: T.ink }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>get recruiter feedback</Text>
-                      </TouchableOpacity>
-                    </View>
-                  )}
-
-                  {writerOn && (
-                    <View style={RD.section}>
-                      <TouchableOpacity style={[RD.studioBtn, RD.studioBtnLight]} accessibilityRole="button" accessibilityLabel="write a cover letter or linkedin profile from this resume"
-                        onPress={() => navigation.navigate('ResumeWriter', { resumeId: selectedResume._id })}>
-                        <Text style={[RD.studioBtnText, { color: T.ink }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>cover letter & linkedin</Text>
+                      <TouchableOpacity
+                        style={RD.feedbackCard}
+                        accessibilityRole="button"
+                        accessibilityLabel="get recruiter feedback on this resume"
+                        onPress={() => navigation.navigate('ResumeFeedback', { resumeId: selectedResume._id })}
+                      >
+                        <View style={RD.feedbackIcon}><Ionicons name="chatbox-ellipses-outline" size={21} color={T.ink} /></View>
+                        <View style={RD.feedbackCopy}>
+                          <Text style={RD.feedbackTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>Get recruiter feedback</Text>
+                          <Text style={RD.feedbackDetail} maxFontSizeMultiplier={MAX_FONT_SCALE}>See what works and where to improve.</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={T.ink} />
                       </TouchableOpacity>
                     </View>
                   )}
@@ -1065,7 +1061,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
                       </>
                     ) : (
                       <View style={RD.pending}>
-                        <ActivityIndicator size="small" color={T.ink} />
+                        <LoadingRing size="small" />
                         <Text style={RD.pendingText}>ai profile enrichment in progress...</Text>
                       </View>
                     )}
@@ -1077,6 +1073,34 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
                       <Text style={RD.h2} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>
                         recommended for you<Text style={{ color: T.yellow }}>.</Text>
                       </Text>
+                      <View style={styles.jobCityOptions}>
+                        <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: jobCitiesOpen }}
+                          accessibilityLabel={"Recommended jobs location: " + (recommendationCity || "All jobs")}
+                          style={styles.jobCityTrigger} onPress={() => setJobCitiesOpen((current) => !current)}>
+                          <Ionicons name={recommendationCity ? "location-outline" : "briefcase-outline"} size={17} color={T.ink} />
+                          <Text style={[styles.jobCityLabel, styles.jobCityLabelFill]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                            {recommendationCity || "All jobs"}
+                          </Text>
+                          <Ionicons name={jobCitiesOpen ? "chevron-up" : "chevron-down"} size={17} color={T.textMuted} />
+                        </TouchableOpacity>
+                        {jobCitiesOpen && (
+                          <View style={styles.jobCityMenu}>
+                            {[...(cityLabel ? [cityLabel] : []), "All jobs"].map((label) => {
+                              const isAll = label === "All jobs";
+                              const selected = isAll ? !recommendationCity : recommendationCity === label;
+                              return (
+                                <TouchableOpacity key={label} accessibilityRole="button" accessibilityState={{ selected }}
+                                  style={[styles.jobCityOption, selected && styles.jobCityOptionOn]}
+                                  onPress={() => { setAllJobCities(isAll); setJobCitiesOpen(false); }}>
+                                  <Ionicons name={isAll ? "briefcase-outline" : "location-outline"} size={17} color={T.ink} />
+                                  <Text style={[styles.jobCityLabel, styles.jobCityLabelFill]} maxFontSizeMultiplier={MAX_FONT_SCALE}>{label}</Text>
+                                  {selected && <Ionicons name="checkmark" size={18} color={T.ink} />}
+                                </TouchableOpacity>
+                              );
+                            })}
+                          </View>
+                        )}
+                      </View>
                       <View style={{ marginTop: 10 }}>{renderRecommendations()}</View>
                     </View>
                   )}

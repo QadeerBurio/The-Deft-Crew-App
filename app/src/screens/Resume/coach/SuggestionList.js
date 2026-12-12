@@ -7,27 +7,36 @@ import Button from "../../../ui/Button";
 import { color as T, font as F, MAX_FONT_SCALE } from "../../../theme/tokens";
 
 export default function SuggestionList({ items = [], onKeep, keepLabel = "keep", single = false, disabled = false }) {
-  const [lines, setLines] = useState(items);
+  const [lines, setLines] = useState(() => items.map((text) => ({ original: text, text })));
   const [editing, setEditing] = useState(-1);
   const [kept, setKept] = useState([]);
   // new suggestions: start again (even when the parent doesn't change the key)
   const sig = items.join("\u0001");
-  useEffect(() => { setLines(items); setKept([]); setEditing(-1); }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setLines(items.map((text) => ({ original: text, text }))); setKept([]); setEditing(-1); }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
   const remove = (i) => setLines((l) => l.filter((_, j) => j !== i));
   const keep = async (i) => {
-    const t = lines[i];
-    if (!t || disabled) return;
-    if ((await onKeep?.(single ? t : [t])) === false) return;
-    setKept((k) => [...k, t]);
+    const { text, original } = lines[i];
+    if (!text.trim() || disabled) return;
+    if ((await onKeep?.(single ? text : [text], [original])) === false) return;
+    setKept((k) => [...k, text]);
     remove(i);
+  };
+  const keepAll = async () => {
+    const selected = lines.filter(({ text }) => text.trim());
+    if (!selected.length || disabled) return;
+    const texts = selected.map(({ text }) => text);
+    const originals = selected.map(({ original }) => original);
+    if ((await onKeep?.(texts, originals)) === false) return;
+    setKept((current) => [...current, ...texts]);
+    setLines([]);
   };
   if (!lines.length) return kept.length ? <Text style={s.done} maxFontSizeMultiplier={MAX_FONT_SCALE}>{`kept ${kept.length}.`}</Text> : null;
   return (
     <View style={s.wrap} accessibilityLabel="suggestions">
-      {lines.map((t, i) => (
+      {lines.map(({ text: t, original }, i) => (
         <View key={`${i}:${t.slice(0, 20)}`} style={s.item}>
           {editing === i ? (
-            <TextInput value={t} onChangeText={(v) => setLines((l) => l.map((x, j) => (j === i ? v : x)))} multiline style={s.input} accessibilityLabel={`edit suggestion ${i + 1}`} onBlur={() => setEditing(-1)} />
+            <TextInput value={t} onChangeText={(v) => setLines((l) => l.map((x, j) => (j === i ? { ...x, text: v } : x)))} multiline style={s.input} accessibilityLabel={`edit suggestion ${i + 1}`} onBlur={() => setEditing(-1)} />
           ) : (
             <Text style={s.text} maxFontSizeMultiplier={MAX_FONT_SCALE}>{t}</Text>
           )}
@@ -38,7 +47,7 @@ export default function SuggestionList({ items = [], onKeep, keepLabel = "keep",
           </View>
         </View>
       ))}
-      {!single && lines.length > 1 && <Button title="keep all" variant="secondary" size="small" full={false} disabled={disabled} onPress={async () => { if ((await onKeep?.(lines)) === false) return; setKept((k) => [...k, ...lines]); setLines([]); }} />}
+      {!single && lines.length > 1 && <Button title="keep all" variant="secondary" size="small" full={false} disabled={disabled} onPress={keepAll} />}
     </View>
   );
 }

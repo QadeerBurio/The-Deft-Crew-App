@@ -3,6 +3,7 @@
 // turned into text on the server and then treated exactly like typed text. The recording is deleted from the phone
 // after it's sent, and the server doesn't keep it. Uses the installed expo-av (recording, like chat voice messages);
 // owner backlog: move to expo-audio before the next SDK upgrade. Renders nothing with the flag off.
+import LoadingRing from "../../../ui/LoadingRing";
 import React, { useEffect, useRef, useState } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -16,9 +17,13 @@ const fsLegacy = () => require("expo-file-system/legacy"); // SDK 54: the old AP
 
 export const PRIVACY_LINE = "your voice is turned into text and not kept.";
 const MAX_MS = 60000;
+
+function durationLabel(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
 const quietMode = () => av().setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true, shouldDuckAndroid: true, playThroughEarpieceAndroid: false }).catch(() => {});
 
-export default function HoldToTalk({ onText, disabled = false }) {
+export default function HoldToTalk({ onText, disabled = false, compact = false, onStatus }) {
   const on = useFlag(SPEAK_FLAG) === true;
   const rec = useRef(null);
   const held = useRef(false);
@@ -30,6 +35,15 @@ export default function HoldToTalk({ onText, disabled = false }) {
   const timer = useRef(null);
   const [state, setState] = useState("idle"); // idle | recording | working
   const [msg, setMsg] = useState("");
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    if (state !== "recording") return undefined;
+    const tick = setInterval(() => {
+      setElapsed(Math.floor(Math.min(MAX_MS, Date.now() - startedAt.current) / 1000));
+    }, 250);
+    return () => clearInterval(tick);
+  }, [state]);
 
   useEffect(() => {
     mounted.current = true;
@@ -54,6 +68,7 @@ export default function HoldToTalk({ onText, disabled = false }) {
     starting.current = true;
     held.current = true;
     setMsg("");
+    setElapsed(0);
     try {
       const Audio = av();
       const perm = await Audio.requestPermissionsAsync();
@@ -99,6 +114,7 @@ export default function HoldToTalk({ onText, disabled = false }) {
       uri = r.getURI();
       if (!mounted.current) return;
       const seconds = (Date.now() - startedAt.current) / 1000;
+      setElapsed(Math.floor(Math.min(MAX_MS / 1000, seconds)));
       if (seconds < 1) { setMsg("hold the button while you talk."); return; }
       await quietMode();
       const text = await transcribe(uri, Math.min(60, seconds));
@@ -114,23 +130,59 @@ export default function HoldToTalk({ onText, disabled = false }) {
     }
   };
 
+  const recording = state === "recording";
+  const working = state === "working";
+  const unavailable = working || (disabled && state === "idle");
+  const duration = durationLabel(elapsed);
+  const label = recording ? "Release to stop" : working ? "Transcribing..." : "Hold to talk";
+  const status = msg || (recording ? "Listening. Release to stop." : working ? "Transcribing..." : "");
+  const statusDuration = recording || working ? duration : null;
+  useEffect(() => {
+    if (!on || !compact || !onStatus) return undefined;
+    onStatus(status ? { text: status, error: !!msg, duration: statusDuration, recording } : null);
+    return () => onStatus(null);
+  }, [on, compact, onStatus, status, msg, statusDuration, recording]);
+
   if (!on) return null;
-  const label = state === "recording" ? "listening… let go to stop" : state === "working" ? "turning it into text…" : "hold to talk";
   return (
-    <View style={s.wrap}>
-      <Pressable onPressIn={start} onPressOut={stop} disabled={state === "working" || (disabled && state === "idle")} style={[s.btn, state === "recording" && s.on]} accessibilityRole="button" accessibilityLabel="hold to talk: answer by speaking" accessibilityHint={PRIVACY_LINE} accessibilityState={{ busy: state !== "idle" }}>
-        <Ionicons name={state === "recording" ? "radio-button-on" : "mic-outline"} size={18} color={state === "recording" ? T.white : T.ink} />
-        <Text style={[s.text, state === "recording" && { color: T.white }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>{label}</Text>
+    <View style={compact ? s.compact : s.wrap}>
+      <Pressable
+        onPressIn={start}
+        onPressOut={stop}
+        disabled={unavailable}
+        style={({ pressed }) => [s.btn, compact && s.iconButton, recording && s.on, pressed && !recording && s.pressed, disabled && !recording && s.disabled]}
+        accessibilityRole="button"
+        accessibilityLabel="hold to talk: answer by speaking"
+        accessibilityHint={compact ? "Hold to record. Release to stop. " + PRIVACY_LINE : PRIVACY_LINE}
+        accessibilityState={{ busy: state !== "idle", disabled: unavailable }}
+      >
+        <View style={[s.micIcon, compact && s.compactMicIcon, recording && s.micIconRecording]}>
+          {working ? <LoadingRing size="small" color={T.ink} /> : (
+            <Ionicons name={recording ? "radio-button-on" : "mic"} size={compact ? 20 : 17} color={recording ? T.white : T.ink} />
+          )}
+        </View>
+        {!compact && <Text style={[s.text, recording && s.recordingText]} maxFontSizeMultiplier={MAX_FONT_SCALE}>{label}</Text>}
       </Pressable>
-      <Text style={s.privacy} maxFontSizeMultiplier={MAX_FONT_SCALE}>{msg || PRIVACY_LINE}</Text>
+      {!compact && <Text style={[s.hint, msg && s.error]} accessibilityLiveRegion="polite" maxFontSizeMultiplier={MAX_FONT_SCALE}>
+        {msg || (recording ? "Listening..." : working ? "Preparing an editable draft..." : PRIVACY_LINE)}
+      </Text>}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  wrap: { marginVertical: 8 },
-  btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: 14, borderWidth: 1, borderColor: T.ink, backgroundColor: T.card },
+  wrap: { marginVertical: 6 },
+  compact: { flexShrink: 0 },
+  iconButton: { width: 46, height: 46, borderRadius: 15, marginBottom: 3, padding: 0, paddingStart: 0, paddingEnd: 0, justifyContent: "center", backgroundColor: T.yellowSoft, borderWidth: 1, borderColor: T.yellow },
+  btn: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, borderRadius: 15, paddingStart: 6, paddingEnd: 12, paddingVertical: 6, backgroundColor: T.yellowSoft },
+  micIcon: { width: 30, height: 30, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: T.yellow },
+  compactMicIcon: { backgroundColor: "transparent" },
+  micIconRecording: { backgroundColor: "transparent" },
   on: { backgroundColor: T.danger, borderColor: T.danger },
-  text: { fontFamily: F.bodySemi, fontSize: 14, color: T.ink },
-  privacy: { fontFamily: F.body, fontSize: 12, color: T.textFaint, marginTop: 4, textAlign: "center" },
+  pressed: { backgroundColor: T.sand },
+  disabled: { opacity: 0.55 },
+  text: { flexShrink: 1, fontFamily: F.bodyBold, fontSize: 14, color: T.ink },
+  recordingText: { color: T.white },
+  hint: { fontFamily: F.body, fontSize: 12, color: T.textMuted, marginTop: 3 },
+  error: { color: T.danger },
 });
