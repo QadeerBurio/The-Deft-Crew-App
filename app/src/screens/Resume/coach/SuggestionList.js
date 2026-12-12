@@ -1,12 +1,15 @@
 // app/src/screens/Resume/coach/SuggestionList.js
 // P3-4b: what the coach wrote, each line with ✓ keep · ✎ edit · ✕ remove. Nothing is saved until the student keeps it.
+// Coach v3 (resumeCoachV3): cards [{ before, after, fixed }] show what the student wrote above each new line (crossed
+// out) and the spelling the coach fixed; without cards it looks exactly as before.
 import React, { useEffect, useState } from "react";
 import { View, Text, Pressable, TextInput, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Button from "../../../ui/Button";
 import { color as T, font as F, MAX_FONT_SCALE } from "../../../theme/tokens";
 
-export default function SuggestionList({ items = [], onKeep, keepLabel = "keep", single = false, disabled = false }) {
+export default function SuggestionList({ items = [], cards = [], onKeep, keepLabel = "keep", single = false, disabled = false }) {
+  const cardFor = (original) => (Array.isArray(cards) ? cards : []).find((c) => c && c.after === original && c.before && c.before !== c.after);
   const [lines, setLines] = useState(() => items.map((text) => ({ original: text, text })));
   const [editing, setEditing] = useState(-1);
   const [kept, setKept] = useState([]);
@@ -35,6 +38,13 @@ export default function SuggestionList({ items = [], onKeep, keepLabel = "keep",
     <View style={s.wrap} accessibilityLabel="suggestions">
       {lines.map(({ text: t, original }, i) => (
         <View key={`${i}:${t.slice(0, 20)}`} style={s.item}>
+          {cardFor(original) ? (
+            <View style={s.before} testID={`suggestion-before-${i}`} accessible accessibilityLabel={`you wrote: ${cardFor(original).before}`}>
+              <Text style={s.beforeLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>you wrote</Text>
+              <Text style={s.beforeText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{cardFor(original).before}</Text>
+              {(cardFor(original).fixed || []).length ? <Text style={s.fixed} maxFontSizeMultiplier={MAX_FONT_SCALE}>{`spelling: ${cardFor(original).fixed.map((x) => `${x.from} → ${x.to}`).join(", ")}`}</Text> : null}
+            </View>
+          ) : null}
           {editing === i ? (
             <TextInput value={t} onChangeText={(v) => setLines((l) => l.map((x, j) => (j === i ? { ...x, text: v } : x)))} multiline style={s.input} accessibilityLabel={`edit suggestion ${i + 1}`} onBlur={() => setEditing(-1)} />
           ) : (
@@ -61,4 +71,8 @@ const s = StyleSheet.create({
   btn: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44, paddingHorizontal: 8 },
   btnText: { fontFamily: F.bodySemi, fontSize: 13, color: T.ink },
   done: { fontFamily: F.bodyMedium, fontSize: 13, color: T.success, marginVertical: 6 },
+  before: { borderLeftWidth: 3, borderLeftColor: T.line, paddingLeft: 8, marginBottom: 6 },
+  beforeLabel: { fontFamily: F.bodySemi, fontSize: 11.5, color: T.textMuted },
+  beforeText: { fontFamily: F.body, fontSize: 13.5, color: T.textMuted, lineHeight: 19, textDecorationLine: "line-through" },
+  fixed: { fontFamily: F.bodyMedium, fontSize: 12, color: T.textMuted, marginTop: 2 },
 });
