@@ -71,6 +71,7 @@ export default function JobApplicationForm({ navigation, route }) {
   const [tailored, setTailored] = useState(null); // an approved Resume Studio version for this job
   // P3d (resumeV2): the student's own tdc resumes, sent as a PDF in their template
   const v2 = useFlag("resumeV2") === true;
+  const coachV3 = useFlag("resumeCoachV3") === true; // coach v3 round 2: the V3 minimums in the gate
   const { resumes: myResumes = [] } = useContext(ResumeContext) || {};
   const tdcResumes = v2 ? (Array.isArray(myResumes) ? myResumes : []).filter((r) => r && r._id) : [];
   const [resume, setResume] = useState({ kind: "file", file: null });
@@ -136,7 +137,7 @@ export default function JobApplicationForm({ navigation, route }) {
     // owner (29 Nov): a tdc resume made or edited with the gap check goes out once its required items are done
     if (v2 && resume.kind === "tdc") {
       const r = tdcResumes.find((x) => x._id === resume.resumeId);
-      const b = blockFor(r);
+      const b = blockFor(r, undefined, { v3: coachV3 });
       if (b) { setMissingBlock({ report: b, resume: r }); return; }
     }
     sendingRef.current = true;

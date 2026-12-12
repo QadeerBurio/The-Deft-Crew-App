@@ -58,6 +58,7 @@ const ResumeDashboardScreen = ({ navigation, route }) => {
   const matchingOn = useFlag("careerMatching", matchingEnabled) === true;
   // P3-1: with resumeV2 a new resume starts on ResumeStart (upload / from my tdc profile / start fresh)
   const resumeV2 = useFlag("resumeV2") === true;
+  const coachV3 = useFlag("resumeCoachV3") === true; // coach v3 round 2: the V3 minimums in the gate
   const polishEmpty = useFlag("polishEmptyStates") === true; // P5-4
   const newResumeScreen = resumeV2 ? 'ResumeStart' : 'ResumeBuilder';
   // P3d (resumeV2 + resumeFeedback): recruiter-style feedback on the selected resume
@@ -324,7 +325,7 @@ const ResumeDashboardScreen = ({ navigation, route }) => {
     if (!requireAccount()) return;
     if (!resume) return Alert.alert('Error', 'No resume selected');
     // resume full fix (resumeV2): a resume made or edited with the gap check downloads once it passes
-    { const b = resumeV2 ? blockFor(resume) : null; if (b) { setMissingBlock({ report: b, resume }); return; } }
+    { const b = resumeV2 ? blockFor(resume, undefined, { v3: coachV3 }) : null; if (b) { setMissingBlock({ report: b, resume }); return; } }
     exporter.run(async () => {
       setDownloadProgress(30);
       const file = await makeResumePdf(resume);

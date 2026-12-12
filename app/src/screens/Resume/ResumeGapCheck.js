@@ -13,6 +13,8 @@
 // Owner (29 Nov): it blocks only in front of finish / download; from the builder, the import review or the chat it is
 // advice (editing is never blocked). The list is missing/MissingList.js: grouped by section, one card per entry, the
 // example once per kind and only for the student's track, items ticking off live.
+// Coach v3 round 2 (resumeCoachV3 on): the V3 score and its minimums (resume/strength useScoreOpts), the same as the
+// chat and the ring; an empty entry offers "remove this empty entry" in one tap, so it never blocks.
 import React, { useContext, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,7 +26,7 @@ import useAction from '../../hooks/useAction';
 import PageFillMeter from '../../components/PageFillMeter';
 import TemplateThumb from './studio/TemplateThumb';
 import MissingList from './missing/MissingList';
-import { strengthOf, gated } from '../../resume/strength';
+import { strengthOf, gated, useScoreOpts } from '../../resume/strength';
 import { trackOf, FILL_MAX } from '../../utils/resumeRules';
 import { funnel } from '../../analytics/funnel';
 import { color as T, font as F, MAX_FONT_SCALE as M } from '../../theme/tokens';
@@ -57,7 +59,8 @@ export default function ResumeGapCheck() {
   const [page, setPage] = useState(null);
   const [fitting, setFitting] = useState(null); // { step, page } while previewing "fit on one page"
   const withPage = next !== 'template';
-  const report = useMemo(() => (resume ? strengthOf(resume, withPage ? page : { fill: 1, pages: 1 }) : null), [resume, page, withPage]);
+  const scoreOpts = useScoreOpts(resume);
+  const report = useMemo(() => (resume ? strengthOf(resume, withPage ? page : { fill: 1, pages: 1 }, scoreOpts) : null), [resume, page, withPage, scoreOpts]);
   const advisory = resume ? !gated(resume) : true;
   const track = trackOf(resume || {});
   const required = (report?.gaps || []).filter((g) => withPage || g.section !== 'page');
@@ -68,6 +71,11 @@ export default function ResumeGapCheck() {
     funnel('resume_gap_waived', { refId: g.key });
     navigation.navigate('ResumeCoachChat', { resumeId: resume._id, topic: g.key, alt: true });
   }, { errorTitle: 'not saved', fallback: 'please try again.' });
+  const removeEntry = useAction(async (_c, rm) => {
+    const left = (resume?.[rm.field] || []).filter((e) => String(e?._id) !== String(rm.entryId));
+    await updateResume(resume._id, { [rm.field]: left });
+    funnel('resume_gap_entry_removed', { refId: rm.field });
+  }, { errorTitle: 'not removed', fallback: 'please try again.' });
   const applyFit = useAction(async () => {
     if (!fitting) return;
     await updateResume(resume._id, { customStyles: FIT_STEPS[fitting.step] });
@@ -95,7 +103,7 @@ export default function ResumeGapCheck() {
       <ScreenHeader title="check your resume" />
       <ScrollView contentContainerStyle={s.body}>
         <View style={s.scoreRow}>
-          <Text style={s.score} maxFontSizeMultiplier={M} accessibilityLabel={`resume strength ${report.score} percent`}>{report.score}%</Text>
+          <Text style={s.score} maxFontSizeMultiplier={M} accessibilityLabel={`${scoreOpts.v3 ? 'resume quality' : 'resume strength'} ${report.score} percent`}>{report.score}%</Text>
           <View style={{ flex: 1 }}>
             <Text style={s.h} maxFontSizeMultiplier={M} accessibilityRole="header">{required.length ? `${required.length} ${required.length === 1 ? 'thing' : 'things'} to add` : 'ready'}</Text>
             <Text style={s.muted} maxFontSizeMultiplier={M}>{!required.length ? 'every minimum is met and the page is full.' : blocked ? 'add these to continue. tap "see example" for how.' : 'add these before you download. you can keep editing and pick a template anytime.'}</Text>
@@ -106,6 +114,7 @@ export default function ResumeGapCheck() {
         <MissingList report={report} track={track} advisory={advisory} withPage={withPage}
           onHelp={(key, gap) => navigation.navigate('ResumeCoachChat', { resumeId, topic: key, entryId: gap.entryId, issue: gap.text, review: true })}
           onWaive={(g) => waive.run(g)}
+          onRemove={scoreOpts.v3 ? (rm) => removeEntry.run(rm) : undefined}
           onFit={() => setFitting({ step: 0, page: null })} />
 
         {fitting && (
