@@ -40,7 +40,7 @@ function checkConfig(e, label) {
   ];
   for (const [label, env] of cases) {
     const keep = { ...process.env };
-    for (const k of ["EAS_BUILD", "EAS_BUILD_PROFILE", "META_APP_ID", "META_CLIENT_TOKEN", "SENTRY_AUTH_TOKEN", "SENTRY_ORG", "SENTRY_PROJECT"]) delete process.env[k];
+    for (const k of ["EAS_BUILD", "EAS_BUILD_PROFILE", "META_APP_ID", "META_CLIENT_TOKEN", "SENTRY_AUTH_TOKEN", "SENTRY_ORG", "SENTRY_PROJECT", "EXPO_LOCAL_OVERRIDE"]) delete process.env[k];
     Object.assign(process.env, env);
     const w = console.warn; console.warn = () => {};
     try { checkConfig(cfgFn({ config: JSON.parse(JSON.stringify(appJson)) }), label); }
@@ -52,6 +52,77 @@ function checkConfig(e, label) {
   ok(!/\bowner\s*:|projectId|u\.expo\.dev|\bslug\s*:/.test(cfgSrc), "app.config.js doesn't set owner, slug, projectId or updates.url");
   const eas = H.read("eas.json");
   ok(!/projectId|"owner"|u\.expo\.dev|112506b0/.test(eas), "eas.json doesn't either");
+
+  // fix/expo-project-guard: app.json was changed to @aqkhan622/Testting twice (8 and 13 Dec 2026). The pre-commit hook
+  // blocks that commit; these checks keep the hook and its wiring in place (this test is the first step of `npm test`).
+  console.log("── the pre-commit guard");
+  const G = require(path.join(ROOT, "scripts", "check-expo-project.js"));
+  ok(G.EXPECTED.owner === OWNER && G.EXPECTED.slug === SLUG && G.EXPECTED.projectId === PROJECT_ID, "the hook expects the same project as this test", JSON.stringify(G.EXPECTED));
+  ok(G.MESSAGE === "app.json points to another Expo project, revert it before committing", "the hook's message", G.MESSAGE);
+  ok(G.problemsIn(H.read("app.json")).length === 0, "the hook passes this app.json", G.problemsIn(H.read("app.json")).join("; "));
+  const moved = JSON.parse(H.read("app.json"));
+  moved.expo.owner = "aqkhan622"; moved.expo.slug = "Testting"; moved.expo.extra.eas.projectId = OLD_PROJECT;
+  const found = G.problemsIn(JSON.stringify(moved));
+  ok(found.length === 3 && ["owner", "slug", "projectId"].every((k) => found.some((p) => p.startsWith(`${k}:`))), "the hook blocks an app.json moved to the old project (owner, slug and projectId each named)", found.join("; "));
+  for (const k of ["owner", "slug"]) {
+    const one = JSON.parse(H.read("app.json")); one.expo[k] = "other";
+    ok(G.problemsIn(JSON.stringify(one)).length === 1, `the hook blocks a change to ${k} alone`);
+  }
+  const noId = JSON.parse(H.read("app.json")); delete noId.expo.extra.eas.projectId;
+  ok(G.problemsIn(JSON.stringify(noId)).length === 1, "the hook blocks a missing projectId");
+  ok(/^projectId|not valid JSON/.test(G.problemsIn("{ not json")[0] || ""), "the hook blocks an app.json that isn't JSON");
+  const hook = H.read(".githooks/pre-commit");
+  ok(/^#!\/bin\/sh/.test(hook) && /node scripts\/check-expo-project\.js --staged \|\| exit 1/.test(hook), ".githooks/pre-commit runs the check on the staged app.json");
+  ok(!hook.includes("\r"), ".githooks/pre-commit has LF line endings (sh)");
+  ok(/^\.githooks\/\* text eol=lf$/m.test(H.read(".gitattributes")), ".gitattributes keeps the hooks LF on every checkout");
+  const pkg = JSON.parse(H.read("package.json"));
+  ok(pkg.scripts?.prepare === "node scripts/install-git-hooks.js", "npm install / npm ci install the hook (prepare)", pkg.scripts?.prepare);
+  ok(/^node tests\/app\/eas-project\.test\.js && /.test(pkg.scripts?.test || ""), "npm test runs this check first", pkg.scripts?.test);
+  ok(/core\.hooksPath/.test(H.read("scripts/install-git-hooks.js")) && /\.githooks/.test(H.read("scripts/install-git-hooks.js")), "the installer points git at .githooks");
+  ok(/^app\.config\.local\.js\r?$/m.test(H.read(".gitignore")), "app.config.local.js (testing on another Expo account) is git-ignored");
+
+  // app.config.local.js counts only with EXPO_LOCAL_OVERRIDE=1: a forgotten file can't move a build. Checked on a copy
+  // of app.config.js in a temp folder next to a fake local file (never touches a real app.config.local.js here).
+  console.log("── app.config.local.js only with EXPO_LOCAL_OVERRIDE=1");
+  const fs = require("fs");
+  const os = require("os");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tdc-local-override-"));
+  const keepEnv = { ...process.env };
+  const warnings = [];
+  const w = console.warn;
+  try {
+    fs.copyFileSync(path.join(ROOT, "app.config.js"), path.join(tmp, "app.config.js"));
+    const build = (envVal, withLocal) => {
+      const local = path.join(tmp, "app.config.local.js");
+      if (withLocal) fs.writeFileSync(local, 'module.exports = (c) => ({ ...c, owner: "someone-else", slug: "other", extra: { ...c.extra, eas: { ...(c.extra || {}).eas, projectId: "00000000-0000-0000-0000-000000000000" } } });\n');
+      else if (fs.existsSync(local)) fs.unlinkSync(local);
+      for (const k of ["EAS_BUILD", "EAS_BUILD_PROFILE", "META_APP_ID", "META_CLIENT_TOKEN", "EXPO_LOCAL_OVERRIDE"]) delete process.env[k];
+      if (envVal !== undefined) process.env.EXPO_LOCAL_OVERRIDE = envVal;
+      const file = path.join(tmp, "app.config.js");
+      delete require.cache[require.resolve(file)];
+      for (const k of Object.keys(require.cache)) if (k.startsWith(tmp)) delete require.cache[k];
+      warnings.length = 0;
+      console.warn = (...a) => warnings.push(a.join(" "));
+      try { return require(file)({ config: JSON.parse(JSON.stringify(appJson)) }); } finally { console.warn = w; }
+    };
+    const localWarn = () => warnings.filter((x) => /app\.config\.local\.js is ignored \(set EXPO_LOCAL_OVERRIDE=1 to use it\)/.test(x));
+    let c = build(undefined, true);
+    ok(c.owner === OWNER && c.slug === SLUG && c.extra?.eas?.projectId === PROJECT_ID, "file present, no EXPO_LOCAL_OVERRIDE: ignored, app.json's project", `${c.owner}/${c.slug} ${c.extra?.eas?.projectId}`);
+    ok(localWarn().length === 1, "…with exactly one warning line", warnings.join(" | "));
+    c = build("true", true);
+    ok(c.owner === OWNER && localWarn().length === 1, "EXPO_LOCAL_OVERRIDE=true (not 1): still ignored, one warning", c.owner);
+    c = build("1", true);
+    ok(c.owner === "someone-else" && c.slug === "other" && c.extra?.eas?.projectId === "00000000-0000-0000-0000-000000000000" && localWarn().length === 0, "EXPO_LOCAL_OVERRIDE=1: the local file is applied, no warning", `${c.owner}/${c.slug}`);
+    ok(c.extra?.meta && "enabled" in c.extra.meta, "…on top of app.config.js's own result (extra.meta kept)");
+    c = build("1", false);
+    ok(c.owner === OWNER && warnings.length === 0, "no file, EXPO_LOCAL_OVERRIDE=1: app.json's project, no warning", warnings.join(" | "));
+    c = build(undefined, false);
+    ok(c.owner === OWNER && warnings.length === 0, "no file, no variable: app.json's project, no warning");
+  } finally {
+    console.warn = w;
+    process.env = keepEnv;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 
   done();
 })();

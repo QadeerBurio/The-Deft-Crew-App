@@ -10,7 +10,10 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package",
+    "prepare": "node scripts/install-git-hooks.js",
+    "test": "node tests/app/eas-project.test.js && node tests/run-all.js app",
+    "check:expo-project": "node scripts/check-expo-project.js"
   },
   "dependencies": {
     "@expo-google-fonts/dm-sans": "^0.4.2",

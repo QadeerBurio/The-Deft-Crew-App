@@ -1,0 +1,2 @@
+# the git hooks run under sh: keep them LF on every checkout (core.autocrlf would turn them CRLF on Windows)
+.githooks/* text eol=lf
