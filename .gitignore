@@ -92,3 +92,7 @@ yarn-error.*
 # EAS signing credentials (keystore passwords): never in git. EAS still uploads the local file for
 # builds, because .easignore (which EAS uses instead of this file) does not exclude it.
 credentials.json
+
+# Local Expo override for testing on another Expo account (README): never committed. app.json stays on
+# @aqkhan621/tdc (scripts/check-expo-project.js, the pre-commit hook).
+app.config.local.js

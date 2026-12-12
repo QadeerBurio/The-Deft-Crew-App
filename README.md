@@ -35,6 +35,25 @@ npm run reset-project
 
 This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
 
+## Expo project: never edit app.json for it
+
+`app.json` always points at the app's own Expo project: owner `aqkhan621`, slug `tdc`, `extra.eas.projectId` `d14cdf3a-2494-4d4f-bee0-90f862bf3389`. The store builds get their updates from that project. A commit that changes any of the three is blocked by the pre-commit hook ("app.json points to another Expo project, revert it before committing"), and `tests/app/eas-project.test.js` (first step of `npm test`) fails. The hook is installed by `npm install` / `npm ci`.
+
+To test on another Expo account, create `app.config.local.js` (git-ignored, never committed) and put the other project in it, for example from `EAS_PROJECT_ID`:
+
+```js
+// app.config.local.js: local only
+module.exports = (config) => ({
+  ...config,
+  owner: "your-expo-account",
+  slug: "your-slug",
+  extra: { ...config.extra, eas: { ...config.extra?.eas, projectId: process.env.EAS_PROJECT_ID } },
+  updates: { ...config.updates, url: `https://u.expo.dev/${process.env.EAS_PROJECT_ID}` },
+});
+```
+
+`app.config.js` applies it on top of `app.json` only when you run with `EXPO_LOCAL_OVERRIDE=1` (for example `EXPO_LOCAL_OVERRIDE=1 EAS_PROJECT_ID=<id> npx expo start`). Without that variable the file is ignored and a one-line warning is printed, so a forgotten file can't move a build to another project. Delete it when you're done.
+
 ## Learn more
 
 To learn more about developing your project with Expo, look at the following resources:
