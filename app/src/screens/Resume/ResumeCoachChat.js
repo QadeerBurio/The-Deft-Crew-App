@@ -6,6 +6,8 @@
 // Every saved item shows as a card ("added to projects ✓") the student can edit; the coach's lines show to keep, edit
 // or remove (kept by entry id). "skip" moves on; speak mode (resumeSpeak, hold to talk) feeds the same chat. At the end
 // the gap check runs and the chat keeps asking until the minimums are met.
+// Coach v3 (resumeCoachV3): the server sends quality (resumeQualityV3) with each answer: the header shows that score and
+// its 3 recruiter flags instead of the V2 strength, and the coach's rewrites show what the student wrote above each line.
 //   params: { resumeId, topic?: a gap key ("help me write this"), alt?: true ("I really don't have this") }
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { View, Text, ScrollView, StyleSheet, Modal, TextInput, Pressable } from "react-native";
@@ -42,6 +44,9 @@ export default function ResumeCoachChat() {
   const { resumes = [], currentResume, updateResume, replaceResume } = useContext(ResumeContext) || {};
   const resume = resumes.find((r) => r._id === resumeId) || (currentResume?._id === resumeId ? currentResume : null);
   const speakOn = useFlag(SPEAK_FLAG) === true;
+  const coachV3 = useFlag("resumeCoachV3") === true;
+  const [quality, setQuality] = useState(null); // coach v3: { score, label, recruiterFlags }
+  const [flagsOpen, setFlagsOpen] = useState(true);
   const [msgs, setMsgs] = useState([]);
   const [sug, setSug] = useState(null); // { kind, field, entryId, items, single }
   const [done, setDone] = useState(false);
@@ -84,6 +89,7 @@ export default function ResumeCoachChat() {
     setSug(d.suggestions || null);
     setDone(!!d.done);
     setGaps(Array.isArray(d.gaps) ? d.gaps : []);
+    setQuality(d.quality && typeof d.quality.score === "number" ? d.quality : null);
     if (d.resume && replaceResume) replaceResume(d.resume);
   };
   const run = async (fn) => {
@@ -174,19 +180,40 @@ export default function ResumeCoachChat() {
   };
 
   const st = resume ? strengthOf(resume) : null;
+  const q = coachV3 && quality ? quality : null;
+  const flags = q && Array.isArray(q.recruiterFlags) ? q.recruiterFlags.slice(0, 3) : [];
   return (
     <Screen edges={["top", "bottom"]}>
       <ScreenHeader title="build by chatting" />
       <View style={s.progressRow}>
         <View style={s.progressIcon}><Ionicons name="document-text-outline" size={18} color={T.ink} /></View>
         <View style={s.progressCopy}>
-          <Text style={s.liveTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>Resume progress</Text>
-          <Text style={s.liveText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-            {st ? [`${st.score}% strength`, ready && (gaps.length ? `${gaps.length} to add` : "Minimums met")].filter(Boolean).join(" / ") : "Your answers build your resume"}
-          </Text>
+          <Text style={s.liveTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>{q ? "Resume quality" : "Resume progress"}</Text>
+          {q ? (
+            <Text style={s.liveText} testID="chat-quality" accessibilityLabel={`resume quality ${q.score} percent, ${q.label}`} maxFontSizeMultiplier={MAX_FONT_SCALE}>{`${q.score}% · ${q.label}`}</Text>
+          ) : (
+            <Text style={s.liveText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              {st ? [`${st.score}% strength`, ready && (gaps.length ? `${gaps.length} to add` : "Minimums met")].filter(Boolean).join(" / ") : "Your answers build your resume"}
+            </Text>
+          )}
         </View>
+        {q && flags.length ? <Pressable onPress={() => setFlagsOpen((o) => !o)} hitSlop={8} accessibilityRole="button" accessibilityLabel={flagsOpen ? "hide recruiter flags" : `show ${flags.length} recruiter flags`} style={[s.flagsToggle, { minHeight: 44 }]}><Text style={s.editText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{flagsOpen ? "hide" : `${flags.length} flags`}</Text></Pressable> : null}
         {showLatest && <Button title="latest" icon={<Ionicons name="arrow-down" size={14} color={T.ink} />} variant="secondary" size="small" full={false} onPress={followLatest} />}
       </View>
+      {q && flags.length && flagsOpen ? (
+        <View style={s.flags} testID="chat-recruiter-flags" accessibilityLabel="what a recruiter would flag">
+          <Text style={s.liveTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>What a recruiter would flag</Text>
+          {flags.map((f, i) => (
+            <View key={`${f.code}:${i}`} style={s.flagRow}>
+              <Ionicons name="alert-circle-outline" size={16} color={T.danger} />
+              <View style={s.progressCopy}>
+                <Text style={s.flagText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{f.text}</Text>
+                {f.fix ? <Text style={s.flagFix} maxFontSizeMultiplier={MAX_FONT_SCALE}>{`fix: ${f.fix}`}</Text> : null}
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
       <KeyboardAvoidingView style={s.chatLayout} behavior="padding">
         <ScrollView
           ref={scroll}
@@ -220,7 +247,7 @@ export default function ResumeCoachChat() {
             </View>
           )))}
           {sug && (
-            <SuggestionList key={(sug.items || []).join("|")} items={sug.items || []} onKeep={keep} disabled={busy} single={!!sug.single} keepLabel={sug.single ? "use this" : "keep"} />
+            <SuggestionList key={(sug.items || []).join("|")} items={sug.items || []} cards={coachV3 && Array.isArray(sug.cards) ? sug.cards : []} onKeep={keep} disabled={busy} single={!!sug.single} keepLabel={sug.single ? "use this" : "keep"} />
           )}
           {ready && busy && (
             <View style={s.replyStatus}>
@@ -340,6 +367,11 @@ const s = StyleSheet.create({
   progressCopy: { flex: 1 },
   liveTitle: { fontFamily: F.bodyBold, fontSize: 12, color: T.textMuted },
   liveText: { fontFamily: F.bodySemi, fontSize: 14, color: T.ink, marginTop: 2 },
+  flagsToggle: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  flags: { marginHorizontal: 16, marginBottom: 6, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.card, gap: 6 },
+  flagRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  flagText: { fontFamily: F.bodySemi, fontSize: 13.5, color: T.ink, lineHeight: 19 },
+  flagFix: { fontFamily: F.body, fontSize: 12.5, color: T.textMuted, lineHeight: 18 },
   composer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, backgroundColor: T.paper },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   answerRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
