@@ -5,14 +5,19 @@
 // once per kind (behind "see example") and only the student's own track's example.
 //   missingView(report, { track }) → { count, required: [section], niceToHave: [section] }
 //     section: { key, label, count, cards: [card] }
-//     card: { id, key, label, entry, gaps, why, example, showExample, waivable, fit, help }
+//     card: { id, key, label, entry, gaps, why, example, showExample, waivable, remove, fit, help }
 //   topItem(report) → the first required card's label (the block message names it)
+// coach v3 round 2: the V3 report (resumeStrengthV3) uses the same shape; its items (g.v3) can also be about an
+// activity or the language (spelling, "I" lines), and an empty entry's card carries remove { field, entryId } for the
+// one-tap "remove this empty entry". V2's items group exactly as before (an activity suggestion stays under extras).
 export const SECTIONS = Object.freeze([
   ["personal", "contact"], ["summary", "summary"], ["experience", "experience"], ["projects", "projects"],
-  ["skills", "skills"], ["education", "education"], ["extras", "extras"], ["page", "the page"],
+  ["activities", "activities"], ["skills", "skills"], ["education", "education"], ["language", "language"],
+  ["extras", "extras"], ["page", "the page"],
 ]);
 const KNOWN = new Set(SECTIONS.map(([k]) => k));
-const sectionOf = (g) => (KNOWN.has(g.section) ? g.section : "extras");
+const V3_ONLY = new Set(["activities", "language"]);
+const sectionOf = (g) => (KNOWN.has(g.section) && (!V3_ONLY.has(g.section) || g.v3) ? g.section : "extras");
 
 // "add 1 more line", "add a result or a number", "add dates" → "add 1 more line, a result or a number and dates"
 function joinShorts(shorts) {
@@ -43,6 +48,7 @@ function cardsOf(gaps, track, seenKinds) {
       id: c.id, key: first.key, keys: c.gaps.map((g) => g.key), label, entry: c.entry, gaps: c.gaps,
       why: first.why || "", example, showExample,
       waivable: c.gaps.find((g) => g.waivable) || null,
+      remove: (c.gaps.find((g) => g.removable && g.remove) || {}).remove || null,
       fit: c.gaps.some((g) => g.fit),
       help: c.section !== "page" ? first.key : null,
     };

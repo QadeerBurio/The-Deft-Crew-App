@@ -141,12 +141,13 @@ const ResumeViewScreen = () => {
   // resume full fix (resumeV2): a resume made or edited with the gap check downloads / shares once it passes (the gap
   // check opens first); an older finished resume keeps download and share (the checklist is advice for it)
   const v2 = useFlag('resumeV2') === true;
+  const coachV3 = useFlag('resumeCoachV3') === true; // coach v3 round 2: the V3 minimums in the gate
   const coachEnabled = useFlag(COACH_FLAG) === true;
   // owner (29 Nov): the one place it waits: a sheet naming the top item, "see what's missing" opens the template step's
   // missing tab; the page is the one measured here (live)
   const [livePage, setLivePage] = useState(null);
   const [block, setBlock] = useState(null); // { report, action }
-  const waitFor = (action) => { const b = v2 ? blockFor(resume, livePage) : null; if (b) setBlock({ report: b, action }); return !!b; };
+  const waitFor = (action) => { const b = v2 ? blockFor(resume, livePage, { v3: coachV3 }) : null; if (b) setBlock({ report: b, action }); return !!b; };
   const handleSave = () => { if (!requireAccount()) return; if (waitFor('download')) return; job.run('save'); };
   const handleShare = () => { if (!requireAccount()) return; if (waitFor('share')) return; job.run('share'); };
   // back from a passed gap check with "download my resume": the download starts once (no second tap)

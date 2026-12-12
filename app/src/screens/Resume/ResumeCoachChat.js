@@ -21,7 +21,7 @@ import Button from "../../ui/Button";
 import { ResumeContext } from "../../context/ResumeContext";
 import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { meterStart, meterAdd, meterCheck, SPEAK_FLAG } from "../../resume/coach";
-import { chatStart, chatSay, chatKeep, chatNext, strengthOf } from "../../resume/strength";
+import { chatStart, chatSay, chatKeep, chatNext, strengthOf, useScoreOpts } from "../../resume/strength";
 import useFlag from "../../hooks/useFlag";
 import { funnel } from "../../analytics/funnel";
 import SuggestionList from "./coach/SuggestionList";
@@ -45,6 +45,7 @@ export default function ResumeCoachChat() {
   const resume = resumes.find((r) => r._id === resumeId) || (currentResume?._id === resumeId ? currentResume : null);
   const speakOn = useFlag(SPEAK_FLAG) === true;
   const coachV3 = useFlag("resumeCoachV3") === true;
+  const scoreOpts = useScoreOpts(resume); // coach v3 round 2: the progress uses the same V3 score as the server
   const [quality, setQuality] = useState(null); // coach v3: { score, label, recruiterFlags }
   const [flagsOpen, setFlagsOpen] = useState(true);
   const [msgs, setMsgs] = useState([]);
@@ -179,7 +180,7 @@ export default function ResumeCoachChat() {
     } catch { setEditError("that edit wasn't saved. try again."); }
   };
 
-  const st = resume ? strengthOf(resume) : null;
+  const st = resume ? strengthOf(resume, undefined, scoreOpts) : null;
   const q = coachV3 && quality ? quality : null;
   const flags = q && Array.isArray(q.recruiterFlags) ? q.recruiterFlags.slice(0, 3) : [];
   return (

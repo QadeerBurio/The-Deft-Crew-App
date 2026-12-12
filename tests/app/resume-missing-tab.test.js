@@ -135,9 +135,9 @@ const READY = { _id: "ok", settings: { track: "fresher", gate: true }, personalI
   console.log("── each place uses it (and nothing else blocks)");
   const src = (rel) => H.read(rel).replace(/\r\n/g, "\n");
   const view = src("app/src/screens/Resume/ViewResume.js");
-  ok(/const waitFor = \(action\) => \{ const b = v2 \? blockFor\(resume, livePage\) : null;/.test(view) && /if \(waitFor\('download'\)\) return; job\.run\('save'\)/.test(view) && /if \(waitFor\('share'\)\) return; job\.run\('share'\)/.test(view), "the preview: download and share wait (the page measured there)");
-  ok(/const b = resumeV2 \? blockFor\(resume\) : null; if \(b\) \{ setMissingBlock/.test(src("app/src/screens/Resume/ResumeDashboard.js")), "the dashboard's download waits");
-  ok(/if \(v2 && resume\.kind === "tdc"\) \{[\s\S]{0,200}const b = blockFor\(r\);\s*if \(b\) \{ setMissingBlock/.test(src("app/src/screens/Career/JobApplicationForm.js")), "applying with a tdc resume waits");
+  ok(/const waitFor = \(action\) => \{ const b = v2 \? blockFor\(resume, livePage(, \{ v3: coachV3 \})?\) : null;/.test(view) && /if \(waitFor\('download'\)\) return; job\.run\('save'\)/.test(view) && /if \(waitFor\('share'\)\) return; job\.run\('share'\)/.test(view), "the preview: download and share wait (the page measured there)");
+  ok(/const b = resumeV2 \? blockFor\(resume(, undefined, \{ v3: coachV3 \})?\) : null; if \(b\) \{ setMissingBlock/.test(src("app/src/screens/Resume/ResumeDashboard.js")), "the dashboard's download waits");
+  ok(/if \(v2 && resume\.kind === "tdc"\) \{[\s\S]{0,200}const b = blockFor\(r(, undefined, \{ v3: coachV3 \})?\);\s*if \(b\) \{ setMissingBlock/.test(src("app/src/screens/Career/JobApplicationForm.js")), "applying with a tdc resume waits");
   ok(/if \(mustCheck\) navigation\.replace\('ResumeTemplate', \{ resumeId, tab: 'missing' \}\)/.test(src("app/src/screens/Resume/ResumeFinish.js")), "the finish moment waits (opens the missing tab)");
   const builder = src("app/src/screens/Resume/ResumeBuilder.js");
   ok(!/blocked\(\)/.test(builder) && !/step-block/.test(builder) && /navigation\.navigate\('ResumeTemplate', \{ resumeId: resume\._id \}\);/.test(builder), "the builder never blocks a step; 'finish' goes straight to the template step");
