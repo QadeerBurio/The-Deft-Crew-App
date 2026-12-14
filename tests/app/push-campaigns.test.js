@@ -83,14 +83,17 @@ const cats = { dealsNearMe: true, myCampus: false, events: true, rewards: true, 
     const missing = DEEP_LINKS.filter((d) => !routes.pathTo(d.route, {}));
     ok(DEEP_LINKS.length >= 10 && missing.length === 0, `every one of the server's ${DEEP_LINKS.length} screens exists in the app's navigation`, missing.map((d) => d.route).join(","));
     // the params the server sends are the ones the screens read
-    const reads = { Events: ["openEventId"], Rewards: ["rewardId"], Career: ["openJobId"] };
+    const reads = { Events: ["openEventId"], Rewards: ["rewardId"], Career: ["openJobId"], OfferScreen: ["brand"] };
     const wrong = DEEP_LINKS.filter((d) => d.param).filter((d) => {
       const sent = Object.keys(d.params("64aaaaaaaaaaaaaaaaaaaaaa"));
       return !(reads[d.route] || []).every((k) => sent.includes(k));
     });
-    ok(wrong.length === 0 && DEEP_LINKS.filter((d) => d.param).every((d) => reads[d.route]), "the ids go in the params the screens read (openEventId, rewardId, openJobId)", wrong.map((d) => d.route).join(","));
+    ok(wrong.length === 0 && DEEP_LINKS.filter((d) => d.param).every((d) => reads[d.route]), "the ids go in the params the screens read (openEventId, rewardId, openJobId, brand)", wrong.map((d) => d.route).join(","));
     ok(/openEventId/.test(H.read("app/src/engagement/hooks/useOpenFromParams.js")) && /params\?\.rewardId/.test(H.read("app/src/engagement/screens/RewardsScreen.js")) && /openJobId/.test(H.read("app/src/components/Career.js")), "…and those screens do read them");
-    ok(!DEEP_LINKS.some((d) => d.route === "OfferScreen"), "not the offer screen (it opens a brand from params.brand, not one offer by id)");
+    const brandLink = DEEP_LINKS.find((d) => d.route === "OfferScreen");
+    const offerSrc = H.read("app/src/screens/OfferScreen.js");
+    ok(brandLink && brandLink.param === "brandId" && JSON.stringify(brandLink.params("64aaaaaaaaaaaaaaaaaaaaaa")) === JSON.stringify({ brand: { _id: "64aaaaaaaaaaaaaaaaaaaaaa" } }), "one brand: OfferScreen gets { brand: { _id } }");
+    ok(/const \{ brand: initialBrand \} = route\.params/.test(offerSrc) && /initialBrand\?\._id/.test(offerSrc) && /useState\(!initialBrand\?\.name\)/.test(offerSrc), "…which OfferScreen reads (route.params.brand), loading the brand from its _id when only the id comes");
   }
   done();
 })().catch((e) => { console.error("CRASH", e); process.exit(1); });
