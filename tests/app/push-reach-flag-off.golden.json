@@ -1,0 +1,243 @@
+{
+ "register_undetermined_yes": {
+  "result": "ExponentPushToken[test]",
+  "calls": [
+   "expo.getPermissions",
+   "expo.requestPermissions",
+   "expo.getToken {\"projectId\":\"d14cdf3a-2494-4d4f-bee0-90f862bf3389\"}"
+  ]
+ },
+ "register_undetermined_no": {
+  "result": null,
+  "calls": [
+   "expo.getPermissions",
+   "expo.requestPermissions"
+  ]
+ },
+ "register_denied_can_ask": {
+  "result": null,
+  "calls": [
+   "expo.getPermissions",
+   "expo.requestPermissions"
+  ]
+ },
+ "register_denied_cannot_ask": {
+  "result": null,
+  "calls": [
+   "expo.getPermissions",
+   "expo.requestPermissions"
+  ]
+ },
+ "register_granted": {
+  "result": "ExponentPushToken[test]",
+  "calls": [
+   "expo.getPermissions",
+   "expo.getToken {\"projectId\":\"d14cdf3a-2494-4d4f-bee0-90f862bf3389\"}"
+  ]
+ },
+ "register_prompt_false_undetermined": {
+  "result": null,
+  "calls": [
+   "expo.getPermissions"
+  ]
+ },
+ "register_prompt_false_granted": {
+  "result": "ExponentPushToken[test]",
+  "calls": [
+   "expo.getPermissions",
+   "expo.getToken {\"projectId\":\"d14cdf3a-2494-4d4f-bee0-90f862bf3389\"}"
+  ]
+ },
+ "register_token_fails": {
+  "result": null,
+  "calls": [
+   "expo.getPermissions",
+   "expo.getToken {\"projectId\":\"d14cdf3a-2494-4d4f-bee0-90f862bf3389\"}"
+  ]
+ },
+ "save_ok": {
+  "result": {
+   "ok": true
+  },
+  "calls": [
+   "api.put /notification/save-token {\"token\":\"ExponentPushToken[test]\",\"platform\":\"ios\",\"channels\":\"snd_v2\",\"projectId\":\"d14cdf3a-2494-4d4f-bee0-90f862bf3389\"}"
+  ]
+ },
+ "save_refused": {
+  "result": {
+   "ok": false,
+   "reason": "not signed in any more"
+  },
+  "calls": [
+   "api.put /notification/save-token {\"token\":\"ExponentPushToken[test]\",\"platform\":\"ios\",\"channels\":\"snd_v2\",\"projectId\":\"d14cdf3a-2494-4d4f-bee0-90f862bf3389\"}"
+  ]
+ },
+ "save_no_connection": {
+  "result": {
+   "ok": false,
+   "reason": "no connection to the server"
+  },
+  "calls": [
+   "api.put /notification/save-token {\"token\":\"ExponentPushToken[test]\",\"platform\":\"ios\",\"channels\":\"snd_v2\",\"projectId\":\"d14cdf3a-2494-4d4f-bee0-90f862bf3389\"}"
+  ]
+ },
+ "remove_at_logout": {
+  "result": {
+   "ok": true
+  },
+  "calls": [
+   "axios.delete https://api.test.local/api/notification/remove-token {\"data\":{\"token\":\"ExponentPushToken[test]\"},\"auth\":true}"
+  ]
+ },
+ "moments_ask_off": {
+  "result": {
+   "r": {
+    "deal": false,
+    "confession": false,
+    "job": false,
+    "event": false,
+    "reward": false,
+    "welcome": false,
+    "banner": false
+   },
+   "shown": []
+  },
+  "calls": []
+ },
+ "moments_ask_on_undetermined": {
+  "result": {
+   "r": {
+    "deal": true,
+    "confession": true,
+    "job": true,
+    "event": false,
+    "reward": false,
+    "welcome": false,
+    "banner": false
+   },
+   "shown": [
+    {
+     "kind": "deal",
+     "reason": "we'll tell you when a deal near you drops"
+    },
+    {
+     "kind": "confession",
+     "reason": "know when someone replies"
+    },
+    {
+     "kind": "job",
+     "reason": "hear back from employers first"
+    }
+   ]
+  },
+  "calls": [
+   "expo.getPermissions",
+   "expo.getPermissions",
+   "expo.getPermissions"
+  ]
+ },
+ "moments_ask_on_granted_or_denied": {
+  "result": {
+   "g": false,
+   "d": false,
+   "shown": []
+  },
+  "calls": [
+   "expo.getPermissions",
+   "expo.getPermissions"
+  ]
+ },
+ "answer_on_then_never": {
+  "result": {
+   "first": true,
+   "ans": {
+    "granted": true
+   },
+   "again": false,
+   "shown": 1
+  },
+  "calls": [
+   "expo.getPermissions",
+   "storage.set @tdc_push_ask {\"asks\":1,\"lastAskAt\":1797235200000,\"answered\":\"on\"}",
+   "expo.getPermissions",
+   "expo.requestPermissions",
+   "expo.getToken {\"projectId\":\"d14cdf3a-2494-4d4f-bee0-90f862bf3389\"}",
+   "api.put /notification/save-token {\"token\":\"ExponentPushToken[test]\",\"platform\":\"ios\",\"channels\":\"snd_v2\",\"projectId\":\"d14cdf3a-2494-4d4f-bee0-90f862bf3389\"}",
+   "expo.getPermissions"
+  ]
+ },
+ "answer_on_but_os_says_no": {
+  "result": {
+   "ans": {
+    "granted": false
+   },
+   "later": false,
+   "shown": 1
+  },
+  "calls": [
+   "expo.getPermissions",
+   "storage.set @tdc_push_ask {\"asks\":1,\"lastAskAt\":1797235200000,\"answered\":\"on\"}",
+   "expo.getPermissions",
+   "expo.requestPermissions",
+   "expo.getPermissions"
+  ]
+ },
+ "not_now_7_days": {
+  "result": {
+   "d6": false,
+   "d7": true,
+   "d30": false,
+   "shown": 2
+  },
+  "calls": [
+   "expo.getPermissions",
+   "storage.set @tdc_push_ask {\"asks\":1,\"lastAskAt\":1797235200000,\"answered\":\"not_now\"}",
+   "expo.getPermissions",
+   "expo.getPermissions",
+   "storage.set @tdc_push_ask {\"asks\":2,\"lastAskAt\":1797840000000,\"answered\":\"not_now\"}",
+   "expo.getPermissions"
+  ]
+ },
+ "settings_row_ask_off": {
+  "result": {
+   "text": "",
+   "label": null
+  },
+  "calls": []
+ },
+ "settings_row_ask_on_askable": {
+  "result": {
+   "text": "notifications are offturn on notifications",
+   "label": "turn on notifications"
+  },
+  "calls": [
+   "expo.getPermissions"
+  ]
+ },
+ "settings_row_ask_on_denied": {
+  "result": {
+   "text": "notifications are off for tdcturn on in settings",
+   "label": "notifications are off for tdc. turn on in settings"
+  },
+  "calls": [
+   "expo.getPermissions"
+  ]
+ },
+ "settings_row_ask_on_granted": {
+  "result": {
+   "text": "",
+   "label": null
+  },
+  "calls": [
+   "expo.getPermissions"
+  ]
+ },
+ "redeem_reward": {
+  "result": {
+   "ok": true
+  },
+  "calls": [
+   "api.post /engagement/rewards/rw1/redeem {\"brandId\":\"br1\"}"
+  ]
+ }
+}

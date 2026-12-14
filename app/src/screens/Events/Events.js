@@ -346,6 +346,8 @@ export default function EventsScreen() {
     engagementBus.emit(ENGAGEMENT_EVENTS.PROFILE_REFRESH);
     fetchRegisteredEvents();
     fetchEvents(); // seats left / tickets left
+    // push reach (pushReachV1): a good moment to ask for notifications; nothing when off
+    try { require("../../push/pushAsk").pushMoment("event"); } catch { /* never blocks the screen */ }
   };
 
   useEffect(() => {

@@ -6,9 +6,12 @@
 //   due: never asked → yes; "not now" once → once more after 7 days; after that → only from Settings
 //   answer("on" | "not_now")                   the sheet's buttons; "on" opens the OS prompt and saves the token
 // Flag off: pushMoment does nothing (login asks, as today).
+// pushReachV1 on (push/reach.js): reachMoment / answerReach replace the above: more moments (event, reward), the soft
+// ask after the first login, max 3 asks 7 then 30 days apart, and the phone's real answer is recorded.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { flagOn } from "../api/appFlags";
+import * as reach from "./reach";
 
 export const FLAG = "pushAskV2";
 export const STORE_KEY = "@tdc_push_ask";
@@ -50,6 +53,7 @@ export function due(state, now = Date.now()) {
 
 /** A good moment. Never throws, never blocks the screen. Resolves true when the sheet was shown. */
 export async function pushMoment(kind, { now = Date.now() } = {}) {
+  if (await flagOn(reach.FLAG).catch(() => false)) return reachMoment(kind, { now });
   try {
     const reason = REASONS[kind];
     if (!reason || showing || !listeners.size) return false;
@@ -84,6 +88,45 @@ export async function answer(choice, { register, save, now = Date.now() } = {}) 
     }
   }
   await writeState({ asks: s.asks + 1, lastAskAt: now, answered: "not_now" });
+  return { granted: false };
+}
+
+/**
+ * pushReachV1: show the sheet for this moment when the phone can still ask and an ask is due. force (the banner): shown
+ * whenever the phone can still ask, not counted. Never throws; true when shown.
+ */
+export async function reachMoment(kind, { now = Date.now(), force = false } = {}) {
+  try {
+    const reason = reach.COPY.reasons[kind];
+    if (!reason || showing || !listeners.size) return false;
+    const perm = await Notifications.getPermissionsAsync();
+    if (!reach.canAsk(perm)) return false;
+    if (!force && !reach.due(await reach.readState(), now)) return false;
+    showing = true;
+    listeners.forEach((fn) => { try { fn({ kind, reason, title: reach.COPY.title, reach: true, counted: !force }); } catch { /* the sheet's own problem */ } });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * pushReachV1: the sheet's answer. "on": the phone's prompt (register()), then its REAL answer is recorded (a "no" is
+ * an ask like any other); the token is saved by the next sync (PushReach). "not_now": recorded. counted: false for the
+ * banner's own tap.
+ */
+export async function answerReach(choice, { counted = true, register, now = Date.now() } = {}) {
+  showing = false;
+  if (choice === "on") {
+    try { if (register) await register(); } catch { /* the answer below says what happened */ }
+    let perm = null;
+    try { perm = await Notifications.getPermissionsAsync(); } catch { /* unknown */ }
+    const granted = reach.isOn(perm);
+    await reach.recordAsk({ counted, answer: granted ? "granted" : "denied", now });
+    reach.emit("sync");
+    return { granted };
+  }
+  await reach.recordAsk({ counted, answer: "not_now", now });
   return { granted: false };
 }
 

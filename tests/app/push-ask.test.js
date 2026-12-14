@@ -89,7 +89,8 @@ const A = load(path.join(H.SRC, "push", "pushAsk.js"));
 
   console.log("-- wiring");
   const app = H.read("App.js");
-  ok(/const askLater = await flagOn\("pushAskV2"\)\.catch\(\(\) => false\);\s*\n\s*expoPushToken = await registerForPushNotificationsAsync\(askLater \? \{ prompt: false \} : undefined\);/.test(app), "App.js: login asks only with the flag off (or unknown)");
+  // push reach (pushReachV1) also skips the prompt at login (its soft ask comes first): asks only with both off
+  ok(/const askLater = \(await flagOn\("pushAskV2"\)\.catch\(\(\) => false\)\) \|\| \(await flagOn\("pushReachV1"\)\.catch\(\(\) => false\)\);\s*\n\s*expoPushToken = await registerForPushNotificationsAsync\(askLater \? \{ prompt: false \} : undefined\);/.test(app), "App.js: login asks only with the flags off (or unknown)");
   ok(/<PushAskHost \/>/.test(app) && /import PushAskHost from "\.\/app\/src\/push\/PushAskHost";/.test(app), "App.js: the sheet is mounted");
   const sites = [["app/src/screens/BrandOffersScreen.js", "deal"], ["app/src/screens/MyDiscountScreen.js", "deal"], ["app/src/screens/OfferScreen.js", "deal"], ["app/src/screens/Career/JobApplicationForm.js", "job"]];
   for (const [f, kind] of sites) ok(new RegExp(`(offerClaimed|jobApplied)\\(\\w+\\);\\s*\\n\\s*pushMoment\\("${kind}"\\);`).test(H.read(f)), `${f.split("/").pop()}: pushMoment("${kind}") right after the success`);

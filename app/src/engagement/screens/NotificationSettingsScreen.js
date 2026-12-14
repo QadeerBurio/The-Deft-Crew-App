@@ -263,7 +263,8 @@ export default function NotificationSettingsScreen() {
   };
 
   const [testing, setTesting] = useState(false);
-  const askOn = useFlag("pushAskV2") === true; // N-3: PushPermissionRow replaces the warning below
+  const reachOn = useFlag("pushReachV1") === true; // push reach: the row shows, with its words
+  const askOn = useFlag("pushAskV2") === true || reachOn; // N-3: PushPermissionRow replaces the warning below
   // N-5 (notifSettingsV2): the server sends "mode" only for accounts with the flag; then the modes and the digest
   // sit on top and the switches move under "fine-tune" (closed until tapped)
   const modesOn = !!prefs && typeof prefs.mode === 'string';
