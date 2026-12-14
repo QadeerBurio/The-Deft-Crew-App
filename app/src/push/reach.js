@@ -32,10 +32,10 @@ export const COPY = Object.freeze({
     welcome: "we'll tell you about deals near you, events on your campus and rewards you can claim.",
     banner: "we'll tell you about deals near you, events on your campus and rewards you can claim.",
     deal: "we'll tell you when a new deal drops near you.",
-    confession: "know when someone replies to you.",
+    confession: "know when someone replies to your confession.",
     job: "hear back from employers the moment they reply.",
     event: "get your event reminders, and new events on your campus.",
-    reward: "we'll tell you when you have a reward to claim.",
+    reward: "we'll tell you when a new reward drops.",
   }),
   banner: Object.freeze({
     title: "notifications are off",
