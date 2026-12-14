@@ -50,6 +50,7 @@ import StreakSheet from '../engagement/components/StreakSheet';
 import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { APP_VERSION } from "../utils/appVersion";
 import { fetchWithTimeout } from "../config/timeouts";
+import AudiencePrompt from "../push/AudiencePrompt";
 const { width, height } = Dimensions.get("window");
 
 // ─── Modern Menu Item ────────────────────────────────────────────────────────
@@ -628,6 +629,9 @@ export default function ProfileScreen() {
             </View>
           </View>
         </Animated.View>
+
+        {/* push targeting (flag pushTargeting): what's missing for campus / city pushes; nothing when off */}
+        <AudiencePrompt />
 
         {/* ── Savings card (replaces SavingsCounter: same total + share) ── */}
         <Animated.View style={[P.savings, { opacity: fadeAnim, transform: [{ translateY: slideUpAnim }] }]}>
