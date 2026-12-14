@@ -74,6 +74,8 @@ export const engagementApi = {
 
   redeemReward: async (rewardId, brandId) => {
     const res = await api.post(`/engagement/rewards/${rewardId}/redeem`, brandId ? { brandId } : undefined);
+    // push reach (pushReachV1): a reward redeemed is a good moment to ask for notifications; nothing when off
+    try { require("../../push/pushAsk").pushMoment("reward"); } catch { /* never blocks the redeem */ }
     return res.data;
   },
 

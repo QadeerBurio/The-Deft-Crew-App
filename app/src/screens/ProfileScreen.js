@@ -51,6 +51,7 @@ import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { APP_VERSION } from "../utils/appVersion";
 import { fetchWithTimeout } from "../config/timeouts";
 import AudiencePrompt from "../push/AudiencePrompt";
+import PushOffBanner from "../push/PushOffBanner"; // push reach (flag pushReachV1, off)
 const { width, height } = Dimensions.get("window");
 
 // ─── Modern Menu Item ────────────────────────────────────────────────────────
@@ -632,6 +633,8 @@ export default function ProfileScreen() {
 
         {/* push targeting (flag pushTargeting): what's missing for campus / city pushes; nothing when off */}
         <AudiencePrompt />
+        {/* push reach (pushReachV1, off): "notifications are off", weekly; nothing when off or allowed */}
+        <PushOffBanner place="profile" />
 
         {/* ── Savings card (replaces SavingsCounter: same total + share) ── */}
         <Animated.View style={[P.savings, { opacity: fadeAnim, transform: [{ translateY: slideUpAnim }] }]}>

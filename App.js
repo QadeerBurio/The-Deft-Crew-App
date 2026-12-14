@@ -64,6 +64,7 @@ import { reportPushOpened } from "./app/src/utils/pushOpened";
 
 import GlobalNotificationLayer from "./app/src/components/GlobalNotificationLayer";
 import PushAskHost from "./app/src/push/PushAskHost";
+import PushReach from "./app/src/push/PushReach"; // push reach (flag pushReachV1, off by default)
 import LowDataImagesHost from "./app/src/lib/lowDataImages"; // Q-3i (flag lowDataImages)
 import QueryPersistHost from "./app/src/lib/persistedQueries"; // Q-3c (flag persistCache)
 import TabletFrame from "./app/src/ui/TabletFrame"; // Q-4 (flag tabletLayout)
@@ -225,7 +226,8 @@ function PushRegistration() {
         try {
           // N-3 (pushAskV2 on): no OS prompt on login; a phone that already allows notifications registers as
           // before, the others are asked at a good moment (PushAskHost). Off or unknown: as today.
-          const askLater = await flagOn("pushAskV2").catch(() => false);
+          // pushReachV1 on: the same (the soft ask comes first; PushReach registers on every open)
+          const askLater = (await flagOn("pushAskV2").catch(() => false)) || (await flagOn("pushReachV1").catch(() => false));
           expoPushToken = await registerForPushNotificationsAsync(askLater ? { prompt: false } : undefined);
         } finally {
           releaseTour("push-permission");
@@ -407,6 +409,8 @@ function AppContent() {
             <GlobalNotificationLayer />
             {/* N-3: "turn on notifications?" after a good moment (pushAskV2) */}
             <PushAskHost />
+            {/* push reach (pushReachV1, off): register on every open, the soft ask after the first login */}
+            <PushReach />
             {/* P2-1: "be a tdc ambassador?" after a good moment (ambassadorV2; the server decides) */}
             <AmbassadorInviteHost />
 
