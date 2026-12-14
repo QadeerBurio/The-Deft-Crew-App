@@ -1,0 +1,217 @@
+{
+  "today": {
+    "text": "your preferences8/8turned onwhat you getstreaksyour daily streak remindersdaily drop7pm daily. one surprise.dealsnew discounts near youjobs & scholarshipsmatched to your cvsociallikes, comments, mentionsnew postswhen someone posts on campusconfessionsnew confessions at your universityskillsharenew skillshare listingssend me a test notificationwe only send what matters. max 2 a week.",
+    "switches": [
+      [
+        "streaks notifications",
+        true
+      ],
+      [
+        "daily drop notifications",
+        true
+      ],
+      [
+        "deals notifications",
+        true
+      ],
+      [
+        "jobs & scholarships notifications",
+        true
+      ],
+      [
+        "social notifications",
+        true
+      ],
+      [
+        "new posts notifications",
+        true
+      ],
+      [
+        "confessions notifications",
+        true
+      ],
+      [
+        "skillshare notifications",
+        true
+      ]
+    ],
+    "calls": [
+      "get"
+    ]
+  },
+  "today_with_modes": {
+    "text": "your preferences10/10turned onhow ofteneverythingevery switch below works as you set itonly importantabout you and what matches you. no campus-wide pushesquietonly things about you: replies, your claims, applications, chatsdaily digestone push at 6 pm with today at your campus, instead of one per postfine-tune · 10send me a test notificationwe only send what matters. max 2 a week.",
+    "switches": [
+      [
+        "daily digest notifications",
+        false
+      ]
+    ],
+    "calls": [
+      "get"
+    ]
+  },
+  "server_sends_categories_flag_off": {
+    "text": "your preferences8/8turned onwhat you getstreaksyour daily streak remindersdaily drop7pm daily. one surprise.dealsnew discounts near youjobs & scholarshipsmatched to your cvsociallikes, comments, mentionsnew postswhen someone posts on campusconfessionsnew confessions at your universityskillsharenew skillshare listingssend me a test notificationwe only send what matters. max 2 a week.",
+    "switches": [
+      [
+        "streaks notifications",
+        true
+      ],
+      [
+        "daily drop notifications",
+        true
+      ],
+      [
+        "deals notifications",
+        true
+      ],
+      [
+        "jobs & scholarships notifications",
+        true
+      ],
+      [
+        "social notifications",
+        true
+      ],
+      [
+        "new posts notifications",
+        true
+      ],
+      [
+        "confessions notifications",
+        true
+      ],
+      [
+        "skillshare notifications",
+        true
+      ]
+    ],
+    "calls": [
+      "get"
+    ]
+  },
+  "flag_on_no_categories_from_server": {
+    "text": "your preferences8/8turned onwhat you getstreaksyour daily streak remindersdaily drop7pm daily. one surprise.dealsnew discounts near youjobs & scholarshipsmatched to your cvsociallikes, comments, mentionsnew postswhen someone posts on campusconfessionsnew confessions at your universityskillsharenew skillshare listingssend me a test notificationwe only send what matters. max 2 a week.",
+    "switches": [
+      [
+        "streaks notifications",
+        true
+      ],
+      [
+        "daily drop notifications",
+        true
+      ],
+      [
+        "deals notifications",
+        true
+      ],
+      [
+        "jobs & scholarships notifications",
+        true
+      ],
+      [
+        "social notifications",
+        true
+      ],
+      [
+        "new posts notifications",
+        true
+      ],
+      [
+        "confessions notifications",
+        true
+      ],
+      [
+        "skillshare notifications",
+        true
+      ]
+    ],
+    "calls": [
+      "get"
+    ]
+  },
+  "toggle_deals": {
+    "found": true,
+    "calls": [
+      "get",
+      [
+        "put",
+        {
+          "deals": false
+        }
+      ]
+    ],
+    "switches": [
+      [
+        "streaks notifications",
+        true
+      ],
+      [
+        "daily drop notifications",
+        true
+      ],
+      [
+        "deals notifications",
+        false
+      ],
+      [
+        "jobs & scholarships notifications",
+        true
+      ],
+      [
+        "social notifications",
+        true
+      ],
+      [
+        "new posts notifications",
+        true
+      ],
+      [
+        "confessions notifications",
+        true
+      ],
+      [
+        "skillshare notifications",
+        true
+      ]
+    ]
+  },
+  "api": {
+    "get": {
+      "streaks": true,
+      "dailyDrop": true,
+      "deals": true,
+      "jobsScholarships": true,
+      "social": true,
+      "posts": true,
+      "confessions": true,
+      "skillshare": true,
+      "osPermission": "granted"
+    },
+    "put": {
+      "streaks": true,
+      "dailyDrop": true,
+      "deals": false,
+      "jobsScholarships": true,
+      "social": true,
+      "posts": true,
+      "confessions": true,
+      "skillshare": true,
+      "osPermission": "granted"
+    },
+    "trace": [
+      [
+        "get",
+        "/engagement/notification-prefs"
+      ],
+      [
+        "put",
+        "/engagement/notification-prefs",
+        {
+          "deals": false
+        }
+      ]
+    ]
+  }
+}
