@@ -2,8 +2,8 @@
 // MetaEventsHost: follows the signed-in student, reads the server's switch (at launch and when the app comes back),
 // and shows the tdc pre-screen once. useMetaConsent: the same choices for Settings → privacy.
 //
-// Measurement is anonymous and on by default (metaEvents.js). The pre-screen only asks about identifiers (the
-// advertising ID and advanced matching): one plain line, "continue" or "not now". It never shows at first launch:
+// Consent first (metaEvents.js): nothing goes to Meta before the student says yes. The pre-screen is that question:
+// one plain line, "continue" (measurement and identifiers: the advertising ID and advanced matching) or "not now". It never shows at first launch:
 // only once onboarding is finished and the student has seen value (first job opened, offer claimed or discount
 // redeemed). On iPhone, Apple's tracking prompt follows "continue" (never "not now"); on Android "continue" is the
 // opt-in. No pressure: "not now" closes it, the app isn't blocked, nothing is given for allowing, and it isn't asked
@@ -42,10 +42,9 @@ export function useMetaConsent() {
     // anonymous measurement (Settings → privacy "ad measurement")
     allowed: measurementAllowed(),
     setAllowed: (v) => setConsent(!!v),
-    // identifiers (Settings → privacy "ads with your details"): Android on unless the student said no; iPhone only
-    // after "continue"
+    // identifiers (Settings → privacy "ads with your details"): only after "continue" (or this switch on), both platforms
     idsChoice: getIdsChoice(),
-    detailsOn: Platform.OS === "android" ? getIdsChoice() !== "declined" : getIdsChoice() === "allowed",
+    detailsOn: getIdsChoice() === "allowed",
     idsOn: identifiersOn(),
     tracking: trackingStatus(),
     setIdsAllowed: (v) => (v ? continuePrescreen() : setIdsChoice(false)),

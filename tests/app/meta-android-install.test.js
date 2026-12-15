@@ -50,7 +50,7 @@ const iCall = lines.findIndex((l) => /AppEventsLogger\.activateApp\(this\)/.test
 const iLoad = lines.indexOf("loadReactNative(this)");
 ok(r.changed && iSuper >= 0 && iCall > iSuper && iCall < iLoad, "activateApp is added in onCreate, right after super.onCreate() (before React Native loads)", r.contents);
 ok((r.contents.match(/activateApp\(/g) || []).length === 1, "…once, and not in onConfigurationChanged");
-ok(/if \(FacebookSdk\.isInitialized\(\) && FacebookSdk\.getAutoLogAppEventsEnabled\(\)\) AppEventsLogger\.activateApp\(this\)/.test(r.contents), "guard: only when the SDK is initialized and logging is on (opted-out students send nothing)");
+ok(/if \(FacebookSdk\.isInitialized\(\) && FacebookSdk\.getAutoLogAppEventsEnabled\(\)\) AppEventsLogger\.activateApp\(this\)/.test(r.contents), "guard: only when the SDK is initialized and logging is on (consent first: logging is off until the student's yes; opted-out students send nothing)");
 ok(/try \{\n\s*if \(FacebookSdk[\s\S]*?\n\s*\} catch \(e: Exception\) \{\}/.test(r.contents), "wrapped in try/catch: the ping never stops the app from starting");
 ok(/^import com\.facebook\.FacebookSdk$/m.test(r.contents) && /^import com\.facebook\.appevents\.AppEventsLogger$/m.test(r.contents), "imports FacebookSdk and AppEventsLogger");
 ok(r.contents.indexOf("import com.facebook.appevents.AppEventsLogger") < r.contents.indexOf("class MainApplication"), "…before the class");
@@ -101,7 +101,15 @@ ok(!without.includes("./plugins/withMetaActivateApp"), "without the Meta IDs: no
 ok(withIds.includes("./plugins/withFacebookSdkVersion") && without.includes("./plugins/withFacebookSdkVersion"), "the SDK pin is in every build");
 ok(/isAutoInitEnabled: false/.test(cfgSrc) && /autoLogAppEventsEnabled: false/.test(cfgSrc), "the Meta plugin's own (iOS) values are unchanged");
 
-console.log("── the opt-out the guard reads");
+console.log("── consent first: what the guard reads is off until the yes");
+const adIdPlugin = reqApp(path.join(APP, "plugins/withAndroidAdIdDefault.js"));
+const mf = adIdPlugin.setAdIdDefault({ manifest: { "uses-permission": [], application: [{ $: { "android:name": ".MainApplication" }, "meta-data": [{ $: { "android:name": "com.facebook.sdk.ApplicationId", "android:value": "x" } }] }] } });
+const autoLog = mf.manifest.application[0]["meta-data"].find((x) => x.$["android:name"] === "com.facebook.sdk.AutoLogAppEventsEnabled")?.$["android:value"];
+ok(autoLog === "false", "fresh install: the manifest's AutoLogAppEventsEnabled is false, so the guard skips the ping (no install ping before the yes)", autoLog);
+const meSrc = fs.readFileSync(path.join(APP, "app/src/analytics/metaEvents.js"), "utf8");
+const startFn = meSrc.slice(meSrc.indexOf("async function start"), meSrc.indexOf("function stop"));
+ok(/setAutoLogAppEventsEnabled\(true\)/.test(startFn) && (meSrc.match(/setAutoLogAppEventsEnabled\(true\)/g) || []).length === 1, "only metaEvents.js start() turns logging on (saved by the SDK: the ping runs from the next launch)");
+ok(/const measurementOn = \(\) => \(state\.userId \? state\.consent === "granted" : state\.device === "granted"\)/.test(meSrc) && /const active = \(\) => metaAvailable\(\) && measurementOn\(\)/.test(meSrc), "…and start() runs only with an explicit yes (measurementOn: consent / the phone's choice 'granted')");
 const me = fs.readFileSync(path.join(APP, "app/src/analytics/metaEvents.js"), "utf8");
 const stopFn = me.slice(me.indexOf("function stop"), me.indexOf("function stop") + 1500);
 ok(/setAutoLogAppEventsEnabled\(false\)/.test(stopFn), "metaEvents.js stop() saves AutoLogAppEventsEnabled=false (the SDK keeps it; the guard reads it on the next launch)", stopFn.slice(0, 300));

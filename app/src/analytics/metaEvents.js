@@ -1,28 +1,30 @@
 // app/src/analytics/metaEvents.js
-// Meta App Events (react-native-fbsdk-next): anonymous measurement for everyone, identifiers only when allowed.
+// Meta App Events (react-native-fbsdk-next): consent first (fix/restore-app-main-2, owner 15 Dec 2026). Nothing reaches
+// the Meta SDK until the student has said yes: the pre-screen's "continue" or Settings → privacy "ad measurement" on.
+// A fresh install, a student who hasn't answered, "not now", or no server answer yet: the SDK is never started, no
+// event, no install ping, no advertising ID (and the Android manifest keeps the SDK's own logging and ad ID off:
+// plugins/withAndroidAdIdDefault.js).
 //
 // Two separate things (feat/ios-meta-attribution):
-//   1. Measurement, anonymous (default ON): the SDK runs and sends its install ping, fb_mobile_activate_app on each
-//      open and our events below, WITHOUT any identifier: no advertising ID, no advanced matching, no email, phone or
-//      user id. This is what Apple allows without App Tracking Transparency, and what SKAdNetwork conversion values
-//      and Aggregated Event Measurement (both handled by the SDK) need. A student can switch it off in Settings →
-//      privacy ("ad measurement"); then nothing at all goes to Meta. A student who said "not now" on the old consent
-//      sheet (before this change) stays off: their explicit choice wins.
+//   1. Measurement, anonymous (only with consent "granted"): the SDK runs and sends its install ping,
+//      fb_mobile_activate_app on each open and our events below, WITHOUT any identifier: no advertising ID, no advanced
+//      matching, no email, phone or user id. A student can switch it off again in Settings → privacy ("ad
+//      measurement"); then nothing at all goes to Meta.
 //   2. Identifiers:
-//      - the advertising ID: Android ON by default (fix/android-ad-id-default), off once the student says no (the
-//        pre-screen's "not now" or Settings → privacy "ads with your details" off; remembered on the phone). iPhone:
-//        only after the pre-screen's "continue" AND Apple's tracking prompt allowed (setAdvertiserTrackingEnabled).
+//      - the advertising ID: Android only with identifiers "allowed" (the pre-screen's "continue" or Settings →
+//        privacy "ads with your details" on). iPhone: only after the pre-screen's "continue" AND Apple's tracking
+//        prompt allowed (setAdvertiserTrackingEnabled).
 //      - advanced matching (the student's email and phone, hashed by the SDK): both platforms only after "continue"
 //        (and on iPhone Apple's prompt allowed). Otherwise it stays off and is cleared.
 //      Measurement off turns everything off.
-// Meta also needs this build to have the Meta IDs (app.config.js → extra.meta.enabled). It starts at launch from what
-// the phone knows, without waiting for the network (fix/meta-health), so the install ping and the first app open are
-// never lost to a slow or failing server. The server's switch (GET /api/app/flags → metaEvents, re-read at launch,
+// Meta also needs this build to have the Meta IDs (app.config.js → extra.meta.enabled). With consent given, it starts
+// at launch from what the phone knows, without waiting for the network (fix/meta-health). The server's switch (GET /api/app/flags → metaEvents, re-read at launch,
 // every 5 minutes and on each return to the app) is a kill switch only: false stops Meta and is remembered on the
 // phone; true or no answer keeps it on.
 //
-// The pre-screen (MetaConsent.js) shows once per student, never at first launch: only after onboarding is finished and
-// the student has seen value (markValue: the first job opened, offer claimed or discount redeemed).
+// The pre-screen (MetaConsent.js) is where consent is asked: "continue" = measurement and identifiers yes. It shows
+// once per student, never at first launch: only after onboarding is finished and the student has seen value
+// (markValue: the first job opened, offer claimed or discount redeemed).
 //
 // Each item is sent once (per-item keys kept on the phone). Every function here catches its own errors: a Meta problem
 // never breaks a sign-up, a claim or an application.
@@ -103,8 +105,8 @@ const deps = {
 
 const state = {
   userId: null,
-  consent: null, // the student's measurement choice: "granted" | "denied" | null (default: on)
-  device: null, // this phone's measurement choice (used while signed out): "denied" | null
+  consent: null, // the student's measurement choice: "granted" | "denied" | null (not asked yet: off)
+  device: null, // this phone's measurement choice (used while signed out): "granted" | "denied" | null (off)
   deviceIds: null, // this phone's identifiers no (used while signed out): "declined" | null
   ids: null, // identifiers: "allowed" | "declined" | null (pre-screen not answered yet)
   value: null, // { kind, at } once the student has seen value
@@ -155,8 +157,8 @@ const buildOn = () => { try { return deps.buildEnabled(); } catch { return false
 // The server's metaEvents is a kill switch (fix/meta-health): unknown (null, not answered yet) counts as on; only an
 // explicit false from the server (or the last saved one) turns Meta off.
 export const metaAvailable = () => buildOn() && state.remote !== false;
-/** Anonymous measurement is on: not switched off by the student (or on this phone while signed out). */
-const measurementOn = () => (state.userId ? state.consent !== "denied" : state.device !== "denied");
+/** Anonymous measurement is on: only with an explicit yes from the student (or on this phone while signed out). */
+const measurementOn = () => (state.userId ? state.consent === "granted" : state.device === "granted");
 const active = () => metaAvailable() && measurementOn() && !!sdk();
 
 // ── iPhone tracking prompt ──
@@ -177,13 +179,11 @@ async function readTracking() {
 
 /** iPhone identifiers: a signed-in student who chose "continue" AND Apple's tracking prompt allowed. */
 const iosIdsAllowed = () => active() && !!state.userId && state.ids === "allowed" && state.tracking === "granted";
-/** The student (or, signed out, this phone) said no to identifiers: the pre-screen's "not now" or the Settings switch. */
-const idsDeclined = () => (state.userId ? state.ids === "declined" : state.deviceIds === "declined");
 /**
- * The advertising ID may be collected now. Android: on by default, off once the student said no. iPhone: "continue" and
+ * The advertising ID may be collected now. Android: only with identifiers "allowed" (signed in). iPhone: "continue" and
  * Apple's prompt allowed. Measurement off: never.
  */
-const adIdAllowed = () => (isIOS() ? iosIdsAllowed() : active() && !idsDeclined());
+const adIdAllowed = () => (isIOS() ? iosIdsAllowed() : active() && !!state.userId && state.ids === "allowed");
 /** Advanced matching (email, phone): only after "continue" (and on iPhone Apple's prompt allowed), on both platforms. */
 const matchingAllowed = () => (isIOS() ? iosIdsAllowed() : active() && !!state.userId && state.ids === "allowed");
 // what earlier code called idsAllowed: identifiers in the full sense (advanced matching)
@@ -403,7 +403,7 @@ export async function setConsent(allowed) {
       state.consent = v;
       await write(keyConsent(state.userId), v);
     }
-    state.device = allowed ? null : "denied";
+    state.device = allowed ? "granted" : "denied";
     await write(KEY_DEVICE, state.device);
     await applyState();
     notify();
@@ -423,6 +423,13 @@ export async function setIdsChoice(allowed) {
     if (!state.userId) return false;
     state.ids = allowed ? "allowed" : "declined";
     await write(keyIds(state.userId), state.ids);
+    // "continue" is the student's yes to measurement too (consent first: measurement never starts without one)
+    if (allowed) {
+      state.consent = "granted";
+      await write(keyConsent(state.userId), "granted");
+      state.device = "granted";
+      await write(KEY_DEVICE, "granted");
+    }
     // the phone remembers a no (Android's advertising ID stays off while signed out too)
     state.deviceIds = allowed ? null : "declined";
     await write(KEY_DEVICE_IDS, state.deviceIds);
@@ -450,11 +457,12 @@ export async function markValue(kind) {
 }
 
 /**
- * Should the tdc pre-screen show now? Once per student: Meta usable, measurement on, a signed-in student who hasn't
- * answered it, onboarding finished, and value seen. Never at first launch (onboarding isn't finished then).
+ * Should the tdc pre-screen show now? Once per student: Meta usable, measurement not switched off, a signed-in student
+ * who hasn't answered it, onboarding finished, and value seen. Never at first launch (onboarding isn't finished then).
+ * (Consent first: measurement isn't on before "continue", so the sheet can't wait for it.)
  */
 export const shouldShowPrescreen = ({ onboardingDone }) =>
-  metaAvailable() && measurementOn() && !!state.userId && state.ids == null && !!state.value && onboardingDone === true;
+  metaAvailable() && state.consent !== "denied" && !!state.userId && state.ids == null && !!state.value && onboardingDone === true;
 
 /**
  * iPhone only, and only after "continue": shows Apple's tracking prompt if it was never answered, then switches the
@@ -558,7 +566,7 @@ async function log(build, key, forUserId) {
 
     // the student this event belongs to (sign-up: may not be the active user yet)
     const consent = userId === state.userId ? state.consent : await read(keyConsent(userId), null);
-    if (consent === "denied" || (!state.userId && state.device === "denied")) return "no_consent";
+    if (consent !== "granted") return "no_consent"; // consent first: only an explicit yes
     const s = sdk();
     if (!s) return "off";
     if (!state.started) await applyState();
