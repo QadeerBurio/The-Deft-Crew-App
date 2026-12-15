@@ -1,3 +1,4 @@
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useRef, useEffect, useContext } from 'react';
 import {
   View,
@@ -6,7 +7,6 @@ import {
   TouchableOpacity,
   StatusBar,
   TextInput,
-  ActivityIndicator,
   Alert,
   Animated,
   Dimensions,
@@ -409,7 +409,7 @@ export default function ChangePassword({ navigation }) {
                 end={{ x: 1, y: 0 }}
               >
                 {loading ? (
-                  <ActivityIndicator size="small" color={T.ink} />
+                  <LoadingRing size="small" color={T.ink} />
                 ) : (
                   <>
                     <Ionicons name="save-outline" size={20} color={T.ink} />

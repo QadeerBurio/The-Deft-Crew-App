@@ -42,7 +42,8 @@ export default function ResumeFinish() {
 
   // resume full fix (resumeV2): the finish moment only after the gap check passes (a resume made or edited with it)
   const v2 = useFlag('resumeV2') === true;
-  const mustCheck = !!(v2 && resume && gated(resume) && !params.checked && strengthOf(resume).gaps.length > 0);
+  const coachV3 = useFlag('resumeCoachV3') === true; // coach v3 round 2: the V3 minimums
+  const mustCheck = !!(v2 && resume && gated(resume) && !params.checked && strengthOf(resume, undefined, { v3: coachV3 }).gaps.length > 0);
   useEffect(() => { if (mustCheck) navigation.replace('ResumeTemplate', { resumeId, tab: 'missing' }); }, [mustCheck]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

@@ -49,10 +49,10 @@ function setup({ params = { resumeId: "r1" }, api = {}, rnExtra = {}, mocks = {}
     let calls = 0;
     const t = setup({ api: { getFeedback: async (id) => { calls++; if (id !== "r1") throw new Error("wrong id"); return FEEDBACK; } } });
     const m = t.mount(t.React.createElement(t.load(path.join(H.SRC, "screens/Resume/ResumeFeedback.js")).default));
-    ok(/reading your resume like a recruiter/.test(H.textOf(m.tree)), "while loading: a plain line and a skeleton");
+    ok(/reading your resume like a recruiter/i.test(H.textOf(m.tree)), "while loading: a plain line and a skeleton");
     await H.tick(5);
     const text = H.textOf(m.tree);
-    ok(calls === 1 && /what works/.test(text) && /what to fix/.test(text) && /next steps/.test(text) && /how a recruiter would read it/.test(text), "three sections, with the AI", text.slice(0, 160));
+    ok(calls === 1 && /what works/i.test(text) && /what to fix/i.test(text) && /next steps/i.test(text) && /AI-assisted review/.test(text), "three sections, with the AI", text.slice(0, 160));
     ok(t.events.some((e) => e[0] === "resume_feedback_opened" && e[1].refId === "r1"), "funnel: resume_feedback_opened");
     const fixes = H.findAll(m.tree, (n) => n.type === "Button" && n.props.title === "fix it");
     ok(fixes.length === 4, "fix it on weak points and next steps with a section (not on strong points, not without a section)", fixes.length);
@@ -72,7 +72,7 @@ function setup({ params = { resumeId: "r1" }, api = {}, rnExtra = {}, mocks = {}
     fail = null;
     H.byLabel(m.tree, "try again").props.onPress();
     await H.tick(5);
-    ok(/a quick check from the rules/.test(H.textOf(m.tree)) && !/what works/.test(H.textOf(m.tree)) && /next steps/.test(H.textOf(m.tree)), "try again → rules only: says so; empty sections are hidden");
+    ok(/Quick resume check/.test(H.textOf(m.tree)) && !/what works/i.test(H.textOf(m.tree)) && /next steps/i.test(H.textOf(m.tree)), "try again → rules only: says so; empty sections are hidden");
     m.unmount();
     const t2 = setup({ api: { getFeedback: async () => { throw { response: { status: 429 } }; } } });
     const m2 = t2.mount(t2.React.createElement(t2.load(path.join(H.SRC, "screens/Resume/ResumeFeedback.js")).default));
@@ -85,7 +85,7 @@ function setup({ params = { resumeId: "r1" }, api = {}, rnExtra = {}, mocks = {}
     ok(/const feedbackOn = useFlag\("resumeFeedback"\) === true && resumeV2;/.test(dash) && /\{feedbackOn && \(/.test(dash), "dashboard: 'get recruiter feedback' only with resumeV2 + resumeFeedback");
     const b = H.read("app/src/screens/Resume/ResumeBuilder.js");
     ok(/useEffect\(\(\) => \{ if \(v2 && startKey && KEY_TO_ID\[startKey\]\) setActiveStep\(KEY_TO_ID\[startKey\]\); \}, \[v2, startKey\]\);/.test(b), "builder: stepKey opens that section only with resumeV2 (the step param as before)");
-    ok(/name="ResumeFeedback"/.test(H.read("app/src/navigation/ResumeNavigator.js")) && /'ResumeFeedback',/.test(H.read("app/src/navigation/DrawerNavigator.js")), "ResumeFeedback registered (full screen)");
+    ok(/name="ResumeFeedback"/.test(H.read("app/src/navigation/ResumeNavigator.js")) && H.read("app/src/navigation/DrawerNavigator.js").includes("...RESUME_FULLSCREEN_ROUTES"), "ResumeFeedback registered (full screen)");
   }
   console.log("── verified by tdc");
   {
@@ -231,7 +231,7 @@ function setup({ params = { resumeId: "r1" }, api = {}, rnExtra = {}, mocks = {}
     ok(/const finishFlag = useFlag\('resumeFinish'\) === true;/.test(b) && /if \(v2 && finishFlag && !\(await finishShown\(resume\._id\)\)\) \{\s*navigation\.navigate\('ResumeFinish', \{ resumeId: resume\._id \}\);\s*return;\s*\}\s*navigation\.navigate\('ResumeView', \{ resumeId: resume\._id \}\);/.test(b), "builder: finish → the moment only with resumeV2 + resumeFinish and only the first time; else the preview, as before");
     const d = H.read("app/src/screens/Resume/ResumeDashboard.js");
     ok(/const openMatches = !!route\?\.params\?\.openMatches;/.test(d) && /testID="resume-recommended" onLayout=\{onMatchesLayout\}/.test(d), "dashboard: { openMatches } scrolls to 'recommended for you'");
-    ok(/name="ResumeFinish"/.test(H.read("app/src/navigation/ResumeNavigator.js")) && /'ResumeFinish',/.test(H.read("app/src/navigation/DrawerNavigator.js")), "ResumeFinish registered (full screen)");
+    ok(/name="ResumeFinish"/.test(H.read("app/src/navigation/ResumeNavigator.js")) && H.read("app/src/navigation/DrawerNavigator.js").includes("...RESUME_FULLSCREEN_ROUTES"), "ResumeFinish registered (full screen)");
   }
   done();
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -9,8 +9,9 @@
 // - Opens instantly from the last loaded list, refreshes in the background
 // - Light polling (20s) only while this screen is open
 
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useEffect, useContext, useRef, useCallback, useMemo } from 'react';
-import { View, FlatList, StatusBar, Alert, AppState, RefreshControl, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, FlatList, StatusBar, Alert, AppState, RefreshControl, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import axios from 'axios';
@@ -407,7 +408,7 @@ export default function NotificationScreen({ navigation }) {
           windowSize={7}
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
-          ListFooterComponent={loadingMore ? <View style={styles.more}><ActivityIndicator color={N.dark} /></View> : null}
+          ListFooterComponent={loadingMore ? <View style={styles.more}><LoadingRing /></View> : null}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

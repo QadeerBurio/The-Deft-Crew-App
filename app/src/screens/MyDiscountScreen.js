@@ -1,4 +1,5 @@
 // screens/MyDiscountScreen.js - User-Scoped Cache (Same-Device Multi-User Safe) + TDC Sound Kit
+import LoadingRing from "../ui/LoadingRing";
 import React, { useState, useEffect, useRef, useContext, useCallback, useMemo } from 'react';
 import {
   View,
@@ -16,7 +17,6 @@ import {
   Easing,
   Platform,
   Alert,
-  ActivityIndicator,
   Linking,
   AppState,
 } from 'react-native';
@@ -371,7 +371,7 @@ const PromoCodeModal = React.memo(({
 
             {generating ? (
               <View style={styles.generatingContainer}>
-                <ActivityIndicator size="large" color={COLORS.primary} />
+                <LoadingRing size="large" />
                 <Text style={styles.generatingText}>generating your promo code…</Text>
               </View>
             ) : promoDetails?.status === 'used' ? (
@@ -891,7 +891,7 @@ const QRScannerModal = React.memo(({ visible, onClose, onScanComplete, offer }) 
               </TouchableOpacity>
             </View>
             <View style={styles.scannerPermissionContainer}>
-              <ActivityIndicator size="large" color={COLORS.primary} />
+              <LoadingRing size="large" />
               <Text style={styles.scannerPermissionText}>asking for camera access…</Text>
             </View>
           </View>
@@ -973,7 +973,7 @@ const QRScannerModal = React.memo(({ visible, onClose, onScanComplete, offer }) 
               </View>
 
               <View style={styles.scannerBottomContent}>
-                {loading && <ActivityIndicator size="large" color={COLORS.primary} />}
+                {loading && <LoadingRing size="large" />}
                 {scanned && !loading && (
                   <TouchableOpacity style={styles.scannerRetryBtn} onPress={() => { soundTap(); setScanned(false); }}>
                     <Text style={styles.scannerRetryText}>scan again</Text>
@@ -1123,7 +1123,7 @@ const LoadingOverlay = ({ visible, message }) => {
   return (
     <Animated.View style={[styles.loadingOverlay, { opacity: overlayOpacity }]}>
       <View style={styles.loadingCard}>
-        <ActivityIndicator size="large" color={T.ink} />
+        <LoadingRing size="large" />
         <Text style={styles.loadingText}>{message || "loading discounts…"}</Text>
         <View style={styles.loadingProgressContainer}>
           <Animated.View style={[styles.loadingProgressBar, { transform: [{ scaleX: loadingScaleX }] }]} />
@@ -1897,7 +1897,7 @@ export default function MyDiscountScreen() {
           right={
         <TouchableOpacity onPress={handleRefresh} style={styles.headerBadge} activeOpacity={0.7} disabled={refreshing} accessibilityRole="button" accessibilityLabel={`${stats.activeCount} active, refresh`}>
           {refreshing ? (
-            <ActivityIndicator size="small" color={T.ink} />
+            <LoadingRing size="small" color={T.ink} />
           ) : (
             <>
               <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.headerBadgeText}>{stats.activeCount}</Text>

@@ -102,7 +102,7 @@ const button = (m, title) => H.find(m.tree, (n) => n.type === "Button" && n.prop
   console.log("── the dashboard button (source)");
   {
     const src = require("fs").readFileSync(path.join(H.SRC, "screens/Resume/ResumeDashboard.js"), "utf8");
-    ok(/const writerOn = useFlag\("resumeWriter"\) === true && resumeV2;/.test(src) && /\{writerOn && \(/.test(src) && /navigate\('ResumeWriter', \{ resumeId: selectedResume\._id \}\)/.test(src), "shown only with resumeV2 + resumeWriter; opens ResumeWriter with the resume");
+    ok(!src.includes("cover letter & linkedin") && !src.includes("navigate('ResumeWriter'"), "the resume dashboard hides the Cover Letter & LinkedIn shortcut");
   }
   done();
 })().catch((e) => { console.error(e); process.exit(1); });

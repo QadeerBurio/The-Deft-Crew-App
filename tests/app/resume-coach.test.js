@@ -9,6 +9,9 @@
 //   chat mode: the interview fills the resume as it goes; "no" skips; lines kept only when tapped
 //   MEASURED (owner): a first-time fresher through chat mode + "write my summary" + "suggest my skills": the
 //     characters they type (contact details excluded) and their taps to a strong one-page resume
+//   coach v3 (resumeCoachV3): the chat header shows the server's quality score and its 3 recruiter flags instead of the
+//     V2 strength; the coach's rewrites show what the student wrote above each new line (and the spelling fixed);
+//     with the flag off both stay hidden even if the server sends them
 //   node tests/app/resume-coach.test.js
 const path = require("path");
 const H = require("./harness");
@@ -42,7 +45,7 @@ const chatServer = {
   reset(resume) { Object.assign(this, { resume: clone(resume), all: [], step: 0, kept: [] }); },
   say(m) { const msg = { from: "tdc", text: m }; this.all.push(msg); return msg; },
   card(c) { const msg = { from: "tdc", text: `added to ${c.section} ✓`, card: c }; this.all.push(msg); return msg; },
-  reply(messages, extra = {}) { return { messages, all: this.all, suggestions: null, state: { topic: "x" }, done: false, gaps: [{ key: "projects", text: "add 1 more project to continue" }], resume: clone(this.resume), ...extra }; },
+  reply(messages, extra = {}) { return { messages, all: this.all, suggestions: null, state: { topic: "x" }, done: false, gaps: [{ key: "projects", text: "add 1 more project to continue" }], resume: clone(this.resume), ...(this.quality ? { quality: this.quality } : {}), ...extra }; },
 };
 const chatApi = (url, body) => {
   const cs = chatServer;
@@ -53,6 +56,7 @@ const chatApi = (url, body) => {
   if (/\/chat\/c1$/.test(url)) {
     cs.all.push({ from: "me", text: body.text });
     if (body.text === "skip") return cs.reply([cs.say("ok, skipped. any society, club or team?")]);
+    if (body.text === "v3 rewrite") return cs.reply([cs.say("I fixed the wording of your education line.")], { suggestions: { kind: "bullets", field: "education", entryId: "e1", items: ["Top of class in the BBA programme"], cards: [{ before: "businesses toper", after: "Top of class in the BBA programme", fixed: [{ from: "toper", to: "topper" }] }], replace: true } });
     if (/IBA/.test(body.text)) { cs.resume.education = [{ _id: "e1", institution: "IBA", degree: "BBA" }]; return cs.reply([cs.card({ section: "education", field: "education", entryId: "e1", title: "BBA, IBA", lines: [] }), cs.say("when did you start, and when do you finish?")]); }
     if (/society/.test(body.text)) { cs.resume.activities = [{ _id: "a1", organisation: "Marketing Society", role: "events lead", bullets: [] }]; return cs.reply([cs.card({ section: "activities", field: "activities", entryId: "a1", title: "events lead, Marketing Society", lines: [] }), cs.say("what did you do there? say it simply.")]); }
     if (/welcome week/.test(body.text)) return cs.reply([cs.say("here's how i'd write it. keep what's right:")], { suggestions: { kind: "bullets", field: "activities", entryId: "a1", items: ["Organised the welcome week for the Marketing Society", "Managed the society's Instagram"] } });
@@ -102,8 +106,8 @@ function env({ coach = true, speak = false, user = { name: "Hina Ali", email: "h
     "../analytics/funnel": { funnel: (n, m) => funnels.push([n, m]) },
     "../../analytics/funnel": { funnel: (n, m) => funnels.push([n, m]) },
     "../../../analytics/funnel": { funnel: (n, m) => funnels.push([n, m]) },
-    "../../hooks/useFlag": { __esModule: true, default: (n) => (n === "resumeCoach" ? coach : n === "resumeSpeak" ? speak : n === "resumeV2") },
-    "../../../hooks/useFlag": { __esModule: true, default: (n) => (n === "resumeCoach" ? coach : n === "resumeSpeak" ? speak : n === "resumeV2") },
+    "../../hooks/useFlag": { __esModule: true, default: (n) => (n === "resumeCoachV3" ? !!env.v3 : n === "resumeCoach" ? coach : n === "resumeSpeak" ? speak : n === "resumeV2") },
+    "../../../hooks/useFlag": { __esModule: true, default: (n) => (n === "resumeCoachV3" ? !!env.v3 : n === "resumeCoach" ? coach : n === "resumeSpeak" ? speak : n === "resumeV2") },
     "expo-av": { Audio: { requestPermissionsAsync: async () => ({ granted: true }), setAudioModeAsync: async () => {}, RecordingOptionsPresets: { HIGH_QUALITY: {} }, Recording: { createAsync: async () => { recorded.started++; return { recording: { stopAndUnloadAsync: async () => {}, getURI: () => "file:///rec.m4a" } }; } } } },
     "expo-file-system/legacy": { deleteAsync: async (u) => { recorded.deleted.push(u); } },
   };
@@ -258,10 +262,11 @@ const typeInto = async (m, label, v) => { const i = H.find(m.tree, (n) => n.type
   await press(m, "send", 5);
   const draftValue = () => H.find(m.tree, (n) => n.type === "TextInput" && n.props.accessibilityLabel === "your answer")?.props.value;
   ok(draftValue() === "", "send clears the answer before the server replies");
+  ok(H.textOf(m.tree).includes("BBA at IBA") && H.textOf(m.tree).includes("Coach is preparing a reply"), "the sent text and reply status appear before the request finishes");
   rejectAnswer(new Error("connection lost"));
   pendingAnswer = null;
   await H.tick(10); m.rerender();
-  ok(draftValue() === "BBA at IBA", "failed send restores the draft");
+  ok(draftValue() === "BBA at IBA" && !H.textOf(m.tree).includes("Coach is preparing a reply"), "failed send restores the draft and clears the reply status");
   await answer("BBA at IBA");
   ok(draftValue() === "", "after sending, the next answer starts empty");
   ok(H.find(m.tree, (n) => n.props?.testID === "chat-card-education") && /added to education ✓/.test(H.textOf(m.tree)) && /BBA, IBA/.test(H.textOf(m.tree)), "each saved item shows as a card ('added to education ✓')");
@@ -368,13 +373,68 @@ const typeInto = async (m, label, v) => { const i = H.find(m.tree, (n) => n.type
     console.log(`   measured (tap mode): ${tTyped} characters typed, ${tTaps} taps, strength ${sc}`);
   }
 
+  console.log("── coach v3: quality, recruiter flags, before / after");
+  {
+    const SL = env().load(path.join(H.SRC, "screens/Resume/coach/SuggestionList.js")).default;
+    const e5 = env();
+    const SL5 = e5.load(path.join(H.SRC, "screens/Resume/coach/SuggestionList.js")).default;
+    const keptV3 = [];
+    let mv = e5.mount(e5.React.createElement(SL5, { items: ["Top of class in the BBA programme", "Designed posts in Canva"], cards: [{ before: "businesses toper", after: "Top of class in the BBA programme", fixed: [{ from: "toper", to: "topper" }] }], onKeep: (l) => { keptV3.push(...l); } }));
+    const txt = H.textOf(mv.tree);
+    ok(/you wrote/.test(txt) && /businesses toper/.test(txt) && /spelling: toper → topper/.test(txt) && H.find(mv.tree, (n) => n.props?.testID === "suggestion-before-0") && !H.find(mv.tree, (n) => n.props?.testID === "suggestion-before-1"), "a rewrite shows what the student wrote above it, and the spelling fixed (only where there is a 'before')");
+    await press(mv, "keep: Top of class in the BBA programme");
+    ok(keptV3.join() === "Top of class in the BBA programme", "keep sends the new line, never the old one", JSON.stringify(keptV3));
+    mv.unmount();
+    mv = e5.mount(e5.React.createElement(SL5, { items: ["Designed posts in Canva"], onKeep: () => {} }));
+    ok(!/you wrote/.test(H.textOf(mv.tree)), "without cards the list looks exactly as before");
+    mv.unmount();
+    void SL;
+
+    const QUALITY = { score: 48, label: "weak", parts: {}, caps: [{ code: "spelling", max: 60 }], recruiterFlags: [
+      { code: "nonsense_metric", section: "projects", entryId: "p2", text: "\"grew user base by 1\" in Canva assignment reads as a typo or a joke to a recruiter", fix: "remove the number, or give the real figure and how you know it" },
+      { code: "empty_entry", section: "projects", entryId: "p3", text: "\"Project 3\" has nothing in it", fix: "add 1–2 lines on what you did, or remove it" },
+      { code: "spelling", section: "language", entryId: null, text: "spelling: \"toper\", \"Comkincia\"", fix: "toper → topper; check \"Comkincia\"" },
+    ] };
+    env.v3 = true;
+    chatServer.reset(Provider.last);
+    chatServer.quality = QUALITY;
+    env.route = { params: { resumeId: "c1" } };
+    m = e.mount(e.React.createElement(ProviderWith, null, e.React.createElement(Chat.default)));
+    await H.tick(30); m.rerender();
+    let tv = H.textOf(m.tree);
+    ok(/Resume quality/.test(tv) && /48% · weak/.test(tv) && !/% strength/.test(tv), "v3 on: the header shows the quality score instead of the V2 strength", tv.slice(0, 200));
+    const panel = H.find(m.tree, (n) => n.props?.testID === "chat-recruiter-flags");
+    ok(panel && /What a recruiter would flag/.test(H.textOf(panel)) && /grew user base by 1/.test(H.textOf(panel)) && /Project 3/.test(H.textOf(panel)) && /Comkincia/.test(H.textOf(panel)) && /fix: remove the number/.test(H.textOf(panel)), "…and its 3 recruiter flags, each with its fix");
+    await press(m, "hide recruiter flags", 15);
+    ok(!H.find(m.tree, (n) => n.props?.testID === "chat-recruiter-flags") && /3 flags/.test(H.textOf(m.tree)), "the flags fold away (and come back with one tap)");
+    await press(m, "show 3 recruiter flags", 15);
+    ok(!!H.find(m.tree, (n) => n.props?.testID === "chat-recruiter-flags"), "…shown again");
+    await typeInto(m, "your answer", "v3 rewrite");
+    await press(m, "send", 60);
+    tv = H.textOf(m.tree);
+    ok(/you wrote/.test(tv) && /businesses toper/.test(tv) && /Top of class in the BBA programme/.test(tv), "the chat's rewrite shows the old line above the new one");
+    m.unmount();
+    env.v3 = false;
+    chatServer.reset(Provider.last);
+    chatServer.quality = QUALITY;
+    m = e.mount(e.React.createElement(ProviderWith, null, e.React.createElement(Chat.default)));
+    await H.tick(30); m.rerender();
+    tv = H.textOf(m.tree);
+    ok(/Resume progress/.test(tv) && /% strength/.test(tv) && !/Resume quality/.test(tv) && !H.find(m.tree, (n) => n.props?.testID === "chat-recruiter-flags"), "v3 off: the V2 strength as before, no flags, even if the server sends quality");
+    await typeInto(m, "your answer", "v3 rewrite");
+    await press(m, "send", 60);
+    ok(!/you wrote/.test(H.textOf(m.tree)) && /Top of class in the BBA programme/.test(H.textOf(m.tree)), "v3 off: suggestions without the before line");
+    m.unmount();
+    chatServer.quality = null;
+  }
+
   console.log("── wiring (source)");
   const b = H.read("app/src/screens/Resume/ResumeBuilder.js");
-  ok(/\{!coachOn && footerEl\}/.test(b) && /\{coachOn && <KeyboardStickyView>\{footerEl\}<\/KeyboardStickyView>\}/.test(b), "builder: the step buttons pinned above the keyboard with the coach, in the scroll view without");
+  ok(b.includes("<KeyboardStickyView>{footerEl}</KeyboardStickyView>") && !b.includes("{!coachOn && footerEl}"), "builder: the step controls stay pinned above the keyboard in both modes");
   ok(/const coachFlag = useFlag\(COACH_FLAG\) === true;/.test(b) && /const coachOn = v2 && coachFlag;/.test(b), "the coach needs resumeV2 too (hooks always called)");
   ok(/if \(activeStep === lastStep && coachOn\) \{\s*openReady\(\);/.test(b) && /onContinue=\{\(\) => \{ setReady\(\{ open: false, items: \[\], loading: false \}\); handleFinish\(\); \}\}/.test(b), "finish with the coach: 'ready to send?' first, then the same finish (never blocks)");
   ok(!/min left/.test(b), "no minutes in the builder's copy (not measured yet)");
-  ok(/name="ResumeCoachChat"/.test(H.read("app/src/navigation/ResumeNavigator.js")) && /'ResumeCoachChat',/.test(H.read("app/src/navigation/DrawerNavigator.js")) && /build it by chatting/.test(H.read("app/src/screens/Resume/ResumeStart.js")), "chat mode registered and offered on the start screen (coach only)");
+  ok(/name="ResumeCoachChat"/.test(H.read("app/src/navigation/ResumeNavigator.js")) && H.read("app/src/navigation/DrawerNavigator.js").includes("...RESUME_FULLSCREEN_ROUTES") && /build it by chatting/.test(H.read("app/src/screens/Resume/ResumeStart.js")), "chat mode registered and offered on the start screen (coach only)");
   const ht = H.read("app/src/screens/Resume/coach/HoldToTalk.js");
   ok(/require\("expo-av"\)/.test(ht) && !/^import .*expo-av/m.test(ht), "expo-av loads only when someone talks");
   done();

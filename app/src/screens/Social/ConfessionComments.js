@@ -1,8 +1,9 @@
 // ConfessionComments.js: the comments sheet (moved unchanged from ConfessionScreen.js).
+import LoadingRing from "../../ui/LoadingRing";
 import React from "react";
 import {
   View, Text, FlatList, TouchableOpacity, TextInput, Modal, KeyboardAvoidingView, Platform,
-  ActivityIndicator, Animated, TouchableWithoutFeedback,
+  Animated, TouchableWithoutFeedback,
 } from "react-native";
 import RemoteImage from "../../ui/RemoteImage";
 import { Ionicons } from '@expo/vector-icons';
@@ -143,7 +144,7 @@ export default function ConfessionComments({
                           style={styles.postBtnGradient}
                         >
                           {commentLoading ? (
-                            <ActivityIndicator size="small" color={T.white} />
+                            <LoadingRing size="small" color={T.white} />
                           ) : (
                             <Ionicons name="send" size={18} color={T.white} />
                           )}

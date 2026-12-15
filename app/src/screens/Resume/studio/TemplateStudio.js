@@ -29,7 +29,7 @@ import CustomiseSheet from './CustomiseSheet';
 import useFlag from '../../../hooks/useFlag';
 import { templateOutcomes, hiddenTemplates } from '../../../resume/finishApi';
 import PageFillMeter from '../../../components/PageFillMeter';
-import { strengthOf } from '../../../resume/strength';
+import { strengthOf, useScoreOpts } from '../../../resume/strength';
 import { trackOf } from '../../../utils/resumeRules';
 import { finishShown } from '../../../resume/finishMoment';
 import MissingList from '../missing/MissingList';
@@ -85,7 +85,8 @@ export default function TemplateStudio() {
   useEffect(() => { if (route.params?.tab === 'missing') setPane('missing'); }, [route.params?.tab]);
   const [page, setPage] = useState(null);
   useEffect(() => { setPage(null); }, [selected]);
-  const report = useMemo(() => (v2 && resume ? strengthOf(resume, page) : null), [v2, resume, page]);
+  const scoreOpts = useScoreOpts(resume); // coach v3 round 2: the V3 score and minimums when resumeCoachV3 is on
+  const report = useMemo(() => (v2 && resume ? strengthOf(resume, page, scoreOpts) : null), [v2, resume, page, scoreOpts]);
   const missingCount = report ? report.gaps.length : 0;
   const track = trackOf(resume || {});
   const waive = useAction(async (_c, g) => {
@@ -93,6 +94,10 @@ export default function TemplateStudio() {
     await updateResume(resume._id, { settings: { waived } });
     navigation.navigate('ResumeCoachChat', { resumeId: resume._id, topic: g.key, alt: true });
   }, { errorTitle: 'not saved', fallback: 'please try again.' });
+  const removeEntry = useAction(async (_c, rm) => {
+    const left = (resume?.[rm.field] || []).filter((e) => String(e?._id) !== String(rm.entryId));
+    await updateResume(resume._id, { [rm.field]: left });
+  }, { errorTitle: 'not removed', fallback: 'please try again.' });
   // P3d (resumeOutcomeStats): the real interview rate, only for templates the server says have enough data (>= 30
   // applications and >= 10 interviews); nothing at all for the rest
   const statsOn = useFlag('resumeOutcomeStats') === true;
@@ -173,8 +178,9 @@ export default function TemplateStudio() {
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 24 }} testID="pane-missing-body">
           <PageFillMeter resume={resume} templateId={selected} save={selected === applied} onPage={setPage} compact style={{ marginBottom: 12 }} />
           <MissingList report={report} track={track}
-            onHelp={(key, gap) => navigation.navigate('ResumeCoachChat', { resumeId: resume._id, topic: key, entryId: gap.entryId, issue: gap.text })}
+            onHelp={(key, gap) => navigation.navigate('ResumeCoachChat', { resumeId: resume._id, topic: key, entryId: gap.entryId, issue: gap.text, review: true })}
             onWaive={(g) => waive.run(g)}
+            onRemove={scoreOpts.v3 ? (rm) => removeEntry.run(rm) : undefined}
             onFit={() => navigation.navigate('ResumeGapCheck', { resumeId: resume._id, next: 'builder' })} />
         </ScrollView>
       ) : (

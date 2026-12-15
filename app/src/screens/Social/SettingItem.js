@@ -1,9 +1,10 @@
 // SettingsScreen.js - Modern Compact Design
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useContext, useRef, useEffect, useState } from "react";
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar,
   Platform, Alert, Animated, Dimensions, Switch, Modal,
-  ActivityIndicator, TextInput, Linking, KeyboardAvoidingView,
+  TextInput, Linking, KeyboardAvoidingView,
 } from "react-native";
 import RemoteImage from "../../ui/RemoteImage";
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -629,7 +630,7 @@ export default function SettingsScreen({ navigation }) {
                     disabled={deleting}
                   >
                     {deleting ? (
-                      <ActivityIndicator color={T.white} size="small" />
+                      <LoadingRing color={T.white} size="small" />
                     ) : (
                       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.deleteFinalBtnText}>delete permanently</Text>
                     )}

@@ -4,6 +4,7 @@
 // - No 2 second wait after a correct password: you go straight into the app
 // - Errors: quick top bar + red field, light shake
 // - Unverified accounts still go to SignupVerify; session-expired messages still show
+import LoadingRing from "../ui/LoadingRing";
 import React, { useState, useContext, useRef, useEffect, useCallback } from "react";
 import {
   View,
@@ -11,7 +12,6 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -392,7 +392,7 @@ export default function SignIn({ navigation }) {
                 activeOpacity={0.85}
               >
                 {loading ? (
-                  <ActivityIndicator color={T.ink} size="small" />
+                  <LoadingRing color={T.ink} size="small" />
                 ) : (
                   <Text style={styles.buttonText} maxFontSizeMultiplier={MAX_FONT_SCALE}>sign in</Text>
                 )}
@@ -407,7 +407,7 @@ export default function SignIn({ navigation }) {
               disabled={guestLoading || loading}
             >
               {guestLoading ? (
-                <ActivityIndicator color={DARK} size="small" />
+                <LoadingRing color={DARK} size="small" />
               ) : (
                 <>
                   <Ionicons name="globe-outline" size={18} color={DARK} style={{ marginRight: 8 }} />

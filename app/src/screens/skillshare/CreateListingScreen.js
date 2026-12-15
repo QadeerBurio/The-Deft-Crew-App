@@ -1,4 +1,5 @@
 // screens/CreateListingScreen.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useContext, useEffect, useRef } from 'react';
 import {
   View,
@@ -8,7 +9,6 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   StatusBar,
@@ -706,7 +706,7 @@ export default function CreateListingScreen({ route, navigation }) {
                 <Image source={{ uri: att.uri }} style={{ width: '100%', height: '100%' }} />
                 {att.uploading && (
                   <View style={styles.thumbUploadingOverlay}>
-                    <ActivityIndicator size="small" color={T.white} />
+                    <LoadingRing size="small" color={T.white} />
                   </View>
                 )}
                 {!att.uploading && att.type === 'video' && (
@@ -866,7 +866,7 @@ export default function CreateListingScreen({ route, navigation }) {
               end={{ x: 1, y: 1 }}
             >
               {submitting ? (
-                <ActivityIndicator color={T.white} size="small" />
+                <LoadingRing color={T.white} size="small" />
               ) : (
                 <>
                   <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.submitButtonText}>{submitLabel}</Text>

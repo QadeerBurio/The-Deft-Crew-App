@@ -1,9 +1,10 @@
 // PostCard.js - Complete with auto-refresh + fixed mention search + full sound kit
 
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useContext, useRef, useEffect, useMemo, useCallback } from "react";
 import {
   View, Text, StyleSheet, TouchableOpacity, Modal,
-  TextInput, FlatList, KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
+  TextInput, FlatList, KeyboardAvoidingView, Platform, Alert,
   TouchableWithoutFeedback, Dimensions, BackHandler, Animated, Share,
   Keyboard, AppState
 } from "react-native";
@@ -1090,14 +1091,14 @@ function PostCard({ post, onBlock, onReport, onPostUpdate }) {
                 disabled={isConnecting}
               >
                 <LinearGradient colors={[T.success, T.success]} style={styles.plusBadgeGradient}>
-                  {isConnecting ? <ActivityIndicator size={10} color={T.white} /> : <Ionicons name="checkmark" size={14} color={T.white} />}
+                  {isConnecting ? <LoadingRing size="small" color={T.white} /> : <Ionicons name="checkmark" size={14} color={T.white} />}
                 </LinearGradient>
               </TouchableOpacity>
             )}
             {showConnectButton && (
               <TouchableOpacity style={styles.plusBadge} onPress={handleConnect} disabled={isConnecting}>
                 <LinearGradient colors={[T.yellow, T.yellow]} style={styles.plusBadgeGradient}>
-                  {isConnecting ? <ActivityIndicator size={10} color={T.white} /> : <Ionicons name="add" size={14} color={T.white} />}
+                  {isConnecting ? <LoadingRing size="small" color={T.white} /> : <Ionicons name="add" size={14} color={T.white} />}
                 </LinearGradient>
               </TouchableOpacity>
             )}
@@ -1153,7 +1154,7 @@ function PostCard({ post, onBlock, onReport, onPostUpdate }) {
           <View style={styles.imageContainer}>
             {!imageLoaded && (
               <View style={styles.imageLoading}>
-                <ActivityIndicator color={T.yellow} />
+                <LoadingRing />
               </View>
             )}
             <RemoteImage
@@ -1353,7 +1354,7 @@ function PostCard({ post, onBlock, onReport, onPostUpdate }) {
                         style={styles.postBtnGradient}
                       >
                         {isSubmitting ? (
-                          <ActivityIndicator size="small" color={T.white} />
+                          <LoadingRing size="small" color={T.white} />
                         ) : (
                           <Ionicons name="send" size={16} color={T.white} />
                         )}

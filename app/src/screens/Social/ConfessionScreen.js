@@ -1,10 +1,10 @@
 // ConfessionScreen.js - Optimized with fast skeleton & auto-fetch + full sound kit
 
 import React, { useImperativeHandle, useState, useContext, useEffect, useCallback, useRef, useMemo, memo } from "react";
-import { 
-  View, Text, FlatList, StyleSheet, TouchableOpacity, TextInput, 
-  Modal, KeyboardAvoidingView, Platform, StatusBar, Dimensions, 
-  Image, Alert, ActivityIndicator, RefreshControl, Share, Animated,
+import {
+  View, Text, FlatList, StyleSheet, TouchableOpacity, TextInput,
+  Modal, KeyboardAvoidingView, Platform, StatusBar, Dimensions,
+  Image, Alert, RefreshControl, Share, Animated,
   Keyboard, TouchableWithoutFeedback, ScrollView, AppState
 } from "react-native";
 import RemoteImage from "../../ui/RemoteImage";

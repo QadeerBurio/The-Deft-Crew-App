@@ -1,7 +1,8 @@
 // screens/ListingDetailScreen.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useContext, useRef, useCallback, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, ScrollView,
+  View, Text, StyleSheet, TouchableOpacity, ScrollView,
   Alert, Linking, Modal, TextInput, KeyboardAvoidingView, Platform,
   StatusBar, RefreshControl, Dimensions,
 } from 'react-native';
@@ -174,7 +175,7 @@ export default function ListingDetailScreen({ route, navigation }) {
     return (
       <SafeAreaView style={styles.centerContainer} edges={['top', 'bottom']}>
         <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-        <ActivityIndicator size="large" color={BRAND} />
+        <LoadingRing size="large" />
         <Text style={styles.loadingText}>loading...</Text>
       </SafeAreaView>
     );
@@ -526,7 +527,7 @@ export default function ListingDetailScreen({ route, navigation }) {
               onPress={handleSendInquiry}
               disabled={!inquiryText.trim() || submittingInquiry}
             >
-              {submittingInquiry ? <ActivityIndicator color={INK} /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.modalSendBtnText}>send</Text>}
+              {submittingInquiry ? <LoadingRing color={INK} /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.modalSendBtnText}>send</Text>}
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>

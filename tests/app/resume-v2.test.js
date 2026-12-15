@@ -19,12 +19,12 @@ global.__DEV__ = false;
   console.log("── resumeV2.js");
   const V = H.loader({})(path.join(H.SRC, "resume", "resumeV2.js"));
   const fresher = { settings: { track: "fresher" } };
-  ok(V.stepOrder(fresher, false).join() === "1,2,3,4,5,6,7" && V.stepOrder({}, false).join() === "1,2,3,4,5,6,7", "flag off: today's 7 steps for every resume");
-  ok(V.stepOrder(fresher, true).join() === "1,2,4,8,9,7,10,5,11,6,3", "fresher: personal, education, projects, activities, volunteering, skills, awards, certificates, languages, summary, experience last");
-  ok(V.stepOrder({}, true).join() === "1,2,3,4,5,6,7,11,10,8" && V.stepOrder({ settings: { track: "experienced" } }, true)[6] === 7, "experienced (or no track): today's 7, then languages, awards, activities");
+  ok(V.stepOrder(fresher, false).join() === "1,2,3,4,5,6,7" && V.stepOrder({}, false).join() === "1,2,3,4,5,6,7", "flag off: Summary comes before Skills in the seven core steps");
+  ok(V.stepOrder(fresher, true).join() === "1,2,4,8,9,10,5,11,6,7,3", "fresher: personal, education, projects, activities, volunteering, awards, certificates, languages, summary, skills, experience last");
+  ok(V.stepOrder({}, true).join() === "1,2,3,4,5,6,7,11,10,8" && V.stepOrder({ settings: { track: "experienced" } }, true)[6] === 7, "experienced (or no track): Summary before Skills, then languages, awards, and activities");
   const o = V.ORDER.fresher;
   ok(V.nextStep(o, 2) === 4 && V.nextStep(o, 3) === 3 && V.prevStep(o, 4) === 2 && V.prevStep(o, 1) === 1, "next / previous follow the order and stop at the ends");
-  ok(V.nextStep(V.ORDER.legacy, 6) === 7 && V.nextStep(V.ORDER.legacy, 7) === 7 && V.prevStep(V.ORDER.legacy, 1) === 1, "…legacy: the same as min(7, +1) / max(1, -1)");
+  ok(V.nextStep(V.ORDER.legacy, 6) === 7 && V.nextStep(V.ORDER.legacy, 7) === 7 && V.prevStep(V.ORDER.legacy, 7) === 6, "legacy: Summary leads to Skills and Back returns to Summary");
   ok(V.minutesLeft(o, 1) === 9 && V.minutesLeft(o, 3) === 1, "~9 min left at the start of the fresher path, 1 on the last step");
   ok(V.stepIdFor(3, "activities", true) === 8 && V.stepIdFor(2, "education", true) === 2 && V.stepIdFor(3, "activities", false) === 3 && V.stepIdFor(7, undefined, true) === 7, "a missing item opens its step by key with the flag (the number without)");
 
@@ -142,7 +142,7 @@ global.__DEV__ = false;
   server.list = [{ _id: "r1", settings: { track: "fresher" }, personalInfo: { firstName: "Sana", lastName: "Khan", email: "s@x.co" }, professionalSummary: {}, education: [], workExperience: [], projects: [], certifications: [], skills: [], targetJobs: [] }];
   let m = await open({ resumeId: "r1" });
   ok(/step 1 of 11/.test(text(m)) && !/min left/.test(text(m)) && !btn(m, "step 2: Education"), "a progress line ('step 1 of 11', no minutes until they are measured) instead of the step icons");
-  ok(/1\/11/.test(text(m)), "…the badge counts the track's steps");
+  ok(H.read("app/src/screens/Resume/ResumeBuilder.js").includes("<KeyboardAwareScrollView key={activeStep}"), "each section gets a fresh scroll view so it opens at the top");
   // resume full fix: a saved resume shows the page measured on the real render (the estimate only before it is saved)
   ok(/measuring your page/.test(text(m)) && H.find(m.tree, (n) => n.props?.testID === "page-fill-meter"), "the page meter shows (measured on the real render)");
   const meterWeb = H.find(m.tree, (n) => n.type === "WebView" && typeof n.props.onMessage === "function" && /tdc-page/.test(n.props.injectedJavaScript || ""));
@@ -167,16 +167,16 @@ global.__DEV__ = false;
   await type(m, "e.g. IEEE student branch", "Debating club");
   await tap(m, "Continue", 60);
   ok((server.list[0].activities || []).length === 2 && /Volunteering/.test(text(m)), "continue adds what was typed (never lost), then → volunteering");
-  for (const expected of ["Skills", "Awards", "Certificates", "Languages", "Summary"]) { await tap(m, "Continue", 40); if (!new RegExp(expected).test(text(m))) { ok(false, `→ ${expected}`, title(m)); break; } }
+  for (const expected of ["Awards", "Certificates", "Languages", "Summary", "Skills"]) { await tap(m, "Continue", 40); if (!new RegExp(expected).test(text(m))) { ok(false, `→ ${expected}`, title(m)); break; } }
   await tap(m, "Continue", 40);
-  ok(/Experience/.test(title(m)) && /Finish & Preview/.test(text(m)) && /11\/11/.test(text(m)), "experience is the last step (optional), with finish", title(m));
+  ok(/Experience/.test(title(m)) && /Finish & Preview/.test(text(m)) && /step 11 of 11/.test(text(m)), "experience is the last step (optional), with finish", title(m));
   m.unmount();
 
   console.log("── languages and awards steps");
   m = await open({ resumeId: "r1", step: 1 });
   server.list[0].languages = [];
   // go straight to languages through the order
-  for (let i = 0; i < 8; i++) await tap(m, "Continue", 30);
+  for (let i = 0; i < 7; i++) await tap(m, "Continue", 30);
   ok(/Languages/.test(text(m)), "→ languages");
   await tap(m, "native", 10);
   await tap(m, "Urdu", 40);
@@ -221,8 +221,10 @@ global.__DEV__ = false;
   flagOn = false;
   m = await open({ resumeId: "r1" });
   ok(btn(m, "step 2: Education") && !/min left/.test(text(m)) && /1\/7/.test(text(m)) && !/fits on 1 page/.test(text(m)), "flag off: the 7 step icons, 1/7, no estimate");
-  await tap(m, "step 7: Skills", 40);
-  ok(/Finish & Preview/.test(text(m)), "…skills is still the last step");
+  await tap(m, "step 6: Summary", 40);
+  ok(/Continue/.test(text(m)), "Summary is followed by another section");
+  await tap(m, "Continue", 40);
+  ok(/Finish & Preview/.test(text(m)) && /Skills/.test(title(m)), "Continue from Summary & Goal opens Skills as the final section");
   m.unmount();
   flagOn = true;
 
@@ -287,7 +289,7 @@ global.__DEV__ = false;
   const dash = H.read("app/src/screens/Resume/ResumeDashboard.js");
   // P5-4: the empty state's "create resume" (polishEmptyStates) is the third way in, to the same screen
   ok((dash.match(/navigation\.navigate\(newResumeScreen\)/g) || []).length === 3 && /const newResumeScreen = resumeV2 \? 'ResumeStart' : 'ResumeBuilder';/.test(dash), "dashboard: new resume → ResumeStart with the flag, the builder without");
-  ok(/name="ResumeStart"/.test(H.read("app/src/navigation/ResumeNavigator.js")) && /'ResumeStart',/.test(H.read("app/src/navigation/DrawerNavigator.js")), "ResumeStart is registered (full screen)");
+  ok(/name="ResumeStart"/.test(H.read("app/src/navigation/ResumeNavigator.js")) && H.read("app/src/navigation/DrawerNavigator.js").includes("...RESUME_FULLSCREEN_ROUTES"), "ResumeStart is registered (full screen)");
   ok(/onGoTo\(m\.step, m\.key, m\.stepKey\)/.test(H.read("app/src/components/ResumeStrength.js")), "ResumeStrength passes the step key (older callers ignore it)");
   done();
 })().catch((e) => { console.error(e); process.exit(1); });

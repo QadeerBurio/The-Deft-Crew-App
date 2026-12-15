@@ -1,3 +1,4 @@
+import LoadingRing from "../../../ui/LoadingRing";
 import { savedProfilePhoto } from '../../../api/profilePhoto';
 // screens/skillshare/profile/ProfileSuccessScreen.js
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
@@ -7,7 +8,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   StatusBar,
-  ActivityIndicator,
   ScrollView,
   BackHandler,
   Animated,
@@ -92,7 +92,7 @@ export default function ProfileSuccessScreen({ navigation }) {
     return (
       <SafeAreaView style={styles.center} edges={['top']}>
         <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-        <ActivityIndicator size="large" color={BRAND} />
+        <LoadingRing size="large" />
       </SafeAreaView>
     );
   }

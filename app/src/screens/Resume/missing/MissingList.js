@@ -3,7 +3,8 @@
 // student's own track's example only), "help me write this", "I really don't have this" (the fresher alternatives),
 // "fit on one page" for the page. Items tick off live as the resume changes: a card that is no longer needed shows
 // "done ✓" for a moment, then goes.
-//   <MissingList report={strengthOf(resume, page)} track onHelp(key, gap) onWaive(gap) onFit() advisory? withPage? />
+//   <MissingList report={strengthOf(resume, page)} track onHelp(key, gap) onWaive(gap) onFit() onRemove(remove)? advisory? withPage? />
+//   onRemove: coach v3 round 2, an empty entry's card offers "remove this empty entry" (one tap; it never blocks)
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,7 +14,7 @@ import { color as T, font as F, MAX_FONT_SCALE as M } from '../../../theme/token
 
 export const DONE_MS = 2500;
 
-function Card({ card, numbers, track, onHelp, onWaive, onFit, advisory }) {
+function Card({ card, numbers, track, onHelp, onWaive, onFit, onRemove, advisory }) {
   const [open, setOpen] = useState(false);
   return (
     <View style={s.card} testID={`missing-card-${card.id}`}>
@@ -42,6 +43,7 @@ function Card({ card, numbers, track, onHelp, onWaive, onFit, advisory }) {
         </View>
       ) : null}
       <View style={s.btnRow}>
+        {card.remove && onRemove ? <Button title="remove this empty entry" size="small" variant="secondary" full={false} onPress={() => onRemove(card.remove)} accessibilityLabel={`remove this empty entry: ${card.entry || card.label}`} testID={`missing-remove-${card.remove.entryId}`} /> : null}
         {card.fit && onFit ? <Button title="fit on one page" size="small" variant="accent" full={false} onPress={onFit} accessibilityLabel="fit on one page: tighter spacing first, shown before it is used" /> : null}
         {card.waivable && onWaive && !advisory ? <Button title="I really don't have this" size="small" variant="ghost" full={false} onPress={() => onWaive(card.waivable)} accessibilityLabel={`I really don't have this: ${card.label}. the coach suggests what students use instead`} /> : null}
       </View>
@@ -49,7 +51,7 @@ function Card({ card, numbers, track, onHelp, onWaive, onFit, advisory }) {
   );
 }
 
-export default function MissingList({ report, track = 'experienced', onHelp, onWaive, onFit, advisory = false, withPage = true }) {
+export default function MissingList({ report, track = 'experienced', onHelp, onWaive, onFit, onRemove, advisory = false, withPage = true }) {
   const view = useMemo(() => missingView(report, { track, withPage }), [report, track, withPage]);
   const numbers = new Map(view.required.flatMap((section) => section.cards.flatMap((card) => card.gaps)).map((gap, i) => [gap, i + 1]));
   const optionalNumbers = new Map(view.niceToHave.flatMap((section) => section.cards.flatMap((card) => card.gaps)).map((gap, i) => [gap, i + 1]));
@@ -84,7 +86,7 @@ export default function MissingList({ report, track = 'experienced', onHelp, onW
       {view.required.map((sec) => (
         <View key={sec.key} style={s.section} testID={`missing-section-${sec.key}`}>
           <Text style={s.secTitle} maxFontSizeMultiplier={M} accessibilityRole="header">{sec.label} · {sec.count}</Text>
-          {sec.cards.map((c) => <Card key={c.id} card={c} numbers={numbers} track={track} onHelp={onHelp} onWaive={onWaive} onFit={onFit} advisory={advisory} />)}
+          {sec.cards.map((c) => <Card key={c.id} card={c} numbers={numbers} track={track} onHelp={onHelp} onWaive={onWaive} onFit={onFit} onRemove={onRemove} advisory={advisory} />)}
         </View>
       ))}
       {view.niceToHave.length ? (

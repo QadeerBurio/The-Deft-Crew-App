@@ -1,4 +1,5 @@
 // screens/MyInquiriesScreen.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useEffect, useContext, useCallback, useRef, useMemo, memo } from 'react';
 import {
   View,
@@ -6,7 +7,6 @@ import {
   StyleSheet,
   FlatList,
   TouchableOpacity,
-  ActivityIndicator,
   RefreshControl,
   StatusBar,
   Platform,
@@ -213,7 +213,7 @@ export default function MyInquiriesScreen({ navigation }) {
     return (
       <SafeAreaView style={styles.centerContainer} edges={['top']}>
         <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-        <ActivityIndicator size="large" color={T.yellow} />
+        <LoadingRing size="large" />
         <Text style={styles.loadingText}>loading your inquiries...</Text>
       </SafeAreaView>
     );

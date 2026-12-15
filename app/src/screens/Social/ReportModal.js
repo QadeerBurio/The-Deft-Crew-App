@@ -1,5 +1,6 @@
 // components/ReportModal.js - COMPLETE FIXED VERSION
 
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useContext, useEffect } from 'react';
 import {
   View,
@@ -10,7 +11,6 @@ import {
   TextInput,
   ScrollView,
   Alert,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Dimensions
@@ -347,7 +347,7 @@ export default function ReportModal({
                 disabled={!selectedReason || loading}
               >
                 {loading ? (
-                  <ActivityIndicator color={T.white} size="small" />
+                  <LoadingRing color={T.white} size="small" />
                 ) : (
                   <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.submitButtonText}>submit report</Text>
                 )}

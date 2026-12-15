@@ -21,7 +21,7 @@ export function fillLine(p) {
   return `your resume fills ${Math.round(p.fill * 100)}% of the page`;
 }
 
-export default function PageFillMeter({ resume, templateId, styles: st, onPage, save = true, compact = false, style }) {
+export default function PageFillMeter({ resume, templateId, styles: st, onPage, save = true, compact = false, renderRing, style }) {
   const { saveMeasurement } = useContext(ResumeContext) || {};
   const tpl = templateId || resume?.template;
   const custom = st || resume?.customStyles || {};
@@ -62,16 +62,28 @@ export default function PageFillMeter({ resume, templateId, styles: st, onPage, 
   const tint = !page ? T.textMuted : over || low ? '#8A5A00' : T.success;
   return (
     <View style={[s.box, compact && s.compact, style]} testID="page-fill-meter" accessible accessibilityLabel={fillLine(page)} accessibilityLiveRegion="polite">
-      <View style={s.row}>
-        <Text style={[s.line, { color: tint }]} maxFontSizeMultiplier={M}>{fillLine(page)}</Text>
-        {page && !over ? <Text style={[s.pct, { color: tint }]} maxFontSizeMultiplier={M}>{Math.round(page.fill * 100)}%</Text> : null}
-      </View>
-      <View style={s.bar}>
-        <View style={[s.fill, { width: `${Math.min(100, Math.round((page?.fill || 0) * 100))}%`, backgroundColor: tint }]} />
-        <View style={[s.target, { left: `${FILL_TARGET * 100}%` }]} />
-      </View>
-      {!compact && page && low ? <Text style={s.hint} maxFontSizeMultiplier={M}>fill at least {Math.round(FILL_TARGET * 100)}% of one page: the checklist says what to add.</Text> : null}
-      {!compact && over ? <Text style={s.hint} maxFontSizeMultiplier={M}>{'internship and graduate screeners expect one page: use "fit on one page".'}</Text> : null}
+      {renderRing ? (
+        <View style={s.row}>
+          {renderRing(page ? page.fill * 100 : null, tint)}
+          <View style={s.metricText}>
+            <Text style={s.metricLabel} maxFontSizeMultiplier={M}>Page fill</Text>
+            <Text style={s.metricHint} maxFontSizeMultiplier={M}>{page ? (page.pages > 1 ? `${page.pages} pages` : "Of one page") : "Measuring..."}</Text>
+          </View>
+        </View>
+      ) : (
+        <>
+          <View style={s.row}>
+            <Text style={[s.line, { color: tint }]} maxFontSizeMultiplier={M}>{fillLine(page)}</Text>
+            {page && !over ? <Text style={[s.pct, { color: tint }]} maxFontSizeMultiplier={M}>{Math.round(page.fill * 100)}%</Text> : null}
+          </View>
+          <View style={s.bar}>
+            <View style={[s.fill, { width: `${Math.min(100, Math.round((page?.fill || 0) * 100))}%`, backgroundColor: tint }]} />
+            <View style={[s.target, { left: `${FILL_TARGET * 100}%` }]} />
+          </View>
+          {!compact && page && low ? <Text style={s.hint} maxFontSizeMultiplier={M}>fill at least {Math.round(FILL_TARGET * 100)}% of one page: the checklist says what to add.</Text> : null}
+          {!compact && over ? <Text style={s.hint} maxFontSizeMultiplier={M}>{'internship and graduate screeners expect one page: use "fit on one page".'}</Text> : null}
+        </>
+      )}
       {html && script ? (
         <View style={s.hidden} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           <WebView key={key} originWhitelist={['*']} source={{ html }} injectedJavaScript={script} onMessage={onMessage} javaScriptEnabled scrollEnabled={false} style={s.web} />
@@ -85,6 +97,9 @@ const s = StyleSheet.create({
   box: { backgroundColor: T.card, borderRadius: 14, borderWidth: 1, borderColor: T.line, padding: 12, overflow: 'hidden' },
   compact: { paddingVertical: 8 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  metricText: { flex: 1, minWidth: 0 },
+  metricLabel: { fontFamily: F.bodySemi, fontSize: 13, color: T.ink },
+  metricHint: { fontFamily: F.body, fontSize: 11.5, color: T.textMuted, marginTop: 6 },
   line: { flex: 1, fontFamily: F.bodySemi, fontSize: 13 },
   pct: { fontFamily: F.heading, fontSize: 16 },
   bar: { height: 6, borderRadius: 3, backgroundColor: T.lineSoft, marginTop: 6, overflow: 'hidden' },

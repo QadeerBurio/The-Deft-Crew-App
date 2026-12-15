@@ -1,8 +1,9 @@
 // ConfessionComposer.js: the 'share confession' sheet (moved unchanged from ConfessionScreen.js).
+import LoadingRing from "../../ui/LoadingRing";
 import React from "react";
 import {
   View, Text, TouchableOpacity, TextInput, Modal, KeyboardAvoidingView, Platform,
-  Image, ActivityIndicator, Animated, Keyboard, Pressable, ScrollView,
+  Image, Animated, Keyboard, Pressable, ScrollView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from '@expo/vector-icons';
@@ -246,7 +247,7 @@ export default function ConfessionComposer({
                 <View style={styles.composerFooter}>
                   <TouchableOpacity style={styles.submitBtn} onPress={handlePost} disabled={posting} accessibilityRole="button" accessibilityLabel="post confession" accessibilityState={{ busy: posting, disabled: posting }}>
                     <LinearGradient colors={[T.ink, T.ink]} style={styles.submitGradient}>
-                      {posting ? <ActivityIndicator color={T.yellow} /> : (
+                      {posting ? <LoadingRing color={T.yellow} /> : (
                         <>
                           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.submitText}>post confession</Text>
                           <Ionicons name="send" size={18} color={T.yellow} />

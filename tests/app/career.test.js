@@ -229,8 +229,18 @@ const byLabel = (tree, label) => find(tree, (x) => x.props?.accessibilityLabel =
   ok(sent.some((s) => s.what === "event" && s.type === "HIRE_DISPUTED" && s.note === "the employer withdrew the job" && s.version === 9), "the dispute is sent with the reason and the version");
 
   console.log("── placement: the existing Jobs area, no new tab");
-  const careerSheet = read("app/src/components/Career.js").replace(/\r\n/g, "\n");
-  ok(/\{timeline \? \(\n\s*<ScrollView[^>]*>\n\s*<CareerApplications \/>/.test(careerSheet) && careerSheet.includes("timeline={careerOn}") && careerSheet.includes("careerEnabled().then(setCareerOn)"), "the jobs list's 'my applications' sheet shows it for pilot students (was TDCCareers' sheet)");
+  const jobs = read("app/src/components/Career.js");
+  const applications = read("app/src/screens/Career/JobApplications.js");
+  const drawer = read("app/src/navigation/DrawerNavigator.js");
+  ok(jobs.includes('navigation.navigate("JobApplications")') && !jobs.includes("<ApplicationsModal")
+    && drawer.includes('name="JobApplications" component={JobApplicationsScreen}')
+    && applications.includes("await careerEnabled()") && applications.includes("<CareerApplications />")
+    && applications.includes("<ApplicationCards"), "Jobs opens a full applications screen with timeline and classic views");
+  ok(jobs.includes('filters={draftFilters}') && jobs.includes('setFilters(draftFilters)')
+    && jobs.indexOf("Easy apply</Text>") > jobs.indexOf(">job type</Text>"),
+    "Easy apply is applied from the job type filters");
+  ok(jobs.includes('accessibilityState={{ expanded: showCities }}') && jobs.includes('placeholder="Search cities"'),
+    "the city dropdown opens a searchable list");
   const nav = read("app/src/navigation/TabNavigator.js");
   ok(!nav.includes("CareerApplications"), "no new tab for it");
 

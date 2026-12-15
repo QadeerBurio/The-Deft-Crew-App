@@ -1,0 +1,4 @@
+#!/bin/sh
+# fix/expo-project-guard: blocks a commit whose app.json points at another Expo project (scripts/check-expo-project.js).
+# Installed by `npm install` / `npm ci` ("prepare": scripts/install-git-hooks.js sets core.hooksPath to .githooks).
+node scripts/check-expo-project.js --staged || exit 1

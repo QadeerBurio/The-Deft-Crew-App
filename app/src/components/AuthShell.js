@@ -2,6 +2,7 @@
 // Shared layout for Forgot password → Verify code → New password.
 // Same header, step bar, icon, input and button on all three screens.
 
+import LoadingRing from "../ui/LoadingRing";
 import React, { forwardRef, useState } from 'react';
 import {
   View,
@@ -9,7 +10,6 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -151,7 +151,7 @@ export function AuthButton({ title, onPress, loading, disabled, icon = 'arrow-fo
       accessibilityState={{ disabled: !!off, busy: !!loading }}
     >
       {loading ? (
-        <ActivityIndicator color={T.ink} />
+        <LoadingRing color={T.ink} />
       ) : (
         <>
           <Text style={s.btnText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{title}</Text>

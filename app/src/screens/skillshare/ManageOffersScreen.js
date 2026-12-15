@@ -1,7 +1,8 @@
 // screens/ManageOffersScreen.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useEffect, useCallback, useRef, memo } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator,
+  View, Text, StyleSheet, FlatList, TouchableOpacity,
   Alert, RefreshControl, StatusBar, Platform,
 } from 'react-native';
 import RemoteImage from "../../ui/RemoteImage";
@@ -101,7 +102,7 @@ const OfferCard = memo(function OfferCard({ item, isBarter, busy, onAction, onOp
               disabled={busy}
               onPress={() => onAction(item._id, 'accept')}
             >
-              {busy ? <ActivityIndicator size="small" color={INK} /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.acceptBtnText}>accept</Text>}
+              {busy ? <LoadingRing size="small" color={INK} /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.acceptBtnText}>accept</Text>}
             </TouchableOpacity>
           </>
         ) : (
@@ -236,7 +237,7 @@ export default function ManageOffersScreen({ route, navigation }) {
     return (
       <SafeAreaView style={styles.centerFillScreen} edges={['top']}>
         <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-        <ActivityIndicator size="large" color={BRAND} />
+        <LoadingRing size="large" />
       </SafeAreaView>
     );
   }

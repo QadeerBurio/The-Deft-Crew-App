@@ -2,8 +2,9 @@
 // "my ticket": one card per seat with the event, the student, the price paid and a QR that
 // holds the ticket code only. Opens from events → mine and from the "ticket is ready" push.
 // The last copy is kept on the phone, so it still opens offline at the door.
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { View, Text, ScrollView, StyleSheet, Platform, Linking, Alert, ActivityIndicator } from "react-native";
+import { View, Text, ScrollView, StyleSheet, Platform, Linking, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import QRCode from "react-native-qrcode-svg";
@@ -226,7 +227,7 @@ export default function EventTicket({ route, navigation }) {
       <ScreenHeader title={seats.length > 1 ? "my tickets" : "my ticket"} onBack={goBack} />
       {!ticket && loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={T.ink} />
+          <LoadingRing />
         </View>
       ) : !ticket ? (
         <View style={styles.center}>

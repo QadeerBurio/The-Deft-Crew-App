@@ -1,4 +1,5 @@
 // app/src/screens/ProfileScreen.js
+import LoadingRing from "../ui/LoadingRing";
 import React, {
   useContext,
   useEffect,
@@ -15,7 +16,6 @@ import {
   Modal,
   Animated,
   Easing,
-  ActivityIndicator,
   ScrollView,
   StatusBar,
   Dimensions,
@@ -50,6 +50,8 @@ import StreakSheet from '../engagement/components/StreakSheet';
 import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { APP_VERSION } from "../utils/appVersion";
 import { fetchWithTimeout } from "../config/timeouts";
+import AudiencePrompt from "../push/AudiencePrompt";
+import PushOffBanner from "../push/PushOffBanner"; // push reach (flag pushReachV1, off)
 const { width, height } = Dimensions.get("window");
 
 // ─── Modern Menu Item ────────────────────────────────────────────────────────
@@ -619,7 +621,7 @@ export default function ProfileScreen() {
                   accessibilityLabel="save photo"
                 >
                   {isSaving ? (
-                    <ActivityIndicator size="small" color={T.ink} />
+                    <LoadingRing size="small" color={T.ink} />
                   ) : (
                     <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={P.saveBtnText}>save photo</Text>
                   )}
@@ -628,6 +630,11 @@ export default function ProfileScreen() {
             </View>
           </View>
         </Animated.View>
+
+        {/* push targeting (flag pushTargeting): what's missing for campus / city pushes; nothing when off */}
+        <AudiencePrompt />
+        {/* push reach (pushReachV1, off): "notifications are off", weekly; nothing when off or allowed */}
+        <PushOffBanner place="profile" />
 
         {/* ── Savings card (replaces SavingsCounter: same total + share) ── */}
         <Animated.View style={[P.savings, { opacity: fadeAnim, transform: [{ translateY: slideUpAnim }] }]}>
@@ -985,7 +992,7 @@ export default function ProfileScreen() {
                     disabled={deleting}
                   >
                     {deleting ? (
-                      <ActivityIndicator color={T.white} size="small" />
+                      <LoadingRing color={T.white} size="small" />
                     ) : (
                       <Text style={styles.modalDangerText}>delete permanently</Text>
                     )}

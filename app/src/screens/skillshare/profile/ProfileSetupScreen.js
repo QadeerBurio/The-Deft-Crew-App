@@ -1,4 +1,5 @@
 // screens/skillshare/profile/ProfileSetupScreen.js
+import LoadingRing from "../../../ui/LoadingRing";
 import React, { useContext, useEffect, useState, useCallback, useRef } from 'react';
 import {
   View,
@@ -7,7 +8,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -303,7 +303,7 @@ const addCustomService = () => {
     return (
       <SafeAreaView style={styles.center} edges={['top']}>
         <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
-        <ActivityIndicator size="large" color={BRAND} />
+        <LoadingRing size="large" />
       </SafeAreaView>
     );
   }
@@ -426,7 +426,7 @@ const addCustomService = () => {
               activeOpacity={0.85}
             >
               {saving ? (
-                <ActivityIndicator color={T.white} />
+                <LoadingRing color={T.white} />
               ) : (
                 <Text style={styles.continueText}>
                   {step === TOTAL_STEPS ? (editing ? 'Save profile' : 'Complete Profile') : 'Continue'}

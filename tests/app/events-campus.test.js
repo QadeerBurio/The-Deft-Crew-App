@@ -59,7 +59,7 @@ const { ok, done } = H.counter();
 
   console.log("── the Events screen (source)");
   const ev = H.read("app/src/screens/Events/Events.js");
-  ok(/\[\["all", "all events"\], \["campus", "my campus"\]\]/.test(ev) && /accessibilityRole="tab"/.test(ev), "an 'all events' / 'my campus' toggle (tabs)");
+  ok(ev.includes('["all", "All events"') && ev.includes('["campus", "My campus"') && /accessibilityRole="tab"/.test(ev) && /accessibilityState=\{\{ selected: active \}\}/.test(ev), "the All events / My campus tabs expose their selected state");
   ok(/let list = onCampus \? campus\.events : events;/.test(ev), "My Campus lists the campus events (category and city filters still apply)");
   ok(/title="log in to see your campus events\."[\s\S]{0,200}navigation\.navigate\("Login"\)/.test(ev), "a guest: 'log in to see your campus events' with a log-in button");
   // fix/university-match-contact: the button opens the shared university list right here (not the profile screen)

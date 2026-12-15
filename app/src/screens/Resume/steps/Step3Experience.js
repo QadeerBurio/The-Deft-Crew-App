@@ -2,8 +2,9 @@
 // Step 3 of the resume builder (experience), moved unchanged out of ResumeBuilder.js (P3a split-only).
 // The builder passes the state and helpers this step uses in one object.
 // Keyboard: rendered inside the builder's KeyboardAwareScrollView (the focused field scrolls above the keyboard).
+import LoadingRing from "../../../ui/LoadingRing";
 import React from 'react';
-import { ActivityIndicator, Alert, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { color as T, MAX_FONT_SCALE } from '../../../theme/tokens';
 import { indexOfKey, keyOf, styles } from './builderShared';
@@ -153,7 +154,7 @@ export default function renderStep3(ctx) {
         <View style={styles.labelWithAction}>
           <Text style={styles.inputLabel}>responsibilities & achievements</Text>
           <TouchableOpacity style={styles.aiEnhanceMiniBtn} onPress={handleAIEnhanceWork} disabled={aiWork.running} accessibilityRole="button" accessibilityLabel="ai enhance experience" accessibilityState={{ busy: aiWork.running }}>
-            {aiWork.running ? <ActivityIndicator color={T.ink} size="small" /> : <Ionicons name="sparkles" size={14} color={T.ink} />}
+            {aiWork.running ? <LoadingRing color={T.ink} size="small" /> : <Ionicons name="sparkles" size={14} color={T.ink} />}
             <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.aiEnhanceMiniBtnText}>ai enhance</Text>
           </TouchableOpacity>
         </View>
@@ -167,9 +168,12 @@ export default function renderStep3(ctx) {
         />
 
         <TouchableOpacity style={styles.yellowButton} onPress={handleAddWork} disabled={saveItem.running} accessibilityRole="button" accessibilityLabel={editingWorkIndex !== null ? 'update experience' : 'add experience'} accessibilityState={{ busy: saveItem.running }}>
-          {saveItem.running ? <ActivityIndicator color={T.ink} size="small" /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>
+          {saveItem.running ? <LoadingRing color={T.ink} size="small" /> : <>
+            <Ionicons name="add-circle-outline" size={17} color={T.ink} />
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.yellowButtonText}>
             {editingWorkIndex !== null ? 'Update Experience' : 'Add Experience'}
-          </Text>}
+          </Text>
+          </>}
         </TouchableOpacity>
       </View>
     );

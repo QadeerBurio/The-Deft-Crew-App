@@ -1,10 +1,10 @@
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   StyleSheet,
   TouchableOpacity,
   Text,
-  ActivityIndicator,
   StatusBar,
   Linking,
   Animated,
@@ -17,12 +17,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { color as T, font as F } from "../../theme/tokens";
 import { LinearGradient } from "../../ui/FlatGradient"; // flat fills, no gradients (design system)
 import { ScreenHeader, HeaderIconButton } from "../../ui";
-import { SafetyLinks } from "../../components/SafetyReport";
 
 export default function HelpCenter({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [loadingProgress, setLoadingProgress] = useState(0);
-  const helpUrl = 'https://thedeftcrew.com/';
+  const helpUrl = 'https://gettdc.pk/';
   // the toolbar follows the page (fix/app-batch1: back / forward / share did nothing)
   const webRef = useRef(null);
   const [nav, setNav] = useState({ canGoBack: false, canGoForward: false, url: helpUrl });
@@ -71,11 +70,10 @@ export default function HelpCenter({ navigation }) {
         <ScreenHeader
           title="help center"
           onBack={() => navigation.goBack()}
-          right={<HeaderIconButton icon="open-outline" label="open thedeftcrew.com in browser" onPress={openInBrowser} />}
+          right={<HeaderIconButton icon="open-outline" label="open gettdc.pk in browser" onPress={openInBrowser} />}
         />
       </Animated.View>
 
-      <View style={{ paddingHorizontal: 16 }}><SafetyLinks /></View>
       {/* Loading Progress Bar */}
       {loading && (
         <View style={styles.progressBarContainer}>
@@ -110,7 +108,7 @@ export default function HelpCenter({ navigation }) {
             </LinearGradient>
             <Text style={styles.loadingTitle}>loading help center</Text>
             <Text style={styles.loadingSubtitle}>fetching the latest support articles...</Text>
-            <ActivityIndicator size="small" color={T.ink} style={{ marginTop: 16 }} />
+            <LoadingRing size="small" style={{ marginTop: 16 }} />
           </Animated.View>
         )}
 

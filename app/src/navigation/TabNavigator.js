@@ -20,6 +20,7 @@ import {
 } from "@expo/vector-icons";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { RESUME_FULLSCREEN_ROUTES } from "./routes";
 import HomeStack from "./HomeStack";
 import Social from "../screens/Social/Social";
 import CampusToolsScreen from "../screens/StudentDashboard";
@@ -47,17 +48,7 @@ const LABEL_SCALE = 1.2; // labels must fit TAB_HEIGHT at big system fonts
 // EXPORTED — screens that hide BOTH tab bar AND TDC header
 // ============================================================
 export const HIDE_TAB_BAR_SCREENS = [
-  "Resume",
-  "ResumeDashboard",
-  "ResumeBuilder",
-  "ResumeTemplate",
-  "ResumeShare",
-  "ResumeAnalytics",
-  "ResumeSettings",
-  "ResumeView",
-  "ResumeImportReview",
-  "ResumeGapCheck", // resume full fix
-  "ResumeStudio",
+  ...RESUME_FULLSCREEN_ROUTES,
   "JobDetails",
   "JobApplicationForm",
   "SurpriseBoxes",

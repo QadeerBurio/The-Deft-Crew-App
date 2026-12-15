@@ -1,4 +1,5 @@
 // screens/OfferScreen.js - FULL SCREEN OFFER DETAIL WITH BRANCHES + SMART AUTO-REFRESH + CLAIM SYNC + AUTO-UPDATE STATS + PROPER DATA FETCH + SOUND KIT
+import LoadingRing from "../ui/LoadingRing";
 import React, {
   useState,
   useCallback,
@@ -19,7 +20,6 @@ import {
   Alert,
   Platform,
   Linking,
-  ActivityIndicator,
   Modal,
   Pressable,
   AppState,
@@ -832,7 +832,7 @@ export default function OfferScreen() {
                 }}
               >
                 {refreshing ? (
-                  <ActivityIndicator size="small" color={T.ink} />
+                  <LoadingRing size="small" />
                 ) : (
                   <MaterialCommunityIcons name="refresh" size={19} color={T.ink} />
                 )}

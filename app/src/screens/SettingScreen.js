@@ -1,4 +1,5 @@
 // SettingsScreen.js — Complete
+import LoadingRing from "../ui/LoadingRing";
 import React, { useState, useRef, useContext } from "react";
 import {
   View,
@@ -10,7 +11,6 @@ import {
   Animated,
   Modal,
   TextInput,
-  ActivityIndicator,
   StatusBar,
   Platform,
 } from "react-native";
@@ -532,7 +532,7 @@ export default function SettingsScreen({ navigation }) {
                     disabled={deleting}
                   >
                     {deleting ? (
-                      <ActivityIndicator color={T.white} size="small" />
+                      <LoadingRing color={T.white} size="small" />
                     ) : (
                       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.deleteFinalButtonText}>
                         delete permanently

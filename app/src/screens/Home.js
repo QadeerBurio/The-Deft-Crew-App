@@ -46,6 +46,7 @@ import { navigateAnywhere } from "../navigation/routes";
 import CrewDailyCard from "../crew/CrewDailyCard";
 import NextActionCard from "./home/NextActionCard"; // P5c (flag homeNextAction)
 import GoalsSheet from "./home/GoalsSheet"; // P5c (flag onboardingGoals)
+import PushOffBanner from "../push/PushOffBanner"; // push reach (flag pushReachV1, off)
 
 // The latest-confession section (HomeCampus) is commented out below; while it is, its
 // request (the whole confessions feed) does not run. Set true together with the section.
@@ -418,6 +419,8 @@ export default function Home({ navigation }) {
           {/* P5c (homeNextAction, off): one next step at the top; (onboardingGoals, off): the goals sheet, once */}
           <NextActionCard signedIn={signedIn} />
           {signedIn && <GoalsSheet />}
+          {/* push reach (pushReachV1, off): "notifications are off", weekly; nothing when off or allowed */}
+          {signedIn && <PushOffBanner place="home" />}
 
           {/* 🆕 Daily Drop */}
           {flags?.dailyDrop && (

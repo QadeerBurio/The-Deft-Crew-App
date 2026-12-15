@@ -1,5 +1,6 @@
+import LoadingRing from "../ui/LoadingRing";
 import React, { useContext, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import axios from "axios";
 import { Ionicons } from "@expo/vector-icons";
@@ -121,7 +122,7 @@ export default function SafetyReport({ onClose, target, initialReason = "", inli
             {error ? <Text accessibilityRole="alert" style={styles.text}>{error}</Text> : null}
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: loading, busy: loading }}
               disabled={loading} style={styles.action} onPress={submit}>
-              {loading ? <ActivityIndicator color={T.ink} /> : <Text style={styles.actionText}>Submit report</Text>}
+              {loading ? <LoadingRing color={T.ink} /> : <Text style={styles.actionText}>Submit report</Text>}
             </Pressable>
           </>}
           <SafetyPolicyLink />

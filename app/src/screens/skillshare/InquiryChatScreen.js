@@ -1,4 +1,5 @@
 // screens/InquiryChatScreen.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useEffect, useContext, useRef, useCallback, useMemo } from 'react';
 import {
   View,
@@ -8,7 +9,6 @@ import {
   TextInput,
   TouchableOpacity,
   Platform,
-  ActivityIndicator,
   StatusBar,
   Keyboard,
   Alert,
@@ -405,7 +405,7 @@ export default function InquiryChatScreen({ route, navigation }) {
     return (
       <SafeAreaView style={styles.center} edges={['top', 'bottom']}>
         <StatusBar barStyle="dark-content" backgroundColor={C.white} />
-        <ActivityIndicator size="large" color={C.dark} />
+        <LoadingRing size="large" />
         <Text style={styles.loadingText}>loading chat…</Text>
       </SafeAreaView>
     );

@@ -1,4 +1,5 @@
 // app/src/engagement/screens/NotificationSettingsScreen.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
@@ -8,7 +9,6 @@ import {
   ScrollView,
   TouchableOpacity,
   Linking,
-  ActivityIndicator,
   Animated,
   Platform,
   Alert,
@@ -171,6 +171,17 @@ const ROWS = [
   },
 ];
 
+// push targeting phase 2 (flag pushTargeting): "what tdc sends you", one switch per kind of push tdc sends to many
+// students. Shown only with the flag on here and when the server sends the switches (it does only for students with
+// the flag); missing on the server = on. Off: the screen exactly as before.
+export const TDC_ROWS = [
+  { key: 'dealsNearMe', label: 'deals near you', sub: 'new discounts close to you', mood: 'broke', color: T.yellow },
+  { key: 'myCampus', label: 'your campus', sub: "what's on at your university", mood: 'excited', color: T.yellow },
+  { key: 'events', label: 'events', sub: 'events you can go to', mood: 'excited', color: T.yellow },
+  { key: 'rewards', label: 'rewards', sub: 'rewards you can claim', mood: 'money', color: T.yellow },
+  { key: 'tdcNews', label: 'tdc news', sub: "what's new in tdc", mood: 'sorted', color: T.yellow },
+];
+
 // ─── Single pref row ────────────────────────────────────────────────────
 const PrefRow = ({ row, value, onToggle, index }) => {
   const fade = useRef(new Animated.Value(0)).current;
@@ -263,7 +274,9 @@ export default function NotificationSettingsScreen() {
   };
 
   const [testing, setTesting] = useState(false);
-  const askOn = useFlag("pushAskV2") === true; // N-3: PushPermissionRow replaces the warning below
+  const reachOn = useFlag("pushReachV1") === true; // push reach: the row shows, with its words
+  const askOn = useFlag("pushAskV2") === true || reachOn; // N-3: PushPermissionRow replaces the warning below
+  const targetingOn = useFlag("pushTargeting") === true; // push targeting phase 2: "what tdc sends you"
   // N-5 (notifSettingsV2): the server sends "mode" only for accounts with the flag; then the modes and the digest
   // sit on top and the switches move under "fine-tune" (closed until tapped)
   const modesOn = !!prefs && typeof prefs.mode === 'string';
@@ -271,6 +284,8 @@ export default function NotificationSettingsScreen() {
 
   // the switches this account has (a pilot-only switch only when the server sends it)
   const rows = ROWS.filter((r) => !r.pilotOnly || (prefs && r.key in prefs));
+  // phase 2: the category switches this account has (the flag on and the server sent them)
+  const tdcRows = targetingOn ? TDC_ROWS.filter((r) => prefs && r.key in prefs) : [];
   // Count how many are ON
   const enabledCount = rows.filter((r) => prefs[r.key] !== false).length;
   const totalCount = rows.length;
@@ -385,6 +400,27 @@ export default function NotificationSettingsScreen() {
           </View>
           )}
 
+          {/* ── WHAT TDC SENDS YOU (push targeting phase 2) ──── */}
+          {tdcRows.length > 0 && (
+            <>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>what tdc sends you</Text>
+                <View style={styles.sectionUnderline} />
+              </View>
+              <View style={styles.card}>
+                {tdcRows.map((r, i) => (
+                  <PrefRow
+                    key={r.key}
+                    row={r}
+                    index={i}
+                    value={prefs[r.key] !== false}
+                    onToggle={(v) => toggle(r.key, v)}
+                  />
+                ))}
+              </View>
+            </>
+          )}
+
           {/* ── PUSH TEST ─────────────────────────────────────── */}
           <TouchableOpacity
             style={styles.testBtn}
@@ -393,7 +429,7 @@ export default function NotificationSettingsScreen() {
             activeOpacity={0.85}
           >
             {testing ? (
-              <ActivityIndicator color={DARK} />
+              <LoadingRing color={DARK} />
             ) : (
               <>
                 <Ionicons name="paper-plane" size={16} color={DARK} />

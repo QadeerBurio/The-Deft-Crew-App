@@ -5,8 +5,9 @@
 //   Android without it: the same HTML in the WebView with zoom, page count from expo-print
 // "edit" goes back to any builder section; "Save to phone" (Android) / "Save to Files" (iPhone) and "Share"
 // are separate buttons. One PDF job at a time; the view/download/share counters never block anything.
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useEffect, useContext, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Platform, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Platform, StatusBar } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRoute, useNavigation } from '@react-navigation/native';
@@ -21,6 +22,7 @@ import { resumeName } from '../../utils/resumeRules';
 import { TEMPLATES, canonicalTemplate } from '../../services/templateService';
 import useFlag from '../../hooks/useFlag';
 import { COACH_FLAG } from '../../resume/coach';
+import { ScoreRing } from './ScoreRing';
 import PageFillMeter from '../../components/PageFillMeter';
 import MissingBlock, { blockFor } from './missing/MissingBlock';
 import { makeResumePdf, saveResumePdf, shareResumePdf, openSavedPdf, nativePdfView, canSaveToFilesDialog, resumeHtml, resumeHtmlAsync } from '../../utils/resumeFiles';
@@ -31,6 +33,8 @@ export const EDIT_TARGETS = [
   { label: 'certificates', step: 5 }, { label: 'summary', step: 6 }, { label: 'skills', step: 7 }, { label: 'template', screen: 'ResumeTemplate' },
   { label: 'missing', screen: 'ResumeGapCheck', params: { next: 'preview' } },
 ];
+
+const renderMetric = (value, tint) => <ScoreRing value={value} size={52} light tint={tint} showPercent />;
 
 const ResumeViewScreen = () => {
   const route = useRoute();
@@ -137,12 +141,13 @@ const ResumeViewScreen = () => {
   // resume full fix (resumeV2): a resume made or edited with the gap check downloads / shares once it passes (the gap
   // check opens first); an older finished resume keeps download and share (the checklist is advice for it)
   const v2 = useFlag('resumeV2') === true;
+  const coachV3 = useFlag('resumeCoachV3') === true; // coach v3 round 2: the V3 minimums in the gate
   const coachEnabled = useFlag(COACH_FLAG) === true;
   // owner (29 Nov): the one place it waits: a sheet naming the top item, "see what's missing" opens the template step's
   // missing tab; the page is the one measured here (live)
   const [livePage, setLivePage] = useState(null);
   const [block, setBlock] = useState(null); // { report, action }
-  const waitFor = (action) => { const b = v2 ? blockFor(resume, livePage) : null; if (b) setBlock({ report: b, action }); return !!b; };
+  const waitFor = (action) => { const b = v2 ? blockFor(resume, livePage, { v3: coachV3 }) : null; if (b) setBlock({ report: b, action }); return !!b; };
   const handleSave = () => { if (!requireAccount()) return; if (waitFor('download')) return; job.run('save'); };
   const handleShare = () => { if (!requireAccount()) return; if (waitFor('share')) return; job.run('share'); };
   // back from a passed gap check with "download my resume": the download starts once (no second tap)
@@ -153,11 +158,12 @@ const ResumeViewScreen = () => {
   if (loadState === 'error' && !resume) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle="light-content" backgroundColor={T.ink} />
-        <ScreenHeader dark title="preview" onBack={() => navigation.goBack()} />
+        <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
+        <ScreenHeader title="preview" onBack={() => navigation.goBack()} />
         <View style={styles.center}>
-          <Text style={styles.centerText} accessibilityRole="alert">couldn&apos;t open this resume. please check your connection.</Text>
-          <TouchableOpacity onPress={() => setAttempt((n) => n + 1)} style={[styles.btn, styles.btnPrimary, { marginTop: 16, paddingHorizontal: 18 }]} accessibilityRole="button" accessibilityLabel="try again">
+          <View style={styles.stateIcon}><Ionicons name="document-outline" size={24} color={T.ink} /></View>
+          <Text style={styles.centerText} accessibilityRole="alert">Couldn&apos;t open this resume. Check your connection and try again.</Text>
+          <TouchableOpacity onPress={() => setAttempt((n) => n + 1)} style={[styles.btn, styles.retry]} accessibilityRole="button" accessibilityLabel="try again">
             <Text style={styles.btnPrimaryText}>try again</Text>
           </TouchableOpacity>
         </View>
@@ -168,10 +174,11 @@ const ResumeViewScreen = () => {
   if (!resume) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle="light-content" backgroundColor={T.ink} />
+        <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
+        <ScreenHeader title="Resume preview" onBack={() => navigation.goBack()} />
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={T.yellow} />
-          <Text style={styles.centerText}>loading resume...</Text>
+          <LoadingRing size="large" />
+          <Text style={styles.centerText}>Loading resume...</Text>
         </View>
       </SafeAreaView>
     );
@@ -209,7 +216,7 @@ const ResumeViewScreen = () => {
         setBuiltInZoomControls
         setDisplayZoomControls={false}
         startInLoadingState
-        renderLoading={() => <View style={styles.center}><ActivityIndicator size="large" color={T.yellow} /></View>}
+        renderLoading={() => <View style={styles.center}><LoadingRing size="large" /></View>}
         onShouldStartLoadWithRequest={(req) => !/^(https?:|mailto:|tel:)/.test(req.url)}
       />
     );
@@ -217,18 +224,21 @@ const ResumeViewScreen = () => {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <StatusBar barStyle="light-content" backgroundColor={T.ink} />
-      <ScreenHeader dark title={resumeName(resume)} onBack={() => navigation.goBack()} />
+      <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
+      <ScreenHeader title={resumeName(resume)} onBack={() => navigation.goBack()} />
 
       <View style={styles.meta}>
-        <ResumeStrength resume={resume} compact dark style={{ flex: 1 }} onGoTo={(step) => navigation.navigate('ResumeBuilder', { resumeId: resume._id, step })} />
-        <View style={styles.metaRight}>
-          <Text style={styles.metaText} maxFontSizeMultiplier={M} testID="page-count">{pageText}</Text>
-          <Text style={styles.metaSub} maxFontSizeMultiplier={M}>{tpl.name} · A4</Text>
-        </View>
+        <ResumeStrength resume={resume} compact renderRing={renderMetric} style={styles.metric} onGoTo={(step) => navigation.navigate('ResumeBuilder', { resumeId: resume._id, step })} />
+        {v2 && resume?._id && !String(resume._id).startsWith('guest_') ? (
+          <PageFillMeter resume={resume} compact renderRing={renderMetric} onPage={setLivePage} style={styles.metric} />
+        ) : null}
       </View>
-      {pages > 2 ? <Text style={styles.tip} maxFontSizeMultiplier={M}>tip: employers prefer 1–2 pages. try the Compact template.</Text> : null}
-      {v2 && resume?._id && !String(resume._id).startsWith('guest_') ? <PageFillMeter resume={resume} compact onPage={setLivePage} style={{ marginHorizontal: 16, marginBottom: 8 }} /> : null}
+      <View style={styles.fileMeta}>
+        <Ionicons name="document-text-outline" size={15} color={T.textMuted} />
+        <Text style={styles.metaSub} maxFontSizeMultiplier={M}>{tpl.name} &middot; A4</Text>
+        {!!pageText && <Text style={styles.metaText} maxFontSizeMultiplier={M} testID="page-count">{pageText}</Text>}
+      </View>
+      {pages > 2 ? <Text style={styles.tip} maxFontSizeMultiplier={M}>Try the Compact template to fit your resume in fewer pages.</Text> : null}
       <MissingBlock block={block?.report} action={block?.action} resume={resume} navigation={navigation} onClose={() => setBlock(null)} />
 
       <View style={styles.viewerWrap}>{viewer}</View>
@@ -236,7 +246,7 @@ const ResumeViewScreen = () => {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.edits} style={styles.editsBar}>
         <Text style={styles.editsLabel} maxFontSizeMultiplier={M}>edit</Text>
         {v2 && coachEnabled && !guestMode && !String(resume._id).startsWith('guest_') && (
-          <TouchableOpacity onPress={() => navigation.navigate('ResumeCoachChat', { resumeId: resume._id })} style={[styles.chip, styles.chatChip]} accessibilityRole="button" accessibilityLabel="build by chatting">
+          <TouchableOpacity onPress={() => navigation.navigate('ResumeCoachChat', { resumeId: resume._id, review: true })} style={[styles.chip, styles.chatChip]} accessibilityRole="button" accessibilityLabel="build by chatting">
             <Ionicons name="chatbubble-outline" size={16} color={T.ink} />
             <Text style={[styles.chipText, styles.chatChipText]} maxFontSizeMultiplier={M}>Build by chatting</Text>
           </TouchableOpacity>
@@ -250,11 +260,11 @@ const ResumeViewScreen = () => {
 
       <View style={styles.actions}>
         <TouchableOpacity style={[styles.btn, styles.btnPrimary]} onPress={handleSave} disabled={busy} accessibilityRole="button" accessibilityLabel={saveLabel} accessibilityState={{ busy, disabled: busy }}>
-          {busy ? <ActivityIndicator color={T.ink} /> : <Ionicons name="download-outline" size={18} color={T.ink} />}
+          {busy ? <LoadingRing color={T.ink} /> : <Ionicons name="download-outline" size={18} color={T.ink} />}
           <Text style={styles.btnPrimaryText} maxFontSizeMultiplier={M}>{saveLabel}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.btn, styles.btnGhost]} onPress={handleShare} disabled={busy} accessibilityRole="button" accessibilityLabel="Share" accessibilityState={{ busy, disabled: busy }}>
-          <Ionicons name="share-social-outline" size={18} color={T.white} />
+          <Ionicons name="share-social-outline" size={18} color={T.ink} />
           <Text style={styles.btnGhostText} maxFontSizeMultiplier={M}>Share</Text>
         </TouchableOpacity>
       </View>
@@ -266,30 +276,33 @@ const ResumeViewScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: T.ink },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: T.ink },
-  centerText: { color: T.white, marginTop: 10, fontSize: 14, fontFamily: F.body, textAlign: 'center' },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 8 },
-  metaRight: { alignItems: 'flex-end', minWidth: 86 },
-  metaText: { color: T.white, fontFamily: F.bodyBold, fontSize: 14 },
-  metaSub: { color: T.onInkMuted, fontFamily: F.body, fontSize: 12, marginTop: 2 },
-  tip: { color: T.yellow, fontFamily: F.body, fontSize: 12, paddingHorizontal: 16, paddingBottom: 6 },
-  viewerWrap: { flex: 1, backgroundColor: '#525659' },
-  viewer: { flex: 1, backgroundColor: '#525659' },
-  editsBar: { flexGrow: 0, borderTopWidth: 1, borderTopColor: T.inkLine },
+  safeArea: { flex: 1, backgroundColor: T.paper },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: T.paper },
+  stateIcon: { width: 48, height: 48, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: T.yellowSoft },
+  retry: { marginTop: 14, paddingHorizontal: 18, backgroundColor: T.yellow },
+  centerText: { color: T.ink, marginTop: 10, fontSize: 14, fontFamily: F.body, textAlign: 'center' },
+  meta: { flexDirection: 'row', alignItems: 'stretch', gap: 8, paddingHorizontal: 12, paddingBottom: 8 },
+  metric: { flex: 1, minWidth: 0, paddingHorizontal: 7 },
+  fileMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5, paddingHorizontal: 14, marginBottom: 7 },
+  metaText: { color: T.ink, fontFamily: F.bodyBold, fontSize: 12, marginStart: 'auto' },
+  metaSub: { color: T.textMuted, fontFamily: F.body, fontSize: 12 },
+  tip: { color: T.textMuted, fontFamily: F.body, fontSize: 12, paddingHorizontal: 16, paddingBottom: 6 },
+  viewerWrap: { flex: 1, marginHorizontal: 10, borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.sand, overflow: 'hidden' },
+  viewer: { flex: 1, backgroundColor: T.sand },
+  editsBar: { flexGrow: 0, marginTop: 8, borderTopWidth: 1, borderTopColor: T.line },
   edits: { alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8, gap: 8 },
-  editsLabel: { color: T.onInkMuted, fontFamily: F.bodySemi, fontSize: 12, marginRight: 2 },
-  chip: { borderWidth: 1, borderColor: T.inkLine, borderRadius: 999, paddingHorizontal: 12, minHeight: 36, justifyContent: 'center' },
+  editsLabel: { color: T.textMuted, fontFamily: F.bodySemi, fontSize: 12, marginRight: 2 },
+  chip: { borderWidth: 1, borderColor: T.line, borderRadius: 999, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center', backgroundColor: T.card },
   chatChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: T.yellow, borderColor: T.yellow, minHeight: 44 },
   chatChipText: { color: T.ink, fontFamily: F.bodyBold },
-  chipText: { color: T.white, fontFamily: F.bodySemi, fontSize: 13 },
-  actions: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10 },
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 14, minHeight: 50 },
+  chipText: { color: T.ink, fontFamily: F.bodySemi, fontSize: 13 },
+  actions: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, backgroundColor: T.card, borderTopWidth: 1, borderTopColor: T.line },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 14, minHeight: 48, paddingHorizontal: 8 },
   btnPrimary: { flex: 1.4, backgroundColor: T.yellow },
   btnPrimaryText: { fontFamily: F.bodyBold, fontSize: 15, color: T.ink },
-  btnGhost: { flex: 1, borderWidth: 1, borderColor: T.inkLine },
-  btnGhostText: { fontFamily: F.bodyBold, fontSize: 15, color: T.white },
-  hint: { color: T.onInkMuted, fontFamily: F.body, fontSize: 11.5, textAlign: 'center', paddingBottom: 8, paddingHorizontal: 16 },
+  btnGhost: { flex: 1, borderWidth: 1, borderColor: T.line },
+  btnGhostText: { fontFamily: F.bodyBold, fontSize: 15, color: T.ink },
+  hint: { color: T.textMuted, fontFamily: F.body, fontSize: 11.5, textAlign: 'center', paddingBottom: 8, paddingHorizontal: 16 },
 });
 
 export default ResumeViewScreen;

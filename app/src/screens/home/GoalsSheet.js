@@ -26,6 +26,9 @@ const INTRO = [
   ["people-outline", "your campus", "confessions, events and people from your university."],
 ];
 export const LATER_KEY = (uid) => `@tdc_goals_later:${uid}`;
+// read-only: is the sheet on screen now (push reach waits for it before its own soft ask); changes nothing here
+let openNow = false;
+export const isGoalsSheetOpen = () => openNow;
 export const GOALS_KEY = ["engagement", "goals"];
 
 export default function GoalsSheet() {
@@ -64,6 +67,7 @@ export default function GoalsSheet() {
     api.post("/engagement/goals", { asked: true }).catch(() => {});
   }, [eligible, open, closed, uid]);
   const visible = open && !closed;
+  useEffect(() => { openNow = visible; return () => { openNow = false; }; }, [visible]);
 
   const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= 2 ? p : [...p, id]));
   const dismiss = () => { setClosed(true); setLater(true); };

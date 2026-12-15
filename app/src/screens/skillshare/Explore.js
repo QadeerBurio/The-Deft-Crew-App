@@ -1,10 +1,11 @@
+import LoadingRing from "../../ui/LoadingRing";
 import SkillshareHeader from './SkillshareHeader';
 import Skeleton from '../../ui/Skeleton';
 //backend/app/src/screens/skillshare/Explore.js
 import React, { useState, useEffect, useCallback, useContext, useRef, useMemo, memo } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity,
-  ActivityIndicator, RefreshControl, StatusBar, ScrollView, Platform,
+  RefreshControl, StatusBar, ScrollView, Platform,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -163,7 +164,7 @@ export default function Explore({ navigation }) {
                 onChangeText={setSearch}
                 autoCorrect={false}
               />
-              {searching && <ActivityIndicator size="small" color={BRAND} />}
+              {searching && <LoadingRing size="small" />}
               {!searching && search.length > 0 && (
                 <TouchableOpacity onPress={() => setSearch('')} hitSlop={8}>
                   <Ionicons name="close-circle" size={18} color={T.textFaint} />

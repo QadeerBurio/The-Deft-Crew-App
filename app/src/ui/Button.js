@@ -1,8 +1,9 @@
 // app/src/ui/Button.js
 // primary (ink) · secondary (white + ink border) · accent (yellow, rewards/claim only)
 // · ghost (text). size "small" = 36 high. Disabled = sand + faint text.
+import LoadingRing from "./LoadingRing";
 import React from "react";
-import { Text, ActivityIndicator, StyleSheet, View } from "react-native";
+import { Text, StyleSheet, View } from "react-native";
 import PressScale from "./PressScale";
 import { color, font, MAX_FONT_SCALE } from "../theme/tokens";
 
@@ -60,7 +61,7 @@ export default function Button({
       {...rest}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={fg} />
+        <LoadingRing size="small" color={fg} />
       ) : (
         <View style={styles.inner}>
           {icon}

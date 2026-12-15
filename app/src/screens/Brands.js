@@ -1,4 +1,5 @@
 // screens/Brands.js - ULTRA FAST + EXACT DISCOUNT FILTER + CLAIM SYNC + SMART AUTO-FETCH + AUTO-UPDATE STATS
+import LoadingRing from "../ui/LoadingRing";
 import React, {
   useEffect,
   useState,
@@ -14,7 +15,6 @@ import {
   FlatList,
   StyleSheet,
   TouchableOpacity,
-  ActivityIndicator,
   Dimensions,
   Modal,
   Pressable,
@@ -1054,7 +1054,7 @@ export default function BrandsScreen() {
     if (loadingMore) {
       return (
         <View style={styles.footerLoader}>
-          <ActivityIndicator size="small" color={T.ink} />
+          <LoadingRing size="small" />
         </View>
       );
     }

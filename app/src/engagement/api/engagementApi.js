@@ -55,8 +55,27 @@ export const engagementApi = {
     return res.data;
   },
 
-  redeemReward: async (rewardId) => {
-    const res = await api.post(`/engagement/rewards/${rewardId}/redeem`);
+  claimVoucherCampaign: async (id, voucherId, unlockCode) => (await api.post(
+    `/engagement/voucher-campaigns/${id}/claim`, { voucherId, unlockCode }
+  )).data,
+
+  enterVoucherDraw: async (id) => (await api.post(`/engagement/voucher-campaigns/${id}/claim`, { enterDraw: true })).data,
+
+  createVoucherGift: async (id, email) => (await api.post(`/engagement/rewards/redemptions/${id}/gift`, { email })).data,
+  cancelVoucherGift: async (id) => (await api.delete(`/engagement/rewards/redemptions/${id}/gift`)).data,
+  acceptVoucherGift: async (token) => (await api.post('/engagement/rewards/gifts/accept', { token })).data,
+
+  getVoucherBirthday: async () => (await api.get('/engagement/rewards/birthday')).data,
+  setVoucherBirthday: async (birthday) => (await api.put('/engagement/rewards/birthday', { birthday })).data,
+
+  presentVoucherAtCounter: async (id, qr) => (await api.post(`/engagement/rewards/redemptions/${id}/counter`, { qr })).data,
+
+  voucherQr: async (id) => (await api.get(`/engagement/rewards/redemptions/${id}/qr`)).data,
+
+  redeemReward: async (rewardId, brandId) => {
+    const res = await api.post(`/engagement/rewards/${rewardId}/redeem`, brandId ? { brandId } : undefined);
+    // push reach (pushReachV1): a reward redeemed is a good moment to ask for notifications; nothing when off
+    try { require("../../push/pushAsk").pushMoment("reward"); } catch { /* never blocks the redeem */ }
     return res.data;
   },
 

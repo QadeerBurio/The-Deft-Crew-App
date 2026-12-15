@@ -8,8 +8,9 @@
 //            cancel (until 30 minutes before pickup), and a support case within 24 hours of pickup
 // Route params: { orderId } opens that order (also when a notification is tapped while this screen is open);
 // { view: "orders" } opens my orders. Notifications carry screen "SurpriseBoxes" + params { orderId }.
+import LoadingRing from "../ui/LoadingRing";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, TouchableOpacity, TextInput, ScrollView, Switch, ActivityIndicator, Alert, RefreshControl, StyleSheet, Image } from "react-native";
+import { View, Text, TouchableOpacity, TextInput, ScrollView, Switch, Alert, RefreshControl, StyleSheet, Image } from "react-native";
 import RemoteImage from "../ui/RemoteImage"; // Q-3i: cached, sized remote pictures
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
@@ -169,13 +170,13 @@ export default function SurpriseBoxes({ route, navigation }) {
       {children}
     </View>
   );
-  if (enabled === null) return frame(<View style={styles.center}><ActivityIndicator color={T.ink} accessibilityLabel="loading" /></View>);
+  if (enabled === null) return frame(<View style={styles.center}><LoadingRing accessibilityLabel="loading" /></View>);
   if (!enabled) return frame(<View style={styles.center}><Text style={styles.muted} maxFontSizeMultiplier={M}>surprise boxes aren&apos;t available for your account yet.</Text></View>);
 
   const tabs = (
     <View style={styles.tabs} accessibilityRole="tablist">
-      <Tab label="boxes" on={view === "list" || view === "detail" || view === "hold"} onPress={() => { setView("list"); if (!listings) loadList(); }} />
-      <Tab label="my orders" on={view === "orders" || view === "order"} onPress={() => { setView("orders"); loadOrders(); }} />
+      <Tab icon="gift-outline" label="boxes" on={view === "list" || view === "detail" || view === "hold"} onPress={() => { setView("list"); if (!listings) loadList(); }} />
+      <Tab icon="receipt-outline" label="my orders" on={view === "orders" || view === "order"} onPress={() => { setView("orders"); loadOrders(); }} />
     </View>
   );
   const scroll = (children, onRefresh) => (
@@ -188,44 +189,74 @@ export default function SurpriseBoxes({ route, navigation }) {
   // ---------- list ----------
   if (view === "list") return frame(scroll(
     <View>
-      <Text style={styles.lead} maxFontSizeMultiplier={M}>brands&apos; surplus food at a lower price. contents may vary; you pick up and pay at the brand.</Text>
+      <View style={styles.intro}>
+        <View style={styles.featureIcon}><Ionicons name="gift-outline" size={25} color={T.ink} /></View>
+        <View style={styles.flex}>
+          <Text style={styles.h1} accessibilityRole="header" maxFontSizeMultiplier={M}>Find your next box</Text>
+          <Text style={styles.lead} maxFontSizeMultiplier={M}>Save on surplus food. Contents vary, and you pay at pickup.</Text>
+        </View>
+      </View>
       {!!city && (
-        <View style={styles.row}>
-          <Text style={styles.muted} maxFontSizeMultiplier={M} accessibilityRole="header">{allCities ? "boxes in every city" : `boxes in ${city}`}</Text>
+        <View style={styles.cityRow}>
+          <Ionicons name="location-outline" size={18} color={T.ink} />
+          <Text style={[styles.muted, styles.flex]} maxFontSizeMultiplier={M} accessibilityRole="header">{allCities ? "boxes in every city" : `boxes in ${city}`}</Text>
           <TouchableOpacity onPress={() => switchCities(!allCities)} accessibilityRole="button" accessibilityLabel={allCities ? `show only boxes in ${city}` : "show boxes in every city"} style={{ minHeight: 44, justifyContent: "center" }} hitSlop={{ top: 4, bottom: 4, left: 10, right: 10 }}>
             <Text style={[styles.muted, { textDecorationLine: "underline", color: T.ink }]} maxFontSizeMultiplier={M}>{allCities ? `only ${city}` : "all cities"}</Text>
           </TouchableOpacity>
         </View>
       )}
       {!here && <Button label="show distance" onPress={() => showDistance.run()} disabled={showDistance.running} />}
-      {listings === null && <ActivityIndicator color={T.ink} style={{ marginTop: 24 }} accessibilityLabel="loading" />}
-      {listings?.length === 0 && <Text style={styles.muted} maxFontSizeMultiplier={M}>{city && !allCities ? `no surprise boxes in ${city} right now. brands list them later in the day, or see all cities.` : "no surprise boxes right now. brands list them later in the day."}</Text>}
+      {listings === null && <LoadingRing style={{ marginTop: 24 }} accessibilityLabel="loading" />}
+      {listings?.length === 0 && (
+        <View style={styles.empty}>
+          <View style={styles.featureIcon}><Ionicons name="gift-outline" size={24} color={T.ink} /></View>
+          <Text style={styles.h1} maxFontSizeMultiplier={M}>{city && !allCities ? "No boxes in " + city : "No boxes right now"}</Text>
+          <Text style={[styles.muted, styles.centerText]} maxFontSizeMultiplier={M}>Check back for new boxes from local brands.</Text>
+          {!!city && !allCities && <Button label="browse all cities" onPress={() => switchCities(true)} />}
+        </View>
+      )}
       {listings?.map((l) => (
-        <TouchableOpacity key={l.id} style={[styles.card, !l.available && { opacity: 0.6 }]} onPress={() => openListing(l.id)} accessibilityRole="button"
+        <TouchableOpacity key={l.id} style={styles.listingCard} onPress={() => openListing(l.id)} accessibilityRole="button"
           accessibilityLabel={`${l.title} from ${l.brand.name}. ${money(l.price, l.currency)}, usually ${money(l.listPrice, l.currency)}. pickup ${span(l.pickupStart, l.pickupEnd)}. ${l.available ? `${l.quantityLeft} left` : "sold out"}${l.distanceKm != null ? `. ${l.distanceKm} km away` : ""}`}>
           {photoUri(l.image) && <RemoteImage source={{ uri: photoUri(l.image) }} size="card" style={styles.thumb} resizeMode="cover" accessible={false} />}
-          <View style={styles.row}>
-            <Text style={styles.title} maxFontSizeMultiplier={M}>{l.title}</Text>
-            <Text style={styles.price} maxFontSizeMultiplier={M}>{money(l.price, l.currency)}</Text>
+          <View style={styles.listingBody}>
+            <View style={styles.row}>
+              <View style={styles.flex}>
+                <Text style={styles.listingTitle} maxFontSizeMultiplier={M}>{l.title}</Text>
+                <Text style={styles.muted} maxFontSizeMultiplier={M}>{l.brand.name} · {l.branch.name}{l.distanceKm != null ? " · " + l.distanceKm + " km" : ""}</Text>
+              </View>
+              <View style={styles.amount}>
+                <Text style={styles.price} maxFontSizeMultiplier={M}>{money(l.price, l.currency)}</Text>
+                {l.listPrice > l.price && <Text style={styles.strike} maxFontSizeMultiplier={M}>{money(l.listPrice, l.currency)}</Text>}
+              </View>
+            </View>
+            <View style={styles.listingFooter}>
+              <View style={[styles.inline, styles.flex]}>
+                <Ionicons name="time-outline" size={17} color={T.textMuted} />
+                <Text style={styles.body} maxFontSizeMultiplier={M}>pickup {span(l.pickupStart, l.pickupEnd)}</Text>
+              </View>
+              <View style={[styles.statusPill, l.available ? styles.inStock : styles.soldOut]}>
+                <Text style={[styles.pillText, { color: l.available ? T.success : T.danger }]} maxFontSizeMultiplier={M}>{l.available ? l.quantityLeft + " left" : "sold out"}</Text>
+              </View>
+            </View>
           </View>
-          <View style={styles.row}>
-            <Text style={styles.muted} maxFontSizeMultiplier={M}>{l.brand.name} · {l.branch.name}{l.distanceKm != null ? ` · ${l.distanceKm} km` : ""}</Text>
-            <Text style={styles.strike} maxFontSizeMultiplier={M}>{money(l.listPrice, l.currency)}</Text>
-          </View>
-          <Text style={styles.body} maxFontSizeMultiplier={M}>pickup {span(l.pickupStart, l.pickupEnd)}</Text>
-          <Text style={[styles.pillText, { color: l.available ? T.success : T.danger }]} maxFontSizeMultiplier={M}>{l.available ? `${l.quantityLeft} left` : "sold out"}</Text>
         </TouchableOpacity>
       ))}
     </View>, () => loadList()));
 
   // ---------- detail ----------
   if (view === "detail") return frame(scroll(
-    !listing ? <ActivityIndicator color={T.ink} accessibilityLabel="loading" /> : (
+    !listing ? <LoadingRing accessibilityLabel="loading" /> : (
       <View>
         {photoUri(listing.image) && <RemoteImage source={{ uri: photoUri(listing.image) }} size="banner" style={styles.hero} resizeMode="cover" accessibilityLabel={`photo of ${listing.title}`} />}
-        <Text style={styles.h1} accessibilityRole="header" maxFontSizeMultiplier={M}>{listing.title}</Text>
+        <View style={styles.detailCard}>
+          <Text style={styles.h1} accessibilityRole="header" maxFontSizeMultiplier={M}>{listing.title}</Text>
         <Text style={styles.muted} maxFontSizeMultiplier={M}>{listing.brand.name} · {listing.branch.name}{listing.branch.address ? `, ${listing.branch.address}` : ""}</Text>
-        <View style={styles.row}><Text style={styles.priceBig} maxFontSizeMultiplier={M}>{money(listing.price, listing.currency)}</Text><Text style={styles.strike} maxFontSizeMultiplier={M}>usually {money(listing.listPrice, listing.currency)}</Text></View>
+          <View style={styles.detailPrice}>
+            <Text style={styles.priceBig} maxFontSizeMultiplier={M}>{money(listing.price, listing.currency)}</Text>
+            {listing.listPrice > listing.price && <Text style={styles.strike} maxFontSizeMultiplier={M}>usually {money(listing.listPrice, listing.currency)}</Text>}
+          </View>
+        </View>
         <Disclosures d={listing.disclosures} />
         {listing.available ? (
           <View style={styles.box}>
@@ -233,7 +264,7 @@ export default function SurpriseBoxes({ route, navigation }) {
             <View style={styles.qtyRow} accessibilityRole="adjustable" accessibilityLabel={`${qty} boxes`}>
               {[1, 2].filter((n) => n <= Math.min(listing.maxPerOrder, listing.quantityLeft)).map((n) => (
                 <TouchableOpacity key={n} onPress={() => setQty(n)} style={[styles.qty, qty === n && styles.qtyOn]} accessibilityRole="radio" accessibilityState={{ checked: qty === n }} accessibilityLabel={`${n} box${n > 1 ? "es" : ""}`}>
-                  <Text style={[styles.qtyText, qty === n && { color: T.white }]} maxFontSizeMultiplier={M}>{n}</Text>
+                  <Text style={[styles.qtyText, qty === n && { fontFamily: F.heading }]} maxFontSizeMultiplier={M}>{n}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -258,7 +289,7 @@ export default function SurpriseBoxes({ route, navigation }) {
         <Switch value={accepted} onValueChange={setAccepted} accessibilityLabel="I've read the food and pickup terms" accessibilityRole="switch" trackColor={{ true: T.yellow, false: T.line }} />
         <Text style={styles.body} maxFontSizeMultiplier={M}>I&apos;ve read the food and pickup terms above</Text>
       </View>
-      <View style={styles.actions}>
+      <View style={styles.holdActions}>
         <Button primary label="confirm order" disabled={busy || !accepted} onPress={confirm} />
         <Button label="release the boxes" disabled={busy} onPress={release} />
       </View>
@@ -267,11 +298,17 @@ export default function SurpriseBoxes({ route, navigation }) {
   // ---------- my orders ----------
   if (view === "orders") return frame(scroll(
     <View>
-      {orders === null && <ActivityIndicator color={T.ink} accessibilityLabel="loading" />}
-      {orders?.length === 0 && <Text style={styles.muted} maxFontSizeMultiplier={M}>no orders yet.</Text>}
+      {orders === null && <LoadingRing accessibilityLabel="loading" />}
+      {orders?.length === 0 && (
+        <View style={styles.empty}>
+          <View style={styles.featureIcon}><Ionicons name="receipt-outline" size={24} color={T.ink} /></View>
+          <Text style={styles.h1} maxFontSizeMultiplier={M}>No orders yet</Text>
+          <Button label="browse boxes" onPress={() => { setView("list"); if (!listings) loadList(); }} />
+        </View>
+      )}
       {orders?.map((o) => (
         <TouchableOpacity key={o.id} style={styles.card} onPress={() => openOrder(o.id)} accessibilityRole="button" accessibilityLabel={`${o.title}, ${o.brand?.name || ""}, ${STATE[o.state]?.label || o.state}, pickup ${span(o.pickupStart, o.pickupEnd)}`}>
-          <View style={styles.row}><Text style={styles.title} maxFontSizeMultiplier={M}>{o.qty} × {o.title}</Text><Text style={styles.pillText} maxFontSizeMultiplier={M}>{STATE[o.state]?.label || o.state}</Text></View>
+          <View style={styles.row}><Text style={styles.title} maxFontSizeMultiplier={M}>{o.qty} × {o.title}</Text><View style={styles.statusPill}><Text style={styles.pillText} maxFontSizeMultiplier={M}>{STATE[o.state]?.label || o.state}</Text></View></View>
           <Text style={styles.muted} maxFontSizeMultiplier={M}>{o.brand?.name} · {o.ref} · pickup {span(o.pickupStart, o.pickupEnd)}</Text>
         </TouchableOpacity>
       ))}
@@ -279,12 +316,20 @@ export default function SurpriseBoxes({ route, navigation }) {
 
   // ---------- one order ----------
   if (view === "order") return frame(scroll(
-    !order ? <ActivityIndicator color={T.ink} accessibilityLabel="loading" /> : (
+    !order ? <LoadingRing accessibilityLabel="loading" /> : (
       <View>
-        <Text style={styles.h1} accessibilityRole="header" maxFontSizeMultiplier={M}>{order.qty} × {order.title}</Text>
-        <Text style={styles.muted} maxFontSizeMultiplier={M}>{order.brand?.name} · {order.branch.name}{order.branch.address ? `, ${order.branch.address}` : ""} · order {order.ref}</Text>
-        <Text style={styles.priceBig} maxFontSizeMultiplier={M}>{order.payment.state === "paid_at_pickup" ? `paid ${money(order.price.total, order.price.currency)} at pickup` : order.payment.note}</Text>
-        <Text style={styles.body} maxFontSizeMultiplier={M}>pickup {span(order.pickupStart, order.pickupEnd)}</Text>
+        <View style={styles.detailCard}>
+          <View style={[styles.statusPill, styles.orderStatus]}>
+            <Text style={styles.pillText} maxFontSizeMultiplier={M}>{STATE[order.state]?.label || order.state}</Text>
+          </View>
+          <Text style={styles.h1} accessibilityRole="header" maxFontSizeMultiplier={M}>{order.qty} × {order.title}</Text>
+          <Text style={styles.muted} maxFontSizeMultiplier={M}>{order.brand?.name} · {order.branch.name}{order.branch.address ? ", " + order.branch.address : ""} · order {order.ref}</Text>
+          <Text style={styles.priceBig} maxFontSizeMultiplier={M}>{order.payment.state === "paid_at_pickup" ? "paid " + money(order.price.total, order.price.currency) + " at pickup" : order.payment.note}</Text>
+          <View style={styles.inline}>
+            <Ionicons name="time-outline" size={17} color={T.textMuted} />
+            <Text style={styles.body} maxFontSizeMultiplier={M}>pickup {span(order.pickupStart, order.pickupEnd)}</Text>
+          </View>
+        </View>
         {order.pickup?.unavailable && (
           <Text style={styles.warn} maxFontSizeMultiplier={M}>your pickup code can&apos;t be shown right now. try again in a little while; your order is safe.</Text>
         )}
@@ -330,7 +375,7 @@ export default function SurpriseBoxes({ route, navigation }) {
       </View>
     ), order ? () => openOrder(order.id) : null), "my order", () => { setView("orders"); loadOrders(); });
 
-  return frame(scroll(<ActivityIndicator color={T.ink} />));
+  return frame(scroll(<LoadingRing />));
 }
 
 function Disclosures({ d }) {
@@ -377,59 +422,80 @@ function Timeline({ order }) {
     </View>
   );
 }
-function Tab({ label, on, onPress }) {
+function Tab({ icon, label, on, onPress }) {
   return (
     <TouchableOpacity onPress={onPress} style={[styles.tab, on && styles.tabOn]} hitSlop={{ top: 4, bottom: 4 }} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={label}>
-      <Text style={[styles.tabText, on && { color: T.white }]} maxFontSizeMultiplier={M}>{label}</Text>
+      <Ionicons name={icon} size={17} color={on ? T.ink : T.textMuted} />
+      <Text style={[styles.tabText, on && { fontFamily: F.bodyBold }]} maxFontSizeMultiplier={M}>{label}</Text>
     </TouchableOpacity>
   );
 }
 function Button({ label, onPress, primary, disabled }) {
   return (
     <TouchableOpacity onPress={onPress} disabled={disabled} style={[styles.btn, primary && styles.btnPrimary, disabled && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }}>
-      <Text style={[styles.btnText, primary && { color: T.white }]} maxFontSizeMultiplier={M}>{label}</Text>
+      <Text style={styles.btnText} maxFontSizeMultiplier={M}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
-  thumb: { width: "100%", height: 120, borderRadius: 14, marginBottom: 8, backgroundColor: T.sand },
+  flex: { flex: 1, minWidth: 0 },
+  intro: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 21, backgroundColor: T.yellowSoft, marginBottom: 12 },
+  featureIcon: { width: 46, height: 46, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: T.yellow },
+  cityRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, backgroundColor: T.card, borderWidth: 1, borderColor: T.line, borderRadius: 14 },
+  thumb: { width: "100%", aspectRatio: 2.15, backgroundColor: T.sand },
+  listingCard: { borderRadius: 22, overflow: "hidden", backgroundColor: T.card, borderWidth: 1, borderColor: T.line, marginTop: 12 },
+  listingBody: { padding: 14, gap: 12 },
+  listingTitle: { fontFamily: F.heading, fontSize: 18, color: T.ink },
+  amount: { alignItems: "flex-end", flexShrink: 1 },
+  inline: { flexDirection: "row", alignItems: "center", gap: 6 },
+  listingFooter: { flexDirection: "row", alignItems: "center", gap: 8, borderTopWidth: 1, borderTopColor: T.line, paddingTop: 10 },
+  statusPill: { maxWidth: "48%", alignSelf: "center", borderRadius: 9, paddingHorizontal: 8, paddingVertical: 5, backgroundColor: T.sand },
+  inStock: { backgroundColor: T.successBg },
+  soldOut: { backgroundColor: T.dangerBg },
+  orderStatus: { alignSelf: "flex-start", maxWidth: "100%" },
+  detailCard: { padding: 16, borderRadius: 20, backgroundColor: T.card, borderWidth: 1, borderColor: T.line, gap: 5 },
+  detailPrice: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 9 },
+  centerText: { textAlign: "center" },
+  holdActions: { gap: 4, marginTop: 4 },
+  empty: { marginTop: 12, alignItems: "center", padding: 20, borderRadius: 20, backgroundColor: T.card, borderWidth: 1, borderColor: T.line },
+
   hero: { width: "100%", height: 200, borderRadius: 18, marginBottom: 12, backgroundColor: T.sand },
   screen: { flex: 1, backgroundColor: T.paper },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  tabs: { flexDirection: "row", gap: 8, marginBottom: 12 },
-  tab: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, backgroundColor: T.sand, minHeight: 36, justifyContent: "center" },
-  tabOn: { backgroundColor: T.ink },
-  tabText: { fontFamily: F.bodySemi, fontSize: 13, color: T.ink },
-  lead: { fontFamily: F.body, fontSize: 13.5, color: T.textMuted, marginBottom: 10 },
+  tabs: { flexDirection: "row", gap: 5, padding: 4, borderRadius: 17, backgroundColor: T.sand, borderWidth: 1, borderColor: T.line, marginBottom: 14 },
+  tab: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 12, minHeight: 44, justifyContent: "center" },
+  tabOn: { backgroundColor: T.yellow },
+  tabText: { flexShrink: 1, fontFamily: F.bodySemi, fontSize: 13, color: T.ink },
+  lead: { fontFamily: F.body, fontSize: 13.5, color: T.textMuted, marginTop: 2 },
   h1: { fontFamily: F.heading, fontSize: 20, color: T.ink, marginTop: 4 },
   title: { fontFamily: F.bodyBold, fontSize: 15, color: T.ink, flex: 1 },
   body: { fontFamily: F.body, fontSize: 14, color: T.ink, flexShrink: 1 },
   muted: { fontFamily: F.body, fontSize: 12.5, color: T.textMuted, marginTop: 4, flexShrink: 1 },
   warn: { fontFamily: F.bodySemi, fontSize: 13.5, color: T.danger, marginTop: 10 },
   label: { fontFamily: F.bodyBold, fontSize: 12, color: T.textMuted, textTransform: "uppercase", marginBottom: 6 },
-  price: { fontFamily: F.bodyBold, fontSize: 15, color: T.ink },
-  priceBig: { fontFamily: F.heading, fontSize: 18, color: T.ink, marginTop: 8 },
+  price: { fontFamily: F.bodyBold, fontSize: 17, color: T.ink },
+  priceBig: { fontFamily: F.heading, fontSize: 21, color: T.ink, marginTop: 5 },
   strike: { fontFamily: F.body, fontSize: 12.5, color: T.textMuted, textDecorationLine: "line-through" },
-  pillText: { fontFamily: F.bodyBold, fontSize: 12, color: T.ink, marginTop: 6 },
+  pillText: { fontFamily: F.bodyBold, fontSize: 12, color: T.ink },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   card: { padding: 14, borderRadius: 18, backgroundColor: T.card, borderWidth: 1, borderColor: T.line, marginTop: 10 },
   box: { padding: 14, borderRadius: 18, backgroundColor: T.card, borderWidth: 1, borderColor: T.line, marginTop: 12 },
   line: { flexDirection: "row", gap: 8, marginTop: 6, alignItems: "flex-start" },
   qtyRow: { flexDirection: "row", gap: 10, marginVertical: 8 },
   qty: { width: 52, height: 48, borderRadius: 14, borderWidth: 1, borderColor: T.line, alignItems: "center", justifyContent: "center", backgroundColor: T.card },
-  qtyOn: { backgroundColor: T.ink, borderColor: T.ink },
+  qtyOn: { backgroundColor: T.yellowSoft, borderColor: T.yellow },
   qtyText: { fontFamily: F.bodyBold, fontSize: 16, color: T.ink },
   timer: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: 14, backgroundColor: T.yellowSoft },
   timerText: { fontFamily: F.bodyBold, fontSize: 15, color: T.ink },
-  switchRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12, minHeight: 44 },
-  codeBox: { padding: 16, borderRadius: 18, backgroundColor: T.white, borderWidth: 2, borderColor: T.ink, marginTop: 12, alignItems: "center" },
+  switchRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12, minHeight: 54, padding: 10, backgroundColor: T.card, borderRadius: 14, borderWidth: 1, borderColor: T.line },
+  codeBox: { padding: 16, borderRadius: 18, backgroundColor: T.white, borderWidth: 1, borderColor: T.line, marginTop: 12, alignItems: "center" },
   code: { fontFamily: F.heading, fontSize: 30, letterSpacing: 6, color: T.ink },
   option: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, minHeight: 44 },
-  optionOn: {},
+  optionOn: { backgroundColor: T.yellowSoft, borderRadius: 10, paddingHorizontal: 8 },
   input: { minHeight: 80, borderWidth: 1, borderColor: T.line, borderRadius: 14, padding: 10, fontFamily: F.body, fontSize: 14, color: T.ink, textAlignVertical: "top", marginTop: 6, backgroundColor: T.card },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
   btn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.card, minHeight: 44, justifyContent: "center", alignSelf: "flex-start", marginTop: 10 },
-  btnPrimary: { backgroundColor: T.ink, borderColor: T.ink },
+  btnPrimary: { alignSelf: "stretch", alignItems: "center", backgroundColor: T.yellow, borderColor: T.yellow },
   btnText: { fontFamily: F.bodySemi, fontSize: 13.5, color: T.ink },
 });

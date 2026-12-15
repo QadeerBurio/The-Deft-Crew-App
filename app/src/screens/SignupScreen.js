@@ -582,7 +582,7 @@ export default function SignupScreen({ navigation }) {
         ref={emailRef}
         label="Email"
         icon="mail-outline"
-        placeholder="you@university.edu.pk"
+        placeholder="example@gmail.com"
         value={email}
         onChangeText={(t) => {
           setEmail(t);

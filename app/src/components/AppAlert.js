@@ -28,7 +28,7 @@ import {
   TouchableOpacity,
   Pressable,
   Animated,
-  Dimensions,
+  useWindowDimensions,
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -38,7 +38,6 @@ import { holdTour, releaseTour } from "../engagement/tour/tourGate";
 import { soundPopupOpen, soundPopupClose } from "../lib/tdcSounds";
 import { msSinceLastSound } from "../lib/soundManager";
 const DARK = T.ink;
-const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 
 const VARIANTS = {
   success: { icon: 'checkmark', color: T.success, bg: T.successBg },
@@ -61,21 +60,17 @@ function cleanTitle(t) {
   return s || String(t).trim();
 }
 
-// tdc voice: headings are lowercase and end with a yellow "." (a "?" or "!" stays).
-// Only the title and button labels are lowercased; messages keep names / acronyms.
-function splitTitle(t) {
-  const s = String(t).toLowerCase().trim();
-  if (/[?!]$/.test(s)) return { text: s, dot: false };
-  return { text: s.replace(/\.+$/, ''), dot: true };
+function sentenceCase(value) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function pickVariant(title, buttons) {
-  const raw = String(title || '');
-  const t = raw.toLowerCase();
+export function pickVariant(title, buttons) {
+  const t = String(title || '').toLowerCase();
   if ((buttons || []).some((b) => b?.style === 'destructive')) return 'danger';
-  if (/❌|error|fail|invalid|went wrong|unable|couldn|could not|denied|expired/.test(t) || raw.includes('❌')) return 'error';
-  if (/✅|🎉|🚀|success|saved|copied|verified|sent|submitted|done|added|updated|accepted|unblocked|removed|cancelled|declined|claimed|redeemed/.test(t)) return 'success';
-  if (/⚠️|required|limit|blocked|locked|permission|login|sign in|missing|not connected|coming soon|notice|already|empty|disconnected/.test(t)) return 'warning';
+  if (/❌|\b(?:error|fail\w*|invalid|went wrong|unable|couldn|could not|denied|expired)\b/.test(t)
+    || /\b(?:not|never)\s+(?:be\s+)?(?:saved|sent|cancelled|updated|claimed|redeemed|verified|submitted|copied|deleted|removed|completed)\b/.test(t)) return 'error';
+  if (/\b(?:required|limit|blocked|locked|permission|login|sign in|missing|not connected|coming soon|notice|already|empty|disconnected)\b/.test(t)) return 'warning';
+  if (/[✅🎉🚀]|\b(?:success\w*|saved|copied|verified|sent|submitted|done|added|updated|accepted|unblocked|removed|cancelled|declined|claimed|redeemed|deleted|completed)\b/u.test(t)) return 'success';
   if ((buttons || []).length >= 2) return 'confirm';
   return 'info';
 }
@@ -84,7 +79,8 @@ let idSeq = 0;
 
 function appAlert(title, message, buttons, options) {
   if (!pushAlert) return nativeAlert(title, message, buttons, options);
-  const list = Array.isArray(buttons) && buttons.length ? buttons.filter(Boolean) : [{ text: 'OK' }];
+  const suppliedButtons = Array.isArray(buttons) ? buttons.filter(Boolean) : [];
+  const list = suppliedButtons.length ? suppliedButtons : [{ text: 'OK' }];
   pushAlert({
     id: ++idSeq,
     title: cleanTitle(title),
@@ -102,6 +98,7 @@ export function installAppAlert() {
 export const showAppAlert = appAlert;
 
 export function AppAlertHost() {
+  const { width, height, fontScale } = useWindowDimensions();
   const [queue, setQueue] = useState([]);
   const current = queue[0] || null;
 
@@ -109,6 +106,7 @@ export function AppAlertHost() {
   useEffect(() => {
     if (current) holdTour("app-alert");
     else releaseTour("app-alert");
+    return () => releaseTour("app-alert");
   }, [current]);
   const fade = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(0.94)).current;
@@ -129,11 +127,13 @@ export function AppAlertHost() {
     if (current.options?.sound !== false && msSinceLastSound() > 250) soundPopupOpen();
     fade.setValue(0);
     scale.setValue(0.94);
-    Animated.parallel([
+    const animation = Animated.parallel([
       Animated.timing(fade, { toValue: 1, duration: 140, useNativeDriver: true }),
       Animated.spring(scale, { toValue: 1, friction: 8, tension: 140, useNativeDriver: true }),
-    ]).start();
-  }, [current?.id]);
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [current, fade, scale]);
 
   const finish = useCallback(
     (cb) => {
@@ -156,7 +156,7 @@ export function AppAlertHost() {
     const { buttons, options } = current;
     const cancelBtn = buttons.find((b) => b.style === 'cancel');
     if (cancelBtn) return finish(cancelBtn.onPress);
-    if (buttons.length === 1) return finish(buttons[0].onPress);
+    if (buttons.length === 1 && buttons[0].style !== 'destructive') return finish(buttons[0].onPress);
     if (options.cancelable) return finish(options.onDismiss);
   }, [current, finish]);
 
@@ -167,7 +167,7 @@ export function AppAlertHost() {
     const { buttons, options } = current;
     const cancelBtn = buttons.find((b) => b.style === 'cancel');
     if (cancelBtn) return finish(cancelBtn.onPress);
-    if (buttons.length === 1) return finish(buttons[0].onPress);
+    if (buttons.length === 1 && buttons[0].style !== 'destructive') return finish(buttons[0].onPress);
     return finish(options.onDismiss);
   }, [current, finish]);
 
@@ -175,13 +175,11 @@ export function AppAlertHost() {
 
   const v = VARIANTS[current.variant] || VARIANTS.info;
   const { buttons } = current;
-  const stacked = buttons.length > 2;
-  // cancel first (left), the rest after
-  const ordered = stacked
+  const stacked = buttons.length > 2 || (buttons.length > 1 && (fontScale >= 1.35 || width < 350));
+  const ordered = buttons.length > 2
     ? buttons
     : [...buttons.filter((b) => b.style === 'cancel'), ...buttons.filter((b) => b.style !== 'cancel')];
-  const hasTitle = !!current.title;
-  const title = hasTitle ? splitTitle(current.title) : null;
+  const icon = current.variant === 'danger' && /\b(?:delete|remove)\b/i.test(current.title) ? 'trash-outline' : v.icon;
 
   return (
     <Modal
@@ -192,53 +190,46 @@ export function AppAlertHost() {
       onRequestClose={onBack}
     >
       <Animated.View style={[styles.backdrop, { opacity: fade }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onBackdrop} />
-        <Animated.View style={[styles.card, { transform: [{ scale }] }]}>
-          <View style={[styles.iconWrap, { backgroundColor: v.bg }]}>
-            <Ionicons name={v.icon} size={26} color={v.color} />
-          </View>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onBackdrop} accessible={false} />
+        <Animated.View accessibilityViewIsModal style={[styles.card, { width: Math.min(width - 48, 380), maxHeight: height * 0.85, transform: [{ scale }] }]}>
+          <ScrollView bounces={false} style={styles.content} contentContainerStyle={styles.contentInner}>
+            <View style={styles.headingRow}>
+              <View style={[styles.iconWrap, { backgroundColor: v.bg }]}>
+                <Ionicons name={icon} size={24} color={v.color} />
+              </View>
+              {!!current.title && (
+                <Text style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE} accessibilityRole="header">
+                  {sentenceCase(current.title)}
+                </Text>
+              )}
+            </View>
+            {!!current.message && (
+              <Text style={styles.message} maxFontSizeMultiplier={MAX_FONT_SCALE}>{current.message}</Text>
+            )}
 
-          {hasTitle ? (
-            <Text style={styles.title} maxFontSizeMultiplier={MAX_FONT_SCALE} accessibilityRole="header">
-              {title.text}
-              {title.dot ? <Text style={styles.titleDot}>.</Text> : null}
-            </Text>
-          ) : null}
-
-          {current.message ? (
-            <ScrollView
-              style={styles.msgScroll}
-              contentContainerStyle={{ flexGrow: 1 }}
-              showsVerticalScrollIndicator={false}
-              bounces={false}
-            >
-              <Text style={[styles.message, !hasTitle && styles.messageOnly]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                {current.message}
-              </Text>
-            </ScrollView>
-          ) : null}
-
-          <View style={[styles.btnRow, stacked && styles.btnCol]}>
-            {ordered.map((b, i) => {
-              const isCancel = b.style === 'cancel';
-              const isDanger = b.style === 'destructive';
-              const btnStyle = isDanger ? styles.btnDanger : isCancel ? styles.btnGhost : styles.btnPrimary;
-              const txtStyle = isDanger ? styles.btnDangerText : isCancel ? styles.btnGhostText : styles.btnPrimaryText;
-              return (
-                <TouchableOpacity
-                  key={`${b.text || 'btn'}-${i}`}
-                  activeOpacity={0.85}
-                  style={[styles.btn, btnStyle, !stacked && { flex: 1 }]}
-                  onPress={() => finish(b.onPress)}
-                  accessibilityRole="button"
-                >
-                  <Text style={[txtStyle, styles.btnText]} numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                    {String(b.text || 'ok').toLowerCase()}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+            <View style={[styles.btnRow, stacked && styles.btnCol]}>
+              {ordered.map((b, i) => {
+                const isCancel = b.style === 'cancel';
+                const secondary = isCancel || (ordered.length === 2 && i === 0 && ordered[1].style !== 'cancel');
+                const isDanger = b.style === 'destructive';
+                const btnStyle = isDanger ? styles.btnDanger : secondary ? styles.btnGhost : styles.btnPrimary;
+                const txtStyle = isDanger ? styles.btnDangerText : secondary ? styles.btnGhostText : styles.btnPrimaryText;
+                return (
+                  <TouchableOpacity
+                    key={`${b.text || 'btn'}-${i}`}
+                    activeOpacity={0.85}
+                    style={[styles.btn, btnStyle, !stacked && { flex: 1 }]}
+                    onPress={() => finish(b.onPress)}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[txtStyle, styles.btnText]} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                      {sentenceCase(String(b.text || 'OK'))}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </ScrollView>
         </Animated.View>
       </Animated.View>
     </Modal>
@@ -254,47 +245,44 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   card: {
-    width: Math.min(SCREEN_W - 48, 340),
     backgroundColor: T.paper,
-    borderRadius: 24,
-    paddingTop: 24,
-    paddingHorizontal: 20,
-    paddingBottom: 18,
-    alignItems: 'center',
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: T.line,
     shadowColor: T.ink,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.16,
+    shadowRadius: 22,
+    elevation: 8,
   },
+  content: { flexGrow: 0, flexShrink: 1 },
+  contentInner: { padding: 20 },
+  headingRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   iconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
+    width: 46,
+    height: 46,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 14,
   },
   title: {
-    fontSize: 18,
+    flex: 1,
+    fontSize: 21,
     fontFamily: F.heading,
     color: DARK,
-    textAlign: 'center',
     letterSpacing: -0.3,
   },
-  titleDot: { color: T.yellow },
-  msgScroll: { maxHeight: SCREEN_H * 0.4, marginTop: 6, alignSelf: 'stretch' },
   message: {
-    fontSize: 14, fontFamily: F.body,
-    lineHeight: 20,
+    marginTop: 12,
+    fontSize: 15,
+    fontFamily: F.body,
+    lineHeight: 22,
     color: T.ink,
-    textAlign: 'center',
   },
-  messageOnly: { color: DARK, fontSize: 15, fontFamily: F.bodySemi },
-  btnRow: { flexDirection: 'row', gap: 10, marginTop: 20, alignSelf: 'stretch' },
+  btnRow: { flexDirection: 'row', gap: 10, marginTop: 20 },
   btnCol: { flexDirection: 'column' },
   btn: {
-    minHeight: 48, // at least 44 dp; grows with large text
+    minHeight: 50,
     paddingVertical: 10,
     borderRadius: 14,
     justifyContent: 'center',

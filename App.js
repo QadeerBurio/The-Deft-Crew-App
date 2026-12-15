@@ -31,6 +31,7 @@ import {
 } from "@expo-google-fonts/dm-sans";
 
 import { NavigationContainer, DarkTheme } from "@react-navigation/native";
+import { color as T } from "./app/src/theme/tokens";
 import AuthProvider, { AuthContext } from "./app/src/context/AuthContext";
 import ChatProvider from "./app/src/context/ChatContext";
 import AppNavigator from "./app/src/navigation/AuthNavigator";
@@ -63,6 +64,7 @@ import { reportPushOpened } from "./app/src/utils/pushOpened";
 
 import GlobalNotificationLayer from "./app/src/components/GlobalNotificationLayer";
 import PushAskHost from "./app/src/push/PushAskHost";
+import PushReach from "./app/src/push/PushReach"; // push reach (flag pushReachV1, off by default)
 import LowDataImagesHost from "./app/src/lib/lowDataImages"; // Q-3i (flag lowDataImages)
 import QueryPersistHost from "./app/src/lib/persistedQueries"; // Q-3c (flag persistCache)
 import TabletFrame from "./app/src/ui/TabletFrame"; // Q-4 (flag tabletLayout)
@@ -186,7 +188,7 @@ const queryClient = new QueryClient({
 
 const MyTheme = {
   ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: "#000000" },
+  colors: { ...DarkTheme.colors, background: T.paper },
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -224,7 +226,8 @@ function PushRegistration() {
         try {
           // N-3 (pushAskV2 on): no OS prompt on login; a phone that already allows notifications registers as
           // before, the others are asked at a good moment (PushAskHost). Off or unknown: as today.
-          const askLater = await flagOn("pushAskV2").catch(() => false);
+          // pushReachV1 on: the same (the soft ask comes first; PushReach registers on every open)
+          const askLater = (await flagOn("pushAskV2").catch(() => false)) || (await flagOn("pushReachV1").catch(() => false));
           expoPushToken = await registerForPushNotificationsAsync(askLater ? { prompt: false } : undefined);
         } finally {
           releaseTour("push-permission");
@@ -392,7 +395,7 @@ function AppContent() {
 
       <ResumeProvider>
         <ChatProvider>
-          <StatusBar barStyle="light-content" backgroundColor="#000000" />
+          <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
           <View style={{ flex: 1 }}>
             {/* Q-4 (tabletLayout, off): on a tablet, a centred column of at most 600 pt; phones: no extra view */}
             <TabletFrame>
@@ -406,6 +409,8 @@ function AppContent() {
             <GlobalNotificationLayer />
             {/* N-3: "turn on notifications?" after a good moment (pushAskV2) */}
             <PushAskHost />
+            {/* push reach (pushReachV1, off): register on every open, the soft ask after the first login */}
+            <PushReach />
             {/* P2-1: "be a tdc ambassador?" after a good moment (ambassadorV2; the server decides) */}
             <AmbassadorInviteHost />
 
@@ -476,7 +481,7 @@ export default function App() {
   if (!appIsReady) return null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#000000" }} onLayout={hideSplash}>
+    <View style={{ flex: 1, backgroundColor: T.paper }} onLayout={hideSplash}>
     {/* fix/app-batch1: a render error anywhere shows "something went wrong" (try again / go home: the app remounts on
         Home) instead of a white screen; each screen also has its own boundary (navigators' screenLayout) */}
     <ErrorBoundary scope="root" onHome={() => {}}>

@@ -1,7 +1,8 @@
 // ConfessionRulesSheet.js: the confession rules, shown once before a student's first post (plan P4-1, flag
 // confessionSafety). "i agree" is stored on the server; "not now" closes it and nothing is posted.
+import LoadingRing from "../../ui/LoadingRing";
 import React from "react";
-import { View, Text, TouchableOpacity, Modal, ActivityIndicator } from "react-native";
+import { View, Text, TouchableOpacity, Modal } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { color as T, font as F } from "../../theme/tokens";
 
@@ -41,7 +42,7 @@ export default function ConfessionRulesSheet({ visible, busy = false, onAgree, o
             accessibilityLabel="i agree"
             style={{ marginTop: 10, minHeight: 48, borderRadius: 24, backgroundColor: T.ink, alignItems: "center", justifyContent: "center" }}
           >
-            {busy ? <ActivityIndicator color={T.yellow} /> : <Text style={{ fontFamily: F.bodyBold, fontSize: 15, color: T.yellow }}>i agree</Text>}
+            {busy ? <LoadingRing color={T.yellow} /> : <Text style={{ fontFamily: F.bodyBold, fontSize: 15, color: T.yellow }}>i agree</Text>}
           </TouchableOpacity>
           <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="not now" style={{ minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: 4 }}>
             <Text style={{ fontFamily: F.bodySemi, fontSize: 14, color: T.textMuted }}>not now</Text>

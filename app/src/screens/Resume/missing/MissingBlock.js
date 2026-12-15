@@ -3,7 +3,8 @@
 // resume made or edited with the gap check (settings.gate) and still missing required items gets this sheet: it names
 // the top item and opens the template step's "missing" tab. Editing, saving, choosing and previewing templates are
 // never blocked. Older finished resumes (no gate) are never blocked.
-//   blockFor(resume, page?) → the report when the action must wait, else null
+//   blockFor(resume, page?, { v3 }?) → the report when the action must wait, else null (v3: resumeCoachV3 on, the V3
+//                             minimums, the same as the gap check and the chat; coach v3 round 2)
 //   <MissingBlock block={report|null} action="download" resume onClose navigation />
 import React from 'react';
 import { Modal, View, Text, StyleSheet, Pressable } from 'react-native';
@@ -13,9 +14,9 @@ import { topItem } from '../../../resume/missing';
 import { trackOf } from '../../../utils/resumeRules';
 import { color as T, font as F, MAX_FONT_SCALE as M } from '../../../theme/tokens';
 
-export function blockFor(resume, page) {
+export function blockFor(resume, page, opts) {
   if (!resume || !gated(resume)) return null;
-  const r = strengthOf(resume, page);
+  const r = strengthOf(resume, page, opts);
   return r.gaps.length ? r : null;
 }
 const VERB = { download: 'download it', share: 'share it', finish: 'finish', apply: 'apply with it' };

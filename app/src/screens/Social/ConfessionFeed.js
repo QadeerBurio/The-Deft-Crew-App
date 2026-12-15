@@ -1,6 +1,7 @@
 // app/src/screens/Social/ConfessionFeed.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useEffect, useState } from "react";
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet } from "react-native";
+import { View, Text, FlatList, TouchableOpacity, BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "../../ui/FlatGradient"; // flat fills, no gradients (design system)
 import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
@@ -85,7 +86,7 @@ export default function ConfessionFeed({ flatListRef, listData, highlightId, vie
         ListEmptyComponent={
           firstLoad ? (
             <View style={styles.inlineLoader}>
-              <ActivityIndicator size="small" color={T.yellow} />
+              <LoadingRing size="small" />
             </View>
           ) : polishEmpty ? (
             <EmptyState mood="sleepy"

@@ -1,9 +1,10 @@
 // app/src/screens/TravelChatBot.js
+import LoadingRing from "../ui/LoadingRing";
 import React, { useState, useRef, useEffect, useCallback, useContext, forwardRef, useImperativeHandle } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
   FlatList, Modal, KeyboardAvoidingView, Platform,
-  Dimensions, Animated, ActivityIndicator,
+  Dimensions, Animated,
   Share, Keyboard, Linking, Image, Easing, ScrollView,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -911,7 +912,7 @@ const TravelChatBot = forwardRef((props, ref) => {
                       accessibilityLabel="send"
                     >
                       {isStreaming ? (
-                        <ActivityIndicator size="small" color={T.white} />
+                        <LoadingRing size="small" color={T.white} />
                       ) : (
                         <Ionicons name="arrow-up" size={20} color={T.white} />
                       )}

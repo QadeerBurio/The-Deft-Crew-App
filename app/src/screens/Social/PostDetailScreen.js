@@ -2,6 +2,7 @@
 // ✅ Like color matched to PostCard (#f9c349)
 // ✅ FIXED: API URL corrected (removed duplicate /api)
 
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useEffect, useContext, useRef, useCallback, useMemo } from 'react';
 import {
   View,
@@ -11,7 +12,6 @@ import {
   TouchableWithoutFeedback,
   TextInput,
   FlatList,
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -1029,7 +1029,7 @@ export default function PostDetailScreen({ route, navigation }) {
                 style={styles.sendButtonGradient}
               >
                 {submitting ? (
-                  <ActivityIndicator size="small" color={T.white} />
+                  <LoadingRing size="small" color={T.white} />
                 ) : (
                   <Ionicons
                     name="arrow-up"

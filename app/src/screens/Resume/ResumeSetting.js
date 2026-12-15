@@ -1,3 +1,4 @@
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useContext, useEffect } from 'react';
 import {
   View,
@@ -6,25 +7,62 @@ import {
   ScrollView,
   TouchableOpacity,
   Switch,
-  TextInput,
   Alert,
-  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { ResumeContext } from '../../context/ResumeContext';
-import { AuthContext } from '../../context/AuthContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import ScreenHeader from "../../ui/ScreenHeader";
+import Button from "../../ui/Button";
+import Sheet from "../../ui/Sheet";
+import useFlag from "../../hooks/useFlag";
+function SettingSection({ title, icon, children }) {
+  return (
+    <View style={styles.settingSection}>
+      <View style={styles.sectionHeader}>
+        <View style={styles.sectionIcon}><Ionicons name={icon} size={19} color={T.ink} /></View>
+        <Text accessibilityRole="header" style={styles.sectionTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>{title}</Text>
+      </View>
+      <View style={styles.sectionContent}>{children}</View>
+    </View>
+  );
+}
+
+function SettingRow({ label, description, value, onValueChange, type = "switch", options = [], onOpen }) {
+  const selected = options.find((option) => option.value === value)?.label ?? value;
+  return (
+    <View style={styles.settingRow}>
+      <View style={styles.settingRowLeft}>
+        <Text style={styles.settingLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>{label}</Text>
+        {!!description && <Text style={styles.settingDescription} maxFontSizeMultiplier={MAX_FONT_SCALE}>{description}</Text>}
+      </View>
+      {type === "switch" ? (
+        <Switch value={value} onValueChange={onValueChange} accessibilityLabel={label} trackColor={{ false: T.handle, true: T.yellow }} thumbColor={T.white} />
+      ) : (
+        <TouchableOpacity
+          style={styles.selectButton}
+          onPress={() => onOpen({ label, value, options, onValueChange })}
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: ${selected ?? "choose"}`}
+        >
+          <Text style={styles.selectText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{selected ?? "Choose"}</Text>
+          <Ionicons name="chevron-down" size={15} color={T.textMuted} />
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+}
+
 const ResumeSettingsScreen = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const { resumeId } = route.params || {};
-  const { user } = useContext(AuthContext);
-  const { resumes, currentResume, updateResume, loading } = useContext(ResumeContext);
+  const studioOn = useFlag("resumeStudioV2") === true;
+  const { resumes, updateResume, loading } = useContext(ResumeContext);
 
   const [settings, setSettings] = useState({
     visibility: 'public',
@@ -51,6 +89,7 @@ const ResumeSettingsScreen = () => {
 
   const [resume, setResume] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [picker, setPicker] = useState(null);
 
   useEffect(() => {
     if (resumeId) {
@@ -93,7 +132,7 @@ const ResumeSettingsScreen = () => {
         
         Alert.alert('Saved', 'Your resume settings are saved.');
       }
-    } catch (error) {
+    } catch {
       Alert.alert('Error', 'Failed to save settings');
     } finally {
       setIsLoading(false);
@@ -139,61 +178,10 @@ const ResumeSettingsScreen = () => {
     );
   };
 
-  const SettingSection = ({ title, icon, children }) => (
-    <View style={styles.settingSection}>
-      <View style={styles.sectionHeader}>
-        <Ionicons name={icon} size={20} color={T.ink} />
-        <Text style={styles.sectionTitle}>{title}</Text>
-      </View>
-      <View style={styles.sectionContent}>
-        {children}
-      </View>
-    </View>
-  );
-
-  const SettingRow = ({ label, description, value, onValueChange, type = 'switch', options = [] }) => (
-    <View style={styles.settingRow}>
-      <View style={styles.settingRowLeft}>
-        <Text style={styles.settingLabel}>{label}</Text>
-        {description && (
-          <Text style={styles.settingDescription}>{description}</Text>
-        )}
-      </View>
-      {type === 'switch' ? (
-        <Switch
-          value={value}
-          onValueChange={onValueChange}
-          trackColor={{ false: T.sand, true: T.ink }}
-          thumbColor={value ? T.white : T.white}
-        />
-      ) : type === 'select' ? (
-        <TouchableOpacity
-          style={styles.selectButton}
-          onPress={() => {
-            Alert.alert(
-              'Select Option',
-              'Choose an option',
-              options.map(opt => ({
-                text: opt.label,
-                onPress: () => onValueChange(opt.value),
-              })),
-              { cancelable: true }
-            );
-          }}
-        >
-          <Text style={styles.selectText}>
-            {options.find(o => o.value === value)?.label || value}
-          </Text>
-          <Ionicons name="chevron-down" size={18} color={T.textMuted} />
-        </TouchableOpacity>
-      ) : null}
-    </View>
-  );
-
-  if (loading || isLoading) {
+  if (loading && !resume) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={T.ink} />
+        <LoadingRing size="large" />
         <Text style={styles.loadingText}>loading settings...</Text>
       </View>
     );
@@ -201,11 +189,33 @@ const ResumeSettingsScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <ScreenHeader title="resume settings" onBack={() => navigation.goBack()} />
-        <Text style={{ fontFamily: F.body, fontSize: 13, color: T.textMuted, paddingHorizontal: 20, marginTop: -6, marginBottom: 6 }}>
-          customize your resume preferences
-        </Text>
+      <ScreenHeader title="resume settings" onBack={() => navigation.goBack()} />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        <View style={styles.intro}>
+          <View style={styles.sectionIcon}><Ionicons name="document-text-outline" size={19} color={T.ink} /></View>
+          <Text style={styles.introText} maxFontSizeMultiplier={MAX_FONT_SCALE}>Manage who can view your resume, what it shows, and how it looks.</Text>
+        </View>
+
+        {studioOn && resume && (
+          <SettingSection title="Resume Studio" icon="sparkles-outline">
+            <TouchableOpacity style={styles.settingRow} accessibilityRole="button" onPress={() => navigation.navigate("ResumeStudio", { resumeId: resume._id, fresh: true })}>
+              <View style={styles.sectionIcon}><Ionicons name="briefcase-outline" size={18} color={T.ink} /></View>
+              <View style={styles.settingRowLeft}>
+                <Text style={styles.settingLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>Tailor for a job</Text>
+                <Text style={styles.settingDescription} maxFontSizeMultiplier={MAX_FONT_SCALE}>Review suggested changes for a specific role.</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={T.textMuted} />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.settingRow} accessibilityRole="button" onPress={() => navigation.navigate("ResumeStudio", { view: "versions" })}>
+              <View style={styles.sectionIcon}><Ionicons name="layers-outline" size={18} color={T.ink} /></View>
+              <View style={styles.settingRowLeft}>
+                <Text style={styles.settingLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>My versions</Text>
+                <Text style={styles.settingDescription} maxFontSizeMultiplier={MAX_FONT_SCALE}>Find and download your approved versions.</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color={T.textMuted} />
+            </TouchableOpacity>
+          </SettingSection>
+        )}
 
         {/* Visibility Settings */}
         <SettingSection title="Visibility & Privacy" icon="eye-outline">
@@ -213,8 +223,9 @@ const ResumeSettingsScreen = () => {
             label="Resume Visibility"
             description="Who can view your resume"
             value={settings.visibility}
-            onValueChange={(val) => setSettings({ ...settings, visibility: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, visibility: val }))}
             type="select"
+            onOpen={setPicker}
             options={[
               { label: 'Public', value: 'public' },
               { label: 'Private', value: 'private' },
@@ -225,13 +236,13 @@ const ResumeSettingsScreen = () => {
             label="Allow Download"
             description="Allow others to download your resume"
             value={settings.allowDownload}
-            onValueChange={(val) => setSettings({ ...settings, allowDownload: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, allowDownload: val }))}
           />
           <SettingRow
             label="Allow Sharing"
             description="Allow others to share your resume"
             value={settings.allowSharing}
-            onValueChange={(val) => setSettings({ ...settings, allowSharing: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, allowSharing: val }))}
           />
         </SettingSection>
 
@@ -240,52 +251,52 @@ const ResumeSettingsScreen = () => {
           <SettingRow
             label="Show Contact Info"
             value={settings.showContactInfo}
-            onValueChange={(val) => setSettings({ ...settings, showContactInfo: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, showContactInfo: val }))}
           />
           <SettingRow
             label="Show Social Links"
             value={settings.showSocialLinks}
-            onValueChange={(val) => setSettings({ ...settings, showSocialLinks: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, showSocialLinks: val }))}
           />
           <SettingRow
             label="Show Skills"
             value={settings.showSkills}
-            onValueChange={(val) => setSettings({ ...settings, showSkills: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, showSkills: val }))}
           />
           <SettingRow
             label="Show Experience"
             value={settings.showExperience}
-            onValueChange={(val) => setSettings({ ...settings, showExperience: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, showExperience: val }))}
           />
           <SettingRow
             label="Show Education"
             value={settings.showEducation}
-            onValueChange={(val) => setSettings({ ...settings, showEducation: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, showEducation: val }))}
           />
           <SettingRow
             label="Show Certifications"
             value={settings.showCertifications}
-            onValueChange={(val) => setSettings({ ...settings, showCertifications: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, showCertifications: val }))}
           />
           <SettingRow
             label="Show Projects"
             value={settings.showProjects}
-            onValueChange={(val) => setSettings({ ...settings, showProjects: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, showProjects: val }))}
           />
           <SettingRow
             label="Show Languages"
             value={settings.showLanguages}
-            onValueChange={(val) => setSettings({ ...settings, showLanguages: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, showLanguages: val }))}
           />
           <SettingRow
             label="Show Interests"
             value={settings.showInterests}
-            onValueChange={(val) => setSettings({ ...settings, showInterests: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, showInterests: val }))}
           />
           <SettingRow
             label="Show References"
             value={settings.showReferences}
-            onValueChange={(val) => setSettings({ ...settings, showReferences: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, showReferences: val }))}
           />
         </SettingSection>
 
@@ -294,8 +305,9 @@ const ResumeSettingsScreen = () => {
           <SettingRow
             label="Font Size"
             value={settings.fontSize}
-            onValueChange={(val) => setSettings({ ...settings, fontSize: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, fontSize: val }))}
             type="select"
+            onOpen={setPicker}
             options={[
               { label: 'Small', value: 'small' },
               { label: 'Medium', value: 'medium' },
@@ -305,8 +317,9 @@ const ResumeSettingsScreen = () => {
           <SettingRow
             label="Color Scheme"
             value={settings.colorScheme}
-            onValueChange={(val) => setSettings({ ...settings, colorScheme: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, colorScheme: val }))}
             type="select"
+            onOpen={setPicker}
             options={[
               { label: 'Blue', value: 'blue' },
               { label: 'Green', value: 'green' },
@@ -318,8 +331,9 @@ const ResumeSettingsScreen = () => {
           <SettingRow
             label="Default Template"
             value={settings.defaultTemplate}
-            onValueChange={(val) => setSettings({ ...settings, defaultTemplate: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, defaultTemplate: val }))}
             type="select"
+            onOpen={setPicker}
             options={[
               { label: 'Modern', value: 'modern' },
               { label: 'Classic', value: 'classic' },
@@ -331,8 +345,9 @@ const ResumeSettingsScreen = () => {
           <SettingRow
             label="Language"
             value={settings.language}
-            onValueChange={(val) => setSettings({ ...settings, language: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, language: val }))}
             type="select"
+            onOpen={setPicker}
             options={[
               { label: 'English', value: 'en' },
               { label: 'Spanish', value: 'es' },
@@ -348,14 +363,15 @@ const ResumeSettingsScreen = () => {
             label="Auto-Save"
             description="Automatically save changes"
             value={settings.autoSave}
-            onValueChange={(val) => setSettings({ ...settings, autoSave: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, autoSave: val }))}
           />
           {settings.autoSave && (
             <SettingRow
               label="Save Interval (seconds)"
               value={settings.saveInterval}
-              onValueChange={(val) => setSettings({ ...settings, saveInterval: val })}
+              onValueChange={(val) => setSettings((previous) => ({ ...previous, saveInterval: val }))}
               type="select"
+              onOpen={setPicker}
               options={[
                 { label: '15 seconds', value: 15 },
                 { label: '30 seconds', value: 30 },
@@ -371,8 +387,9 @@ const ResumeSettingsScreen = () => {
           <SettingRow
             label="Maximum Resumes"
             value={settings.maxResumes}
-            onValueChange={(val) => setSettings({ ...settings, maxResumes: val })}
+            onValueChange={(val) => setSettings((previous) => ({ ...previous, maxResumes: val }))}
             type="select"
+            onOpen={setPicker}
             options={[
               { label: '3', value: 3 },
               { label: '5', value: 5 },
@@ -384,193 +401,58 @@ const ResumeSettingsScreen = () => {
               endpoint (only DELETE /resume/:id); a resume is deleted from its own menu */}
         </SettingSection>
 
-        {/* Action Buttons */}
-        <View style={styles.actionContainer}>
-          <TouchableOpacity
-            style={styles.resetButton}
-            onPress={handleResetDefaults}
-          >
-            <Ionicons name="refresh-outline" size={20} color={T.danger} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.resetButtonText}>reset to defaults</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.saveButton}
-            onPress={saveSettings}
-          >
-            <Ionicons name="checkmark-outline" size={20} color={T.white} />
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.saveButtonText}>save settings</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            Resume settings are saved locally and synced to your account
-          </Text>
-          <Text style={styles.footerVersion}>Version 1.0.0</Text>
-        </View>
       </ScrollView>
+      <View style={styles.actionContainer}>
+        <Button accessibilityLabel="Reset defaults" variant="secondary" full={false} style={styles.resetButton} icon={<Ionicons name="refresh-outline" size={16} color={T.ink} />} onPress={handleResetDefaults} disabled={isLoading || !resume} />
+        <View style={styles.saveSlot}>
+          <Button title="Save settings" variant="accent" icon={<Ionicons name="checkmark-outline" size={18} color={T.ink} />} onPress={saveSettings} loading={isLoading} disabled={!resume} />
+        </View>
+      </View>
+      <Sheet visible={!!picker} title={picker?.label} onClose={() => setPicker(null)}>
+        {picker?.options.map((option) => {
+          const selected = option.value === picker.value;
+          return (
+            <TouchableOpacity
+              key={option.value}
+              style={[styles.option, selected && styles.selectedOption]}
+              onPress={() => { picker.onValueChange(option.value); setPicker(null); }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected }}
+            >
+              <Text style={styles.optionLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>{option.label}</Text>
+              {selected && <Ionicons name="checkmark-circle" size={20} color={T.ink} />}
+            </TouchableOpacity>
+          );
+        })}
+      </Sheet>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: T.sand,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    marginTop: 12,
-    color: T.textMuted,
-    fontSize: 14, fontFamily: F.body,
-  },
-  header: {
-    padding: 20,
-    backgroundColor: T.card,
-    borderBottomWidth: 1,
-    borderBottomColor: T.line,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  backButton: {
-    marginRight: 15,
-    padding: 4,
-  },
-  headerTitleContainer: {
-    flex: 1,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontFamily: F.heading,
-    color: T.ink,
-  },
-  headerSubtitle: {
-    fontSize: 14, fontFamily: F.body,
-    color: T.textMuted,
-    marginTop: 4,
-  },
-  settingSection: {
-    backgroundColor: T.card,
-    marginTop: 12,
-    marginHorizontal: 16,
-    borderRadius: 12,
-    overflow: 'hidden',
-    shadowColor: T.ink,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: T.sand,
-    borderBottomWidth: 1,
-    borderBottomColor: T.line,
-  },
-  sectionTitle: {
-    fontSize: 15,
-    fontFamily: F.bodySemi,
-    color: T.ink,
-    marginLeft: 8,
-  },
-  sectionContent: {
-    paddingHorizontal: 16,
-  },
-  settingRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: T.line,
-  },
-  settingRowLeft: {
-    flex: 1,
-    marginRight: 16,
-  },
-  settingLabel: {
-    fontSize: 14, fontFamily: F.body,
-    color: T.ink,
-  },
-  settingDescription: {
-    fontSize: 12, fontFamily: F.body,
-    color: T.textFaint,
-    marginTop: 2,
-  },
-  selectButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: T.sand,
-    borderRadius: 6,
-  },
-  selectText: {
-    fontSize: 14, fontFamily: F.body,
-    color: T.ink,
-    marginRight: 4,
-  },
-  actionContainer: {
-    padding: 16,
-    flexDirection: 'row',
-    gap: 12,
-  },
-  resetButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    backgroundColor: T.card,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: T.danger,
-    marginRight: 6,
-  },
-  resetButtonText: {
-    color: T.danger,
-    fontSize: 14,
-    fontFamily: F.bodyMedium,
-    marginLeft: 8,
-  },
-  saveButton: {
-    flex: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    backgroundColor: T.ink,
-    borderRadius: 8,
-    marginLeft: 6,
-  },
-  saveButtonText: {
-    color: T.white,
-    fontSize: 14,
-    fontFamily: F.bodySemi,
-    marginLeft: 8,
-  },
-  footer: {
-    padding: 20,
-    alignItems: 'center',
-  },
-  footerText: {
-    fontSize: 12, fontFamily: F.body,
-    color: T.textFaint,
-    textAlign: 'center',
-  },
-  footerVersion: {
-    fontSize: 11, fontFamily: F.body,
-    color: T.textFaint,
-    marginTop: 8,
-  },
+  container: { flex: 1, backgroundColor: T.paper },
+  loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: T.paper },
+  loadingText: { marginTop: 12, color: T.textMuted, fontSize: 14, fontFamily: F.body },
+  scrollContent: { paddingHorizontal: 14, paddingBottom: 16, gap: 12 },
+  intro: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, backgroundColor: T.yellowSoft, borderRadius: 14 },
+  introText: { flex: 1, fontFamily: F.body, fontSize: 14, color: T.ink },
+  settingSection: { backgroundColor: T.card, borderRadius: 16, borderWidth: 1, borderColor: T.line },
+  sectionHeader: { flexDirection: "row", alignItems: "center", gap: 9, padding: 12 },
+  sectionIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: T.yellowSoft, alignItems: "center", justifyContent: "center" },
+  sectionTitle: { flex: 1, fontSize: 16, fontFamily: F.headingBold, color: T.ink },
+  sectionContent: { paddingHorizontal: 12 },
+  settingRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 9, minHeight: 52, borderTopWidth: 1, borderTopColor: T.lineSoft },
+  settingRowLeft: { flex: 1, minWidth: 0 },
+  settingLabel: { fontSize: 14, fontFamily: F.bodySemi, color: T.ink },
+  settingDescription: { fontSize: 12, fontFamily: F.body, color: T.textMuted, marginTop: 2 },
+  selectButton: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44, maxWidth: "50%", paddingHorizontal: 9, paddingVertical: 6, backgroundColor: T.sand, borderRadius: 10 },
+  selectText: { flexShrink: 1, fontSize: 13, fontFamily: F.bodyBold, color: T.ink },
+  actionContainer: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, backgroundColor: T.card, borderTopWidth: 1, borderTopColor: T.line },
+  resetButton: { width: 52, paddingHorizontal: 0 },
+  saveSlot: { flex: 1, minWidth: 0 },
+  option: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, padding: 10, marginBottom: 6, borderRadius: 12, borderWidth: 1, borderColor: T.line },
+  selectedOption: { backgroundColor: T.yellowSoft, borderColor: T.yellow },
+  optionLabel: { flex: 1, fontSize: 14, fontFamily: F.bodySemi, color: T.ink },
 });
 
 export default ResumeSettingsScreen;

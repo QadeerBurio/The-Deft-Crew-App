@@ -1,8 +1,9 @@
 // app/src/engagement/components/StreakSheet.js
+import LoadingRing from "../../ui/LoadingRing";
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Modal, View, Text, StyleSheet, TouchableOpacity, Pressable,
-  Switch, Alert, ActivityIndicator,
+  Switch, Alert,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import Dot from './Dot';
@@ -204,7 +205,7 @@ export default function StreakSheet({ visible, onClose }) {
             </View>
 
             {busy ? (
-              <ActivityIndicator size="small" color={GOLD} />
+              <LoadingRing size="small" color={GOLD} />
             ) : (
               <Switch
                 value={exam}

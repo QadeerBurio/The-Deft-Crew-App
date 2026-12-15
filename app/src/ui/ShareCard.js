@@ -10,8 +10,9 @@
 //                link are the confession's own page (gettdc.pk/c/<id>) and no invite code is printed, so the card can't
 //                point at whoever shared it
 // The sheet has a visible close button and closes with Android back.
+import LoadingRing from "./LoadingRing";
 import React, { useRef, useState } from "react";
-import { View, Text, Modal, TouchableOpacity, ActivityIndicator, Platform, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import { View, Text, Modal, TouchableOpacity, Platform, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ViewShot from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
@@ -131,7 +132,7 @@ export default function ShareCardSheet({ visible, onClose, variant = "invite", c
               </ScrollView>
               {!!error && <Text accessibilityRole="alert" maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.error}>{error}</Text>}
               <TouchableOpacity onPress={share} disabled={busy} accessibilityRole="button" accessibilityLabel="share the card" accessibilityState={{ disabled: busy, busy }} style={styles.share}>
-                {busy ? <ActivityIndicator color={T.ink} /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.shareText}>Share image</Text>}
+                {busy ? <LoadingRing color={T.ink} /> : <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.shareText}>Share image</Text>}
               </TouchableOpacity>
             </>
           )}

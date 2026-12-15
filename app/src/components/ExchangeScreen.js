@@ -1,4 +1,5 @@
 // app/src/screens/ExchangeScreen.js
+import LoadingRing from "../ui/LoadingRing";
 import React, { useState, useEffect, useMemo, useContext, useRef } from 'react';
 import { useOpenFromParams } from '../engagement/hooks/useOpenFromParams';
 import {
@@ -9,7 +10,6 @@ import {
   TouchableOpacity,
   StatusBar,
   ScrollView,
-  ActivityIndicator,
   RefreshControl,
   Alert,
   Modal,
@@ -98,7 +98,7 @@ const ExchangeScreen = ({ navigation }) => {
   const [programs, setPrograms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [selectedDegree, setSelectedDegree] = useState('Bachelors');
+  const [selectedDegree, setSelectedDegree] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [error, setError] = useState(null);
 
@@ -119,14 +119,11 @@ const ExchangeScreen = ({ navigation }) => {
   const [webViewProgress, setWebViewProgress] = useState(0);
 
   // Animation values
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(30)).current;
-  const modalAnim = useRef(new Animated.Value(height)).current;
   const webViewFade = useRef(new Animated.Value(0)).current;
   const webViewSlide = useRef(new Animated.Value(height)).current;
   const progressWidth = useRef(new Animated.Value(0)).current;
 
-  const degrees = ['Bachelors', 'Masters', 'PhD'];
+  const degrees = ['All', 'Bachelors', 'Masters', 'PhD', 'Exchange'];
 
   const getDegreeStyle = (degree) => {
     switch (degree) {
@@ -135,32 +132,6 @@ const ExchangeScreen = ({ navigation }) => {
       default: return { color: T.ink, bg: T.sand };
     }
   };
-
-  // Entrance animation
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
-      Animated.timing(slideAnim, { toValue: 0, duration: 500, useNativeDriver: true })
-    ]).start();
-  }, []);
-
-  // Modal animation
-  useEffect(() => {
-    if (detailsVisible) {
-      Animated.spring(modalAnim, {
-        toValue: 0,
-        tension: 65,
-        friction: 11,
-        useNativeDriver: true,
-      }).start();
-    } else {
-      Animated.timing(modalAnim, {
-        toValue: height,
-        duration: 300,
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [detailsVisible]);
 
   // WebView animation - full screen
   useEffect(() => {
@@ -279,12 +250,13 @@ const ExchangeScreen = ({ navigation }) => {
   const filteredPrograms = useMemo(() => {
     if (!Array.isArray(programs)) return [];
     return programs.filter(p => {
-      const matchesDegree = p.degree === selectedDegree;
-      const query = searchQuery.toLowerCase();
+      const matchesDegree = selectedDegree === 'All' || p.degree === selectedDegree;
+      const query = searchQuery.trim().toLowerCase();
       const matchesSearch =
         (p.title || '').toLowerCase().includes(query) ||
         (p.university || '').toLowerCase().includes(query) ||
-        (p.location || '').toLowerCase().includes(query);
+        (p.location || '').toLowerCase().includes(query) ||
+        (p.scholarship?.active !== false && (p.scholarship?.name || '').toLowerCase().includes(query));
       return matchesDegree && matchesSearch;
     });
   }, [selectedDegree, searchQuery, programs]);
@@ -378,96 +350,48 @@ const ExchangeScreen = ({ navigation }) => {
   });
 
   // Card Item Component with Animation
-  const CardItem = ({ item, index }) => {
-    const { color, bg } = getDegreeStyle(item.degree || 'Bachelors');
-    const scaleAnim = useRef(new Animated.Value(0.97)).current;
-    const opacityAnim = useRef(new Animated.Value(0)).current;
-
-    const dates = getApplicationDates(item);
-    const meta = [item.location, item.duration].filter(Boolean).join(' · ');
-
-    useEffect(() => {
-      Animated.parallel([
-        Animated.spring(scaleAnim, {
-          toValue: 1,
-          delay: Math.min(index * 60, 300),
-          useNativeDriver: true,
-          friction: 8,
-          tension: 40,
-        }),
-        Animated.timing(opacityAnim, {
-          toValue: 1,
-          duration: 350,
-          delay: Math.min(index * 60, 300),
-          useNativeDriver: true,
-        })
-      ]).start();
-    }, []);
+  const renderItem = ({ item }) => {
+    const { color, bg } = getDegreeStyle(item.degree);
+    const meta = [item.location, item.duration].filter(Boolean).join(' / ');
+    const award = item.scholarship?.active !== false && item.scholarship?.name;
+    const saved = savedPrograms.has(String(item._id));
 
     return (
-      <Animated.View
-        style={[EX.cardWrap, { opacity: opacityAnim, transform: [{ scale: scaleAnim }] }]}
-      >
-        <TouchableOpacity
-          activeOpacity={0.9}
-          onPress={() => handleViewDetails(item)}
-          style={EX.card}
-          accessibilityRole="button"
-          accessibilityLabel={`${item.title || 'program'}${item.university ? `, ${item.university}` : ''}, view details`}
-        >
-          <View style={EX.cardTop}>
-            <View style={EX.cardIcon}>
-              <FontAwesome5 name="university" size={16} color={T.ink} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={EX.cardTitle} numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-                {item.title || item.university || 'program'}
-              </Text>
-              {!!item.university && !!item.title && (
-                <Text style={EX.cardSub} numberOfLines={1}>{item.university}</Text>
-              )}
-              {!!meta && <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={EX.cardMeta} numberOfLines={1}>{meta}</Text>}
-            </View>
-            {!!item.degree && (
-              <View style={[EX.degreePill, { backgroundColor: bg }]}>
-                <Text style={[EX.degreeText, { color }]}>{String(item.degree).toLowerCase()}</Text>
-              </View>
-            )}
+      <View style={EX.card}>
+        <View style={EX.cardTop}>
+          <View style={EX.cardIcon}><FontAwesome5 name="university" size={16} color={T.ink} /></View>
+          <View style={EX.cardCopy}>
+            <Text style={EX.cardTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>{item.title || item.university || 'Program'}</Text>
+            {!!item.university && !!item.title && <Text style={EX.cardSub} maxFontSizeMultiplier={MAX_FONT_SCALE}>{item.university}</Text>}
+            {!!meta && <Text style={EX.cardMeta} maxFontSizeMultiplier={MAX_FONT_SCALE}>{meta}</Text>}
           </View>
-
-          {dates.length > 0 && (
-            <View style={EX.dates}>
-              {dates.map(({ label, value, deadline }) => (
-                <View key={label} style={EX.dateEntry}>
-                  <Text style={[EX.dateLabel, deadline && { color: T.danger }]}>{label}</Text>
-                  <Text style={[EX.dateValue, deadline && { color: T.danger }]}>{value.toLowerCase()}</Text>
-                </View>
-              ))}
-            </View>
+        </View>
+        {(!!item.degree || !!award) && (
+          <View style={EX.cardTags}>
+            {!!item.degree && <Text style={[EX.degreePill, EX.degreeText, { backgroundColor: bg, color }]} maxFontSizeMultiplier={MAX_FONT_SCALE}>{item.degree}</Text>}
+            {!!award && <Text style={EX.awardTag} maxFontSizeMultiplier={MAX_FONT_SCALE}>{award}</Text>}
+          </View>
+        )}
+        <ProgramDates dates={getApplicationDates(item)} />
+        <View style={EX.cardFoot}>
+          <TouchableOpacity onPress={() => handleViewDetails(item)} style={EX.detailsButton} accessibilityRole="button" accessibilityLabel={`View details for ${item.title || item.university || "program"}`}>
+            <Text style={EX.cardFootText} maxFontSizeMultiplier={MAX_FONT_SCALE}>View details</Text>
+            <Ionicons name="arrow-forward" size={16} color={T.ink} />
+          </TouchableOpacity>
+          {admissionsOn && (
+            <TouchableOpacity
+              onPress={() => toggleSave('scholarship', item._id)}
+              style={[EX.saveButton, saved && EX.savedButton]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: saved }}
+              accessibilityLabel={saved ? `remove ${item.title || 'program'} from saved` : `save ${item.title || 'program'} and get deadline reminders`}
+            >
+              <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={18} color={T.ink} />
+            </TouchableOpacity>
           )}
-
-          <View style={EX.cardFoot}>
-            <Text style={EX.cardFootText}>view details</Text>
-            {admissionsOn ? (
-              <TouchableOpacity
-                onPress={() => toggleSave('scholarship', item._id)}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={savedPrograms.has(String(item._id)) ? `remove ${item.title || 'program'} from saved` : `save ${item.title || 'program'} and get deadline reminders`}
-              >
-                <Ionicons name={savedPrograms.has(String(item._id)) ? 'bookmark' : 'bookmark-outline'} size={20} color={T.ink} />
-              </TouchableOpacity>
-            ) : (
-              <Ionicons name="arrow-forward" size={16} color={T.ink} />
-            )}
-          </View>
-        </TouchableOpacity>
-      </Animated.View>
+        </View>
+      </View>
     );
-  };
-
-  const renderItem = ({ item, index }) => {
-    return <CardItem item={item} index={index} />;
   };
 
   // Daily Drop / push → navigate('Exchange', { openProgramId }) opens that program
@@ -479,6 +403,10 @@ const ExchangeScreen = ({ navigation }) => {
   }, !loading);
 
   const selectedDates = getApplicationDates(selectedProgram);
+  const selectedAward = selectedProgram?.scholarship?.active !== false ? selectedProgram?.scholarship : null;
+  const requirements = Array.isArray(selectedProgram?.requirements) ? selectedProgram.requirements : [];
+  const savedSelected = savedPrograms.has(String(selectedProgram?._id));
+  const hasApplicationLink = typeof selectedProgram?.link === 'string' && !!selectedProgram.link.trim();
 
   if (error) {
     return (
@@ -515,12 +443,16 @@ const ExchangeScreen = ({ navigation }) => {
           <AdmissionsList navigation={navigation} savedIds={savedAdmissions} onToggleSave={toggleSave} />
         </View>
       ) : (<>
-      <Animated.View style={[EX.top, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
-        <Text style={EX.lead} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-          programs, deadlines and university links in one place.
-        </Text>
+      <View style={EX.top}>
+        <View style={EX.hero}>
+          <View style={EX.heroIcon}><Ionicons name="globe-outline" size={23} color={T.ink} /></View>
+          <View style={EX.cardCopy}>
+            <Text style={EX.heroTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>Scholarships</Text>
+            <Text style={EX.lead} maxFontSizeMultiplier={MAX_FONT_SCALE}>Explore programs and check when to apply.</Text>
+          </View>
+        </View>
         <Input
-          placeholder="search universities, countries…"
+          placeholder="Search programs, universities, countries"
           accessibilityLabel="search programs"
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -538,20 +470,19 @@ const ExchangeScreen = ({ navigation }) => {
 
         {/* Guest note */}
         {isGuest && (
-          <View style={EX.guest}>
-            <Ionicons name="information-circle-outline" size={18} color={T.ink} />
-            <Text style={EX.guestText}>
-              browsing as guest. <Text style={EX.guestLink}>sign in</Text> to apply.
-            </Text>
-          </View>
+          <TouchableOpacity style={EX.guest} onPress={() => requireAccount()} accessibilityRole="button">
+            <Ionicons name="person-circle-outline" size={18} color={T.ink} />
+            <Text style={EX.guestText} maxFontSizeMultiplier={MAX_FONT_SCALE}>Sign in to apply for a program.</Text>
+            <Ionicons name="chevron-forward" size={15} color={T.ink} />
+          </TouchableOpacity>
         )}
 
         <View style={EX.filterHead}>
           <Text style={EX.h2} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>
-            degree<Text style={{ color: T.yellow }}>.</Text>
+            Degree level
           </Text>
           {!loading && (
-            <Text style={EX.count}>
+            <Text style={EX.count} maxFontSizeMultiplier={MAX_FONT_SCALE}>
               {filteredPrograms.length} {filteredPrograms.length === 1 ? 'program' : 'programs'}
             </Text>
           )}
@@ -560,13 +491,15 @@ const ExchangeScreen = ({ navigation }) => {
           {degrees.map((degree) => (
             <Chip
               key={degree}
-              label={degree.toLowerCase()}
+              label={degree}
               selected={selectedDegree === degree}
+              style={selectedDegree === degree ? EX.filterSelected : undefined}
+              textStyle={selectedDegree === degree ? EX.filterSelectedText : undefined}
               onPress={() => setSelectedDegree(degree)}
             />
           ))}
         </ScrollView>
-      </Animated.View>
+      </View>
 
       <View style={styles.content}>
         {loading ? (
@@ -576,7 +509,7 @@ const ExchangeScreen = ({ navigation }) => {
         ) : (
           <FlatList
             data={filteredPrograms}
-            keyExtractor={item => item._id || Math.random().toString()}
+            keyExtractor={(item, index) => String(item._id || index)}
             renderItem={renderItem}
             refreshControl={
               <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={T.ink} colors={[T.ink]} />
@@ -589,8 +522,8 @@ const ExchangeScreen = ({ navigation }) => {
                   mood="sleepy"
                   title="no programs found."
                   line={searchQuery ? 'try a different search.' : 'check back soon for new programs.'}
-                  actionLabel={isGuest ? 'create account' : undefined}
-                  onAction={isGuest ? () => requireAccount() : undefined}
+                  actionLabel={searchQuery || selectedDegree !== 'All' ? 'clear filters' : undefined}
+                  onAction={() => { setSearchQuery(''); setSelectedDegree('All'); }}
                 />
               </View>
             }
@@ -599,157 +532,95 @@ const ExchangeScreen = ({ navigation }) => {
       </View>
       </>)}
 
-      {/* Modern Details Modal */}
-      <Modal
-        animationType="none"
-        transparent={true}
-        visible={detailsVisible}
-        onRequestClose={() => setDetailsVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <TouchableOpacity
-            style={styles.modalBackdrop}
-            activeOpacity={1}
-            onPress={() => setDetailsVisible(false)}
+      <Modal visible={detailsVisible} presentationStyle="fullScreen" animationType="none" onRequestClose={() => setDetailsVisible(false)}>
+        <SafeAreaView style={styles.detailsScreen} edges={['top', 'bottom']}>
+          <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
+          <ScreenHeader
+            title="program details"
+            onBack={() => setDetailsVisible(false)}
+            right={admissionsOn && selectedProgram?._id ? (
+              <HeaderIconButton
+                icon={savedSelected ? 'bookmark' : 'bookmark-outline'}
+                label={savedSelected ? 'remove saved program' : 'save program and get deadline reminders'}
+                onPress={() => toggleSave('scholarship', selectedProgram._id)}
+              />
+            ) : undefined}
           />
-          <Animated.View
-            style={[styles.modalContent, { transform: [{ translateY: modalAnim }] }]}
-          >
-            <View style={styles.modalHandle} />
-
-            <View style={styles.modalHeader}>
-              <View style={styles.modalHeaderLeft}>
-                <Text style={styles.modalTitle} accessibilityRole="header">program details<Text style={{ color: T.yellow }}>.</Text></Text>
-                {selectedProgram && (
-                  !!selectedProgram.degree && (
-                    <View style={[styles.modalDegreeBadge, { backgroundColor: getDegreeStyle(selectedProgram.degree).bg }]}>
-                      <Text style={[styles.modalDegreeText, { color: getDegreeStyle(selectedProgram.degree).color }]}>
-                        {String(selectedProgram.degree).toLowerCase()}
-                      </Text>
-                    </View>
-                  )
-                )}
-              </View>
-              <TouchableOpacity
-                onPress={() => setDetailsVisible(false)}
-                style={styles.modalCloseBtn}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="close"
-              >
-                <Ionicons name="close" size={22} color={T.ink} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.modalBody}>
-              {selectedProgram && (
-                <>
-                  <View style={styles.modalProgramInfo}>
-                    <Text style={styles.modalProgramTitle}>{selectedProgram.title || selectedProgram.university || 'program'}</Text>
-                    {!!selectedProgram.university && (
-                      <View style={styles.modalUniversityRow}>
-                        <FontAwesome5 name="university" size={14} color={T.textMuted} />
-                        <Text style={styles.modalUniversity}>{selectedProgram.university}</Text>
-                      </View>
+          {selectedProgram && (
+            <>
+              <ScrollView style={styles.detailsContent} contentContainerStyle={styles.detailsBody} keyboardShouldPersistTaps="handled">
+                <View style={styles.programHero}>
+                  <View style={EX.heroIcon}><FontAwesome5 name="university" size={18} color={T.ink} /></View>
+                  <View style={EX.cardCopy}>
+                    <Text style={styles.detailsTitle} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>{selectedProgram.title || selectedProgram.university || 'Program'}</Text>
+                    {!!selectedProgram.university && selectedProgram.university !== selectedProgram.title && (
+                      <Text style={styles.programMeta} maxFontSizeMultiplier={MAX_FONT_SCALE}>{selectedProgram.university}</Text>
                     )}
                     {!!(selectedProgram.location || selectedProgram.duration) && (
-                      <View style={styles.modalLocationRow}>
-                        {!!selectedProgram.location && (
-                          <>
-                            <Ionicons name="location-outline" size={16} color={T.textMuted} />
-                            <Text style={styles.modalLocation}>{selectedProgram.location}</Text>
-                          </>
-                        )}
-                        {!!selectedProgram.location && !!selectedProgram.duration && <View style={styles.modalDot} />}
-                        {!!selectedProgram.duration && (
-                          <>
-                            <Ionicons name="time-outline" size={16} color={T.textMuted} />
-                            <Text style={styles.modalDuration}>{selectedProgram.duration}</Text>
-                          </>
-                        )}
+                      <Text style={styles.programMeta} maxFontSizeMultiplier={MAX_FONT_SCALE}>{[selectedProgram.location, selectedProgram.duration].filter(Boolean).join(' / ')}</Text>
+                    )}
+                    {!!selectedProgram.degree && (
+                      <View style={styles.programTags}>
+                        <Text style={EX.awardTag} maxFontSizeMultiplier={MAX_FONT_SCALE}>{selectedProgram.degree}</Text>
                       </View>
                     )}
                   </View>
+                </View>
 
-                  <View style={styles.modalDivider} />
-
-                  <Text style={styles.detailHeading}>
-                    <Ionicons name="globe-outline" size={16} color={T.textMuted} /> university website
-                  </Text>
-                  <TouchableOpacity
-                    onPress={() => {
-                      setDetailsVisible(false);
-                      setTimeout(() => {
-                        if (selectedProgram) {
-                          handleApplyNow(selectedProgram);
-                        }
-                      }, 300);
-                    }}
-                    style={styles.linkContainer}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.linkText} numberOfLines={1}>
-                      {selectedProgram?.link || 'no link provided'}
-                    </Text>
-                    <Ionicons name="open-outline" size={16} color={T.ink} />
-                  </TouchableOpacity>
-
-                  <Text style={[styles.detailHeading, { marginTop: 24 }]}>
-                    <Ionicons name="checkmark-circle-outline" size={16} color={T.textMuted} /> requirements
-                  </Text>
-                  {selectedProgram?.requirements && selectedProgram.requirements.length > 0 ? (
-                    <View style={styles.requirementsList}>
-                      {selectedProgram.requirements.map((req, index) => (
-                        <View key={index} style={styles.reqItem}>
-                          <View style={styles.reqIcon}>
-                            <Ionicons name="checkmark" size={12} color={T.success} />
-                          </View>
-                          <Text style={styles.reqText}>{req}</Text>
-                        </View>
-                      ))}
+                {!!selectedAward?.name && (
+                  <View style={styles.detailPanel}>
+                    <View style={styles.detailHeader}>
+                      <Ionicons name="school-outline" size={19} color={T.ink} />
+                      <Text style={styles.detailHeading} maxFontSizeMultiplier={MAX_FONT_SCALE}>Scholarship</Text>
                     </View>
-                  ) : (
-                    <Text style={styles.emptyTextSmall}>no specific requirements listed.</Text>
-                  )}
+                    <Text style={styles.detailCopy} maxFontSizeMultiplier={MAX_FONT_SCALE}>{selectedAward.name}</Text>
+                  </View>
+                )}
 
-                  {selectedDates.length > 0 && (
-                    <View style={styles.modalDateInfo}>
-                      {selectedDates.map(({ label, value, deadline }) => (
-                        <View key={label} style={styles.modalDateBox}>
-                          <Text style={[styles.modalDateLabel, deadline && { color: T.danger }]}>{label}</Text>
-                          <Text style={[styles.modalDateValue, deadline && { color: T.danger }]}>
-                            {value.toLowerCase()}
-                          </Text>
-                        </View>
-                      ))}
+                <View style={styles.detailPanel}>
+                  <View style={styles.detailHeader}>
+                    <Ionicons name="calendar-outline" size={18} color={T.ink} />
+                    <Text style={styles.detailHeading} maxFontSizeMultiplier={MAX_FONT_SCALE}>Application dates</Text>
+                  </View>
+                  <ProgramDates dates={selectedDates} />
+                  {!selectedDates.length && <Text style={styles.detailCopy} maxFontSizeMultiplier={MAX_FONT_SCALE}>No dates listed yet.</Text>}
+                </View>
+
+                <View style={styles.detailPanel}>
+                  <View style={styles.detailHeader}>
+                    <Ionicons name="list-outline" size={19} color={T.ink} />
+                    <Text style={styles.detailHeading} maxFontSizeMultiplier={MAX_FONT_SCALE}>Requirements</Text>
+                  </View>
+                  {requirements.length ? requirements.map((requirement, index) => (
+                    <View key={index} style={styles.requirement}>
+                      <Ionicons name="checkmark-circle-outline" size={17} color={T.success} />
+                      <Text style={[styles.detailCopy, EX.cardCopy]} maxFontSizeMultiplier={MAX_FONT_SCALE}>{requirement}</Text>
                     </View>
-                  )}
-                </>
-              )}
-            </ScrollView>
+                  )) : <Text style={styles.detailCopy} maxFontSizeMultiplier={MAX_FONT_SCALE}>No specific requirements listed.</Text>}
+                </View>
+              </ScrollView>
 
-            {/* Apply Button in Modal — triggers handleApplyNow (+50 pts) */}
-            <TouchableOpacity
-              style={styles.applyModalBtn}
-              onPress={() => {
-                setDetailsVisible(false);
-                if (selectedProgram) {
-                  setTimeout(() => handleApplyNow(selectedProgram), 300);
-                }
-              }}
-              activeOpacity={0.8}
-            >
-              <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.applyModalBtnText}>
-                {isGuest ? 'sign up to apply' : 'apply now · +50 pts'}
-              </Text>
-              <Ionicons
-                name={isGuest ? 'person-add-outline' : 'arrow-forward'}
-                size={20}
-                color={T.ink}
-              />
-            </TouchableOpacity>
-          </Animated.View>
-        </View>
+              <View style={styles.applicationFooter}>
+                <TouchableOpacity
+                  style={[styles.applyModalBtn, !hasApplicationLink && styles.applyModalDisabled]}
+                  disabled={!hasApplicationLink}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !hasApplicationLink }}
+                  onPress={() => {
+                    setDetailsVisible(false);
+                    setTimeout(() => handleApplyNow(selectedProgram), 300);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.applyModalBtnText}>
+                    {!hasApplicationLink ? 'Application website unavailable' : isGuest ? 'Sign in to apply' : 'Open application website'}
+                  </Text>
+                  {hasApplicationLink && <Ionicons name={isGuest ? 'person-add-outline' : 'open-outline'} size={19} color={T.ink} />}
+                </TouchableOpacity>
+              </View>
+            </>
+          )}
+        </SafeAreaView>
       </Modal>
 
       {/* WebView Modal - FULL SCREEN */}
@@ -819,7 +690,7 @@ const ExchangeScreen = ({ navigation }) => {
                   </LinearGradient>
                   <Text style={styles.webViewLoadingTitle}>loading university website</Text>
                   <Text style={styles.webViewLoadingSubtitle}>fetching program details...</Text>
-                  <ActivityIndicator size="small" color={T.ink} style={{ marginTop: 16 }} />
+                  <LoadingRing size="small" style={{ marginTop: 16 }} />
                 </Animated.View>
               )}
 
@@ -967,64 +838,22 @@ const styles = StyleSheet.create({
     borderRadius: 14, gap: 10,
   },
   signUpButtonText: { color: T.white, fontFamily: F.bodyBold, fontSize: 15 },
-  modalOverlay: { flex: 1, justifyContent: 'flex-end' },
-  modalBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: T.overlay },
-  modalContent: {
-    backgroundColor: T.card,
-    borderTopLeftRadius: 24, borderTopRightRadius: 24,
-    paddingHorizontal: 24, paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 34 : 24,
-    maxHeight: '85%',
-  },
-  modalHandle: { width: 40, height: 4, backgroundColor: T.handle, borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  modalHeaderLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  modalTitle: { fontSize: 20, fontFamily: F.heading, color: T.ink },
-  modalDegreeBadge: { paddingHorizontal: 10, height: 26, justifyContent: 'center', borderRadius: 13 },
-  modalDegreeText: { fontSize: 12, fontFamily: F.bodyBold },
-  modalCloseBtn: {
-    width: 40, height: 40, borderRadius: 20,
-    backgroundColor: T.sand, justifyContent: 'center', alignItems: 'center',
-  },
-  modalBody: { paddingBottom: 20 },
-  modalProgramInfo: { marginBottom: 20 },
-  modalProgramTitle: { fontSize: 22, fontFamily: F.heading, color: T.ink, marginBottom: 6 },
-  modalUniversityRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
-  modalUniversity: { fontSize: 15, color: T.textMuted, fontFamily: F.bodyMedium },
-  modalLocationRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
-  modalLocation: { fontSize: 14, fontFamily: F.body, color: T.textMuted },
-  modalDuration: { fontSize: 14, fontFamily: F.body, color: T.textMuted },
-  modalDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: T.sand },
-  modalDivider: { height: 1, backgroundColor: T.sand, marginVertical: 16 },
-  detailHeading: { fontSize: 13, fontFamily: F.bodyBold, color: T.textMuted, marginBottom: 10, gap: 6 },
-  linkContainer: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    padding: 12, backgroundColor: T.sand, borderRadius: 12,
-    borderWidth: 1, borderColor: T.line,
-  },
-  linkText: { flex: 1, color: T.ink, fontSize: 14, fontFamily: F.bodySemi, textDecorationLine: 'underline' },
-  requirementsList: { gap: 8 },
-  reqItem: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    paddingVertical: 8, paddingHorizontal: 12,
-    backgroundColor: T.sand, borderRadius: 10,
-  },
-  reqIcon: {
-    width: 20, height: 20, borderRadius: 10,
-    backgroundColor: T.successBg, justifyContent: 'center', alignItems: 'center',
-  },
-  reqText: { fontSize: 14, color: T.ink, fontFamily: F.bodyMedium, flex: 1 },
-  emptyTextSmall: { fontSize: 14, fontFamily: F.body, color: T.textFaint, paddingVertical: 12 },
-  modalDateInfo: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, backgroundColor: T.sand, borderRadius: 14, padding: 16, marginTop: 20 },
-  modalDateBox: { flexGrow: 1, flexBasis: '45%' },
-  modalDateDivider: { width: 1, backgroundColor: T.sand },
-  modalDateLabel: { fontSize: 12, fontFamily: F.bodyBold, color: T.textMuted, marginBottom: 4 },
-  modalDateValue: { fontSize: 15, fontFamily: F.bodyBold, color: T.ink },
-  applyModalBtn: {
-    flexDirection: 'row', justifyContent: 'center', alignItems: 'center',
-    backgroundColor: T.yellow, height: 54, borderRadius: 27, gap: 10, marginTop: 20,
-  },
-  applyModalBtnText: { color: T.ink, fontFamily: F.bodyBold, fontSize: 16 },
+  detailsScreen: { flex: 1, backgroundColor: T.paper },
+  detailsContent: { flex: 1 },
+  detailsBody: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 16, gap: 12 },
+  programHero: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 14, borderRadius: 16, backgroundColor: T.yellowSoft },
+  detailsTitle: { fontFamily: F.heading, fontSize: 22, color: T.ink },
+  programMeta: { fontFamily: F.body, fontSize: 14, color: T.textMuted, marginTop: 4 },
+  programTags: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
+  detailPanel: { padding: 12, borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.card },
+  detailHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
+  detailHeading: { flex: 1, fontFamily: F.headingBold, fontSize: 16, color: T.ink },
+  detailCopy: { fontFamily: F.body, fontSize: 14, color: T.textMuted, marginTop: 3 },
+  requirement: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 7 },
+  applicationFooter: { paddingHorizontal: 14, paddingVertical: 9, borderTopWidth: 1, borderTopColor: T.line, backgroundColor: T.card },
+  applyModalBtn: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, minHeight: 48, borderRadius: 13, backgroundColor: T.yellow },
+  applyModalDisabled: { backgroundColor: T.sand },
+  applyModalBtnText: { flexShrink: 1, color: T.ink, fontFamily: F.bodyBold, fontSize: 15, textAlign: 'center' },
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 40 },
   errorTitle: { fontSize: 20, fontFamily: F.headingBold, color: T.ink, marginTop: 16, marginBottom: 8 },
   errorText: { textAlign: 'center', color: T.textMuted, fontSize: 14, fontFamily: F.body, marginBottom: 24 },
@@ -1082,35 +911,58 @@ const styles = StyleSheet.create({
 export default ExchangeScreen;
 
 // ─── Scholarships design layout ─────────────────────────────────────
+function ProgramDates({ dates }) {
+  if (!dates.length) return null;
+  return (
+    <View style={EX.dates}>
+      {dates.map(({ label, value, deadline }) => (
+        <View key={label} style={[EX.dateEntry, deadline && EX.dateDeadline]}>
+          <Ionicons name={deadline ? 'hourglass-outline' : 'calendar-outline'} size={15} color={deadline ? T.danger : T.ink} />
+          <View style={EX.cardCopy}>
+            <Text style={EX.dateLabel} maxFontSizeMultiplier={MAX_FONT_SCALE}>{label}</Text>
+            <Text style={EX.dateValue} maxFontSizeMultiplier={MAX_FONT_SCALE}>{value}</Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const EX = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', paddingHorizontal: 16 },
   top: { paddingHorizontal: 16 },
-  lead: { fontFamily: F.body, fontSize: 14, lineHeight: 20, color: T.textMuted },
-  guest: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12,
-    paddingHorizontal: 14, paddingVertical: 12, borderRadius: 18, backgroundColor: T.yellowSoft,
-  },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 16, backgroundColor: T.yellowSoft },
+  heroIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: T.yellow, alignItems: 'center', justifyContent: 'center' },
+  heroTitle: { fontFamily: F.heading, fontSize: 21, color: T.ink },
+  lead: { fontFamily: F.body, fontSize: 13, color: T.textMuted, marginTop: 2 },
+  guest: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 8, minHeight: 44, paddingHorizontal: 9, borderRadius: 10, backgroundColor: T.sand },
   guestText: { flex: 1, fontFamily: F.bodyMedium, fontSize: 13, color: T.ink },
-  guestLink: { fontFamily: F.bodyBold, textDecorationLine: 'underline' },
-  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 4 },
-  filterHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 20 },
-  h2: { fontFamily: F.heading, fontSize: 19, color: T.ink },
+  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
+  filterHead: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', alignItems: 'baseline', gap: 4, marginTop: 12 },
+  h2: { fontFamily: F.headingBold, fontSize: 16, color: T.ink },
   count: { fontFamily: F.bodySemi, fontSize: 12.5, color: T.textMuted },
-  chips: { gap: 8, paddingTop: 10, paddingBottom: 12 },
-
-  cardWrap: { marginBottom: 12 },
-  card: { borderRadius: 22, backgroundColor: T.card, borderWidth: 1, borderColor: T.line, padding: 16 },
-  cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  cardIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: T.yellowSoft, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { fontFamily: F.headingBold, fontSize: 17, lineHeight: 21, color: T.ink },
+  chips: { gap: 8, paddingTop: 8, paddingBottom: 10 },
+  filterSelected: { backgroundColor: T.yellow, borderColor: T.yellow },
+  filterSelectedText: { color: T.ink },
+  card: { borderRadius: 16, backgroundColor: T.card, borderWidth: 1, borderColor: T.line, padding: 12, marginBottom: 10 },
+  cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
+  cardCopy: { flex: 1, minWidth: 0 },
+  cardIcon: { width: 37, height: 37, borderRadius: 11, backgroundColor: T.yellowSoft, alignItems: 'center', justifyContent: 'center' },
+  cardTitle: { fontFamily: F.headingBold, fontSize: 17, color: T.ink },
   cardSub: { fontFamily: F.bodyMedium, fontSize: 13.5, color: T.textMuted, marginTop: 2 },
   cardMeta: { fontFamily: F.body, fontSize: 12.5, color: T.textMuted, marginTop: 2 },
-  degreePill: { height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: 'center' },
+  cardTags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 9 },
+  degreePill: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 9 },
   degreeText: { fontFamily: F.bodyBold, fontSize: 12 },
-  dateEntry: { flexGrow: 1, flexBasis: '45%' },
-  dates: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 14, padding: 12, borderRadius: 16, backgroundColor: T.sand },
-  dateLabel: { fontFamily: F.bodyBold, fontSize: 11.5, color: T.textMuted },
-  dateValue: { fontFamily: F.bodyBold, fontSize: 14, color: T.ink, marginTop: 2 },
-  cardFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: T.lineSoft },
-  cardFootText: { fontFamily: F.bodyBold, fontSize: 14, color: T.ink },
+  awardTag: { backgroundColor: T.successBg, color: T.success, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 9, fontFamily: F.bodyBold, fontSize: 12 },
+  dates: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 9 },
+  dateEntry: { flexDirection: 'row', alignItems: 'flex-start', flexGrow: 1, flexBasis: '45%', gap: 6, padding: 8, borderRadius: 10, backgroundColor: T.sand },
+  dateDeadline: { backgroundColor: T.dangerBg },
+  dateLabel: { fontFamily: F.bodySemi, fontSize: 11.5, color: T.textMuted },
+  dateValue: { fontFamily: F.bodyBold, fontSize: 13, color: T.ink, marginTop: 2 },
+  cardFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  detailsButton: { flexDirection: 'row', gap: 7, alignItems: 'center', minHeight: 44, paddingHorizontal: 9, backgroundColor: T.yellowSoft, borderRadius: 11 },
+  cardFootText: { fontFamily: F.bodyBold, fontSize: 13, color: T.ink },
+  saveButton: { width: 44, height: 44, borderRadius: 11, borderWidth: 1, borderColor: T.line, alignItems: 'center', justifyContent: 'center' },
+  savedButton: { backgroundColor: T.yellowSoft, borderColor: T.yellow },
 });

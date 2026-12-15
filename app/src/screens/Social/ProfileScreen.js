@@ -3,7 +3,7 @@
 import React, { useState, useContext, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  FlatList, StatusBar, Dimensions, Platform,
+  FlatList, StatusBar, Platform,
   RefreshControl, Alert, Modal,
   TextInput, Animated, Share
 } from "react-native";
@@ -16,10 +16,10 @@ import { AuthContext } from "../../context/AuthContext";
 import { soundLike, soundTap } from "../../lib/tdcSounds";
 import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { ScreenHeader, HeaderIconButton, EmptyState, SkeletonBlock } from "../../ui";
+import Sheet from "../../ui/Sheet";
 import { metaEvents } from "../../analytics/metaEvents";
 import { SERVER_ORIGIN } from "../../config/server";
 import { fetchWithTimeout } from "../../config/timeouts";
-const { width } = Dimensions.get('window');
 const API_URL = `${SERVER_ORIGIN}/api/social`;
 
 // ============ IN-MEMORY CACHE ============
@@ -695,33 +695,34 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </Modal>
 
-      {/* Options Modal */}
-      <Modal visible={showOptionsModal} transparent animationType="fade" onRequestClose={() => setShowOptionsModal(false)}>
-        <TouchableOpacity style={styles.optionsOverlay} activeOpacity={1} onPress={() => setShowOptionsModal(false)}>
-          <View style={styles.optionsMenu}>
-            <TouchableOpacity
-              style={styles.optionItem}
-              onPress={() => {
-                if (selectedPost) {
-                  const type = activeTab === 'posts' ? 'post' : 'confession';
-                  deleteItem(selectedPost, type);
-                }
-              }}
-            >
-              <View style={[styles.optionIcon, { backgroundColor: T.dangerBg }]}>
-                <Ionicons name="trash-outline" size={20} color={T.danger} />
-              </View>
-              <Text style={[styles.optionText, { color: T.danger }]}>delete</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.optionItem} onPress={() => setShowOptionsModal(false)}>
-              <View style={[styles.optionIcon, { backgroundColor: T.sand }]}>
-                <Ionicons name="close-outline" size={20} color={T.textMuted} />
-              </View>
-              <Text style={styles.optionText}>cancel</Text>
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-      </Modal>
+      <Sheet
+        visible={showOptionsModal}
+        title={activeTab === 'secrets' ? 'Secret options' : 'Post options'}
+        onClose={() => setShowOptionsModal(false)}
+      >
+        <View style={styles.optionsMenu}>
+          <TouchableOpacity
+            style={styles.optionItem}
+            accessibilityRole="button"
+            accessibilityHint="Opens a confirmation before deleting"
+            onPress={() => {
+              if (selectedPost) deleteItem(selectedPost, activeTab === 'secrets' ? 'confession' : 'post');
+            }}
+          >
+            <View style={styles.optionIcon}>
+              <Ionicons name="trash-outline" size={21} color={T.danger} />
+            </View>
+            <Text style={styles.optionText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+              {activeTab === 'secrets' ? 'Delete secret' : 'Delete post'}
+            </Text>
+            <Ionicons name="chevron-forward" size={17} color={T.danger} />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.optionsCancel} accessibilityRole="button" onPress={() => setShowOptionsModal(false)}>
+            <Text style={styles.optionsCancelText} maxFontSizeMultiplier={MAX_FONT_SCALE}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+      </Sheet>
     </SafeAreaView>
   );
 }
@@ -920,12 +921,12 @@ const styles = StyleSheet.create({
   sendDisabled: { backgroundColor: T.sand },
   noDataText: { textAlign: 'center', color: T.textMuted, padding: 30, fontFamily: F.bodyMedium },
 
-  // Options Modal
-  optionsOverlay: { flex: 1, backgroundColor: T.overlay, justifyContent: 'center', alignItems: 'center' },
-  optionsMenu: { backgroundColor: T.card, borderRadius: 16, width: width * 0.6, overflow: 'hidden' },
-  optionItem: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12, borderBottomWidth: 1, borderBottomColor: T.line },
-  optionIcon: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center' },
-  optionText: { fontSize: 15, fontFamily: F.bodySemi, color: T.ink },
+  optionsMenu: { gap: 12, paddingTop: 6 },
+  optionItem: { flexDirection: 'row', alignItems: 'center', minHeight: 60, gap: 12, padding: 10, paddingRight: 14, borderRadius: 17, backgroundColor: T.paper, borderWidth: 1, borderColor: T.line },
+  optionIcon: { width: 42, height: 42, borderRadius: 13, justifyContent: 'center', alignItems: 'center', backgroundColor: T.dangerBg },
+  optionText: { flex: 1, fontSize: 15, fontFamily: F.bodyBold, color: T.danger },
+  optionsCancel: { minHeight: 48, justifyContent: 'center', alignItems: 'center', padding: 10, borderRadius: 14, backgroundColor: T.yellowSoft },
+  optionsCancelText: { fontSize: 15, fontFamily: F.bodyBold, color: T.ink },
 
   listContentContainer: { paddingBottom: 40, flexGrow: 1 },
 });

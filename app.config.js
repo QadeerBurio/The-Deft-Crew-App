@@ -1,3 +1,5 @@
+const fs = require("fs");
+const path = require("path");
 
 module.exports = ({ config }) => {
   const appID = String(process.env.META_APP_ID || "").trim();
@@ -31,7 +33,7 @@ module.exports = ({ config }) => {
     console.warn(`tdc: warning: Sentry source maps will not be uploaded for this build (${sentryMissing.join(", ")} not set in the EAS environment). The build continues; crash reports will have minified stack traces.`);
   }
 
-  return {
+  const result = {
     ...config,
 
     plugins: [
@@ -81,4 +83,17 @@ module.exports = ({ config }) => {
       }
     }
   };
+
+  // fix/expo-project-guard: to try the app on another Expo account, put the changes in app.config.local.js
+  // (git-ignored, never committed): module.exports = (config) => ({ ...config, ... }), and run with
+  // EXPO_LOCAL_OVERRIDE=1. Without that variable the file is ignored (one warning line), so a forgotten file can't
+  // move a build to another project. app.json always stays on the app's own project (the pre-commit hook and
+  // tests/app/eas-project.test.js check it).
+  const localFile = path.join(__dirname, "app.config.local.js");
+  if (!fs.existsSync(localFile)) return result;
+  if (String(process.env.EXPO_LOCAL_OVERRIDE || "").trim() !== "1") {
+    console.warn("tdc: warning: app.config.local.js is ignored (set EXPO_LOCAL_OVERRIDE=1 to use it); using app.json's Expo project.");
+    return result;
+  }
+  return require(localFile)(result);
 };
