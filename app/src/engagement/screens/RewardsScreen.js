@@ -31,14 +31,54 @@ import { useEngagement } from '../hooks/useEngagement';
 import { success as hapticSuccess, warn, pop } from '../utils/haptics';
 
 import { CameraView, useCameraPermissions } from "expo-camera";
-import QRCode from "react-native-qrcode-svg";
 import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { ScreenHeader, HeaderIconButton } from "../../ui";
+import { brandLogoUrl, fixLegacyImageUrl, imageUrl } from "../../utils/imageUrl";
 import { copyToClipboard } from "../../utils/clipboard";
 import { plainError } from "../../utils/plainError";
 const GOLD = T.yellow;
 const BLACK = T.ink;
 const WHITE = T.white;
+
+function RewardBrandOption({ brand, onChoose }) {
+  const offerImage = fixLegacyImageUrl(imageUrl(brand.offerImage));
+  const logo = fixLegacyImageUrl(brandLogoUrl(brand.logo));
+  const [failedImages, setFailedImages] = useState([]);
+  const picture = [offerImage, logo].find((url) => url && !failedImages.includes(url));
+  const unavailable = brand.claimed || brand.stockLeft === 0;
+  const status = brand.claimed ? "Claim limit reached" : brand.stockLeft === 0 ? "Sold out"
+    : brand.stockLeft != null ? brand.stockLeft + " left" : null;
+  const benefit = benefitLabel(brand.benefit);
+  return (
+    <TouchableOpacity style={R.brandCard} disabled={unavailable} accessibilityRole="button"
+      accessibilityState={{ disabled: !!unavailable }} onPress={onChoose} activeOpacity={0.82}>
+      <View style={R.brandTop}>
+        <View style={R.brandLogoTile}>
+          {picture ? (
+            <RemoteImage source={{ uri: picture }} style={R.brandLogo} size="logo"
+              resizeMode={picture === offerImage ? "cover" : "contain"}
+              placeholder={null} accessible={false} onError={() => setFailedImages((urls) => [...urls, picture])} />
+          ) : <Ionicons name="storefront-outline" size={26} color={T.ink} />}
+        </View>
+        <View style={R.brandTitleGroup}>
+          <Text style={R.brandName} maxFontSizeMultiplier={MAX_FONT_SCALE}>{brand.name}</Text>
+          {!!benefit && <Text style={R.brandBenefit} maxFontSizeMultiplier={MAX_FONT_SCALE}>{benefit}</Text>}
+        </View>
+        {!unavailable && <View style={R.brandArrow}><Ionicons name="chevron-forward" size={17} color={T.ink} /></View>}
+      </View>
+      {(!!brand.terms || !!status) && (
+        <View style={R.brandDetails}>
+          {!!brand.terms && <Text style={R.brandTerms} maxFontSizeMultiplier={MAX_FONT_SCALE}>{brand.terms}</Text>}
+          {!!status && (
+            <View style={[R.brandStatus, unavailable && R.brandStatusOff]}>
+              <Text style={[R.brandStatusText, unavailable && R.brandStatusTextOff]} maxFontSizeMultiplier={MAX_FONT_SCALE}>{status}</Text>
+            </View>
+          )}
+        </View>
+      )}
+    </TouchableOpacity>
+  );
+}
 
 const RECENT_LIMIT = 10;
 const PAGE_SIZE = 200;
@@ -187,7 +227,6 @@ export default function RewardsScreen() {
   const [busy, setBusy] = useState(null);
 
   const [counterClaim, setCounterClaim] = useState(null);
-  const [qrClaim, setQrClaim] = useState(null);
   const [birthday, setBirthday] = useState(null);
   const [birthdayBusy, setBirthdayBusy] = useState(false);
   const [giftDraft, setGiftDraft] = useState(null);
@@ -195,8 +234,6 @@ export default function RewardsScreen() {
   const [giftToken, setGiftToken] = useState('');
   const [showGiftEntry, setShowGiftEntry] = useState(false);
   const [giftBusy, setGiftBusy] = useState(false);
-  const [voucherQr, setVoucherQr] = useState(null);
-  const [qrError, setQrError] = useState(false);
   const [spinResult, setSpinResult] = useState(null);
   const [reduceMotion, setReduceMotion] = useState(true);
   const spinMotion = useRef(new Animated.Value(0)).current;
@@ -403,24 +440,6 @@ export default function RewardsScreen() {
   );
 
   // ─── Redeem ──────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!qrClaim || !showSavedRewards) return;
-    let active = true;
-    setVoucherQr(null);
-    setQrError(false);
-    const refreshQr = async () => {
-      try {
-        const { qr } = await engagementApi.voucherQr(qrClaim);
-        if (active) { setVoucherQr(qr); setQrError(false); }
-      } catch {
-        if (active) { setVoucherQr(null); setQrError(true); }
-      }
-    };
-    refreshQr();
-    const timer = setInterval(refreshQr, 45000);
-    return () => { active = false; clearInterval(timer); };
-  }, [qrClaim, showSavedRewards]);
-
   useEffect(() => {
     let mounted = true;
     AccessibilityInfo.isReduceMotionEnabled().then(value => { if (mounted) setReduceMotion(value); }).catch(() => {});
@@ -937,17 +956,20 @@ https://go.gettdc.pk` });
           <FlatList
             data={brandReward?.brands || []}
             keyExtractor={brand => String(brand._id)}
-            contentContainerStyle={R.savedList}
-            ListHeaderComponent={<Text style={R.savedText}>Choose a brand and review its terms before claiming. Each claim costs {brandReward?.costPoints ? `${brandReward.costPoints} points` : '0 points'}.</Text>}
-            renderItem={({ item }) => (
-              <TouchableOpacity style={R.savedCard} disabled={item.claimed || item.stockLeft === 0} accessibilityRole="button"
-                onPress={() => onRedeem(brandReward, item, brandCredential)}>
-                <Text style={R.savedTitle}>{item.name}</Text>
-                {!!benefitLabel(item.benefit) && <Text style={R.savedText}>{benefitLabel(item.benefit)}</Text>}
-                {!!item.terms && <Text style={R.savedText}>{item.terms}</Text>}
-                <Text style={R.savedText}>{item.claimed ? 'Claim limit reached' : item.stockLeft === 0 ? 'Sold out' : item.stockLeft != null ? `Claim for this brand ? ${item.stockLeft} left` : 'Claim for this brand'}</Text>
-              </TouchableOpacity>
-            )}
+            contentContainerStyle={R.brandList}
+            ListHeaderComponent={brandReward ? (
+              <View style={R.brandIntro}>
+                <View style={R.brandIntroIcon}><Ionicons name="gift-outline" size={22} color={T.ink} /></View>
+                <View style={R.brandTitleGroup}>
+                  <Text style={R.brandName} maxFontSizeMultiplier={MAX_FONT_SCALE}>{brandReward.title}</Text>
+                  <Text style={R.brandTerms} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+                    {brandReward.costPoints ? brandReward.costPoints.toLocaleString() + " Crew Points per claim" : "Free to claim"}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
+            ListEmptyComponent={<Text style={R.brandEmpty} maxFontSizeMultiplier={MAX_FONT_SCALE}>No brands are available for this reward.</Text>}
+            renderItem={({ item }) => <RewardBrandOption brand={item} onChoose={() => onRedeem(brandReward, item, brandCredential)} />}
           />
         </SafeAreaView>
       </Modal>
@@ -1102,28 +1124,18 @@ https://go.gettdc.pk` });
                     </>
                   )}
                   {active && qrOnly && (
-                    <View style={R.savedIntro}>
-                      <TouchableOpacity style={R.savedCopy} accessibilityRole="button" onPress={() => {
-                        setVoucherQr(null);
-                        setQrClaim(qrClaim === item._id ? null : item._id);
-                      }}>
-                        <Ionicons name="qr-code-outline" size={20} color={T.ink} />
-                        <Text style={R.savedTitle}>{qrClaim === item._id ? 'Hide voucher QR' : 'Show voucher QR'}</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity style={R.savedCopy} accessibilityRole="button" onPress={() => {
+                    <TouchableOpacity style={R.counterAction} accessibilityRole="button"
+                      onPress={() => {
                         scannedUnlock.current = false;
-                        setQrClaim(null);
                         setCounterClaim(item._id);
                       }}>
-                        <Ionicons name="scan-outline" size={20} color={T.ink} />
-                        <Text style={R.savedTitle}>Scan brand counter QR</Text>
-                      </TouchableOpacity>
-                      {qrClaim === item._id && (voucherQr ? (
-                        <View style={{ alignSelf: 'center', backgroundColor: T.white, padding: 12 }} accessibilityLabel="Voucher QR for staff to scan">
-                          <QRCode value={voucherQr} size={180} />
-                        </View>
-                      ) : <Text style={R.savedText}>{qrError ? 'Could not load the QR. Close and reopen it to retry.' : 'Preparing voucher QR?'}</Text>)}
-                    </View>
+                      <View style={R.counterIcon}><Ionicons name="scan-outline" size={22} color={T.ink} /></View>
+                      <View style={R.brandTitleGroup}>
+                        <Text style={R.savedTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>Scan brand counter QR</Text>
+                        <Text style={R.counterHint} maxFontSizeMultiplier={MAX_FONT_SCALE}>Ask staff to show the QR at checkout.</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={18} color={T.ink} />
+                    </TouchableOpacity>
                   )}
                   {active && !qrOnly && item.code && <Text selectable style={R.savedCode}>{item.code}</Text>}
                   {!!expiry && <Text style={R.savedText}>{status === 'expired' ? 'Expired' : 'Expires'} {expiry}</Text>}
@@ -1884,6 +1896,25 @@ const styles = StyleSheet.create({
 
 // ─── Rewards design layout ───────────────────────────────────────────
 const R = StyleSheet.create({
+  brandList: { padding: 16, paddingBottom: 24, gap: 10 },
+  brandIntro: { padding: 14, borderRadius: 19, marginBottom: 2, flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: T.yellowSoft },
+  brandIntroIcon: { width: 43, height: 43, borderRadius: 13, backgroundColor: T.yellow, alignItems: "center", justifyContent: "center" },
+  brandCard: { backgroundColor: T.card, borderColor: T.line, borderWidth: 1, borderRadius: 19, padding: 13 },
+  brandTop: { flexDirection: "row", alignItems: "center", gap: 11 },
+  brandLogoTile: { width: 57, height: 57, borderRadius: 13, borderWidth: 1, borderColor: T.line, backgroundColor: T.white, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  brandLogo: { width: "100%", height: "100%" },
+  brandTitleGroup: { flex: 1, minWidth: 0, gap: 3 },
+  brandName: { color: T.ink, fontFamily: F.heading, fontSize: 17 },
+  brandBenefit: { color: T.ink, fontFamily: F.bodyBold, fontSize: 13 },
+  brandArrow: { width: 32, height: 32, borderRadius: 10, backgroundColor: T.yellowSoft, alignItems: "center", justifyContent: "center" },
+  brandDetails: { marginTop: 11, paddingTop: 10, gap: 8, borderTopWidth: 1, borderTopColor: T.line },
+  brandTerms: { color: T.textMuted, fontFamily: F.body, fontSize: 13, lineHeight: 19 },
+  brandStatus: { alignSelf: "flex-start", borderRadius: 9, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: T.successBg },
+  brandStatusOff: { backgroundColor: T.dangerBg },
+  brandStatusText: { color: T.success, fontFamily: F.bodySemi, fontSize: 12 },
+  brandStatusTextOff: { color: T.danger },
+  brandEmpty: { textAlign: "center", padding: 20, color: T.textMuted, fontFamily: F.body },
+
   section: { paddingHorizontal: 16, paddingTop: 16 },
   h2: { fontFamily: F.heading, fontSize: 17, color: T.ink },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
@@ -1992,6 +2023,9 @@ const R = StyleSheet.create({
   walletNotice: { padding: 16, fontFamily: F.body, color: T.ink },
   walletPrimary: { alignItems: "center", margin: 16, padding: 14, borderRadius: 14, backgroundColor: T.yellow },
   savedCode: { textAlign: 'center', backgroundColor: T.yellowSoft, borderRadius: 12, padding: 12, fontFamily: F.bodyBold, color: T.ink, fontSize: 23, letterSpacing: 1 },
+  counterAction: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 58, padding: 10, borderRadius: 14, backgroundColor: T.yellow },
+  counterIcon: { width: 38, height: 38, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: T.yellowSoft },
+  counterHint: { fontFamily: F.body, fontSize: 12, color: T.ink },
   savedCopy: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: T.yellow, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 12 },
   statusPill: { height: 24, paddingHorizontal: 9, borderRadius: 12, backgroundColor: T.yellowSoft, justifyContent: 'center' },
   statusText: { fontFamily: F.bodyBold, fontSize: 11.5, color: T.ink },
