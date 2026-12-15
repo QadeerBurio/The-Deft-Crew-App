@@ -38,7 +38,7 @@ if (cfg) {
   ok(/^tdc uses this to show you better student deals in ads on other apps, and to know which of our ads brought you here\.$/.test(ip.NSUserTrackingUsageDescription || ""), "NSUserTrackingUsageDescription in plain words", ip.NSUserTrackingUsageDescription);
   ok(ip.FacebookAdvertiserIDCollectionEnabled === false && ip.FacebookAutoLogAppEventsEnabled === false && ip.FacebookAutoInitEnabled === false, "native defaults off: no advertising ID or logging before the app decides at runtime", JSON.stringify({ a: ip.FacebookAdvertiserIDCollectionEnabled, l: ip.FacebookAutoLogAppEventsEnabled, i: ip.FacebookAutoInitEnabled }));
   ok(!Object.keys(ip).some((k) => /SKAdNetworkReportEnabled/i.test(k) && ip[k] === false), "the SDK's SKAdNetwork reporting isn't turned off (it's on by default: conversion values for sign-up and first redemption)");
-  ok(cfg.version === "1.3.2", "ships as 1.3.2 (fix/app-size: unused native packages removed; a new runtime under the appVersion policy)", cfg.version);
+  ok(cfg.version === "1.3.4", "ships as 1.3.4 (fix/android-attribution: native Android changes, a new runtime under the appVersion policy)", cfg.version);
 }
 
 console.log("── plugins/withMetaAttribution.js");
@@ -79,7 +79,7 @@ const files = appSrc(path.join(APP, "app/src"));
 ok(!files.some((f) => /AEMReporterIOS|logAEMEvent/.test(fs.readFileSync(f, "utf8"))), "no second AEM recording (the SDK records AEM for the events it logs: no double counting)");
 ok(!files.some((f) => /graph\.facebook\.com|facebook\.com\/tr\b/.test(fs.readFileSync(f, "utf8"))), "the app never calls Meta's servers itself (only through the SDK)");
 ok(!/setUserID\(/.test(ev) && /setUserData\?\.\(matching \?/.test(ev) && /const matching = matchingAllowed\(\) && state\.matching/.test(ev) && /const matchingAllowed = \(\) => \(isIOS\(\) \? iosIdsAllowed\(\) : active\(\) && !!state\.userId && state\.ids === "allowed"\);/.test(ev) && /const iosIdsAllowed = \(\) => active\(\) && !!state\.userId && state\.ids === "allowed" && state\.tracking === "granted";/.test(ev), "advanced matching only after 'continue' (and Apple's Allow on iPhone); never a user id");
-  ok(/const adIdAllowed = \(\) => \(isIOS\(\) \? iosIdsAllowed\(\) : active\(\) && !idsDeclined\(\)\);/.test(ev), "advertising ID: iPhone only with 'continue' + Apple's Allow; Android on unless the student said no");
+  ok(/const adIdAllowed = \(\) => \(isIOS\(\) \? iosIdsAllowed\(\) : active\(\) && !!state\.userId && state\.ids === "allowed"\);/.test(ev), "advertising ID: iPhone only with 'continue' + Apple's Allow; Android only with identifiers allowed (consent first)");
 
 console.log("── the server: no Conversions API");
 const serverFiles = (dir) => fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? (["node_modules", "tests", ".git", "chat-service", "uploads"].includes(d.name) ? [] : serverFiles(path.join(dir, d.name))) : d.name.endsWith(".js") ? [path.join(dir, d.name)] : [])) : [];
@@ -91,7 +91,7 @@ ok(meta.length === 0, "the server sends nothing to Meta (no Conversions API): no
 console.log("── value moments (the pre-screen waits for one)");
 ok(/markValue\("offer_claimed"\)\.then\(\(\) => log\(/.test(ev) && /await markValue\("discount_redeemed"\);/.test(ev), "an offer claimed or a discount redeemed counts as value");
 ok(/meta\.markValue\?\.\("job_view"\)/.test(read("app/src/screens/Career/JobDetails.js")), "a job opened (JobDetails loaded) counts as value");
-ok(/export const shouldShowPrescreen = \(\{ onboardingDone \}\) =>\s*metaAvailable\(\) && measurementOn\(\) && !!state\.userId && state\.ids == null && !!state\.value && onboardingDone === true;/.test(ev), "the pre-screen needs: Meta on, measurement on, a student, not answered, value seen, onboarding done");
+ok(/export const shouldShowPrescreen = \(\{ onboardingDone \}\) =>\s*metaAvailable\(\) && state\.consent !== "denied" && !!state\.userId && state\.ids == null && !!state\.value && onboardingDone === true;/.test(ev), "the pre-screen needs: Meta on, measurement not switched off (it asks for the yes), a student, not answered, value seen, onboarding done");
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

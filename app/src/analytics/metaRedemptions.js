@@ -22,7 +22,7 @@ let lastAt = 0;
 /** Reports unseen redemptions of the last 24 h. Resolves to how many were sent; never throws. */
 export function checkRedemptions({ force = false } = {}) {
   try {
-    if (!metaAvailable() || !metaUser() || getConsent() === "denied") return Promise.resolve(0);
+    if (!metaAvailable() || !metaUser() || getConsent() !== "granted") return Promise.resolve(0); // consent first: only after a yes
     if (running) return running;
     if (!force && deps.now() - lastAt < MIN_GAP) return Promise.resolve(0);
     lastAt = deps.now();

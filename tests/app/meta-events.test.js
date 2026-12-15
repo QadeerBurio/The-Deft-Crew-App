@@ -1,5 +1,5 @@
 // The real app/src/analytics/metaEvents.js with a fake Meta SDK, fake phone storage and a
-// fake GET /api/app/flags. Checks: the 3 gates, strict consent, waiting events, duplicates,
+// fake GET /api/app/flags. Checks: consent first (nothing before a yes, fresh install included), the 3 gates, waiting events, duplicates,
 // the kill switch, and that nothing ever throws.
 const path = require("path");
 const fs = require("fs");
@@ -89,29 +89,38 @@ const setup = async ({ build = true, remote = true, user = "u1", consent } = {})
   await setup({ consent: true });
   let r = await E.offerClaimed("o1");
   ok(r === "sent" && calls.events.length === 1 && calls.events[0].name === "tdc_offer_claimed" && calls.events[0].params.fb_content_id === "o1", "build on + switch on + allowed → sent", JSON.stringify({ r, calls }));
-  ok(calls.init === 1 && calls.autoLog[0] === true && calls.adId[0] === true && calls.att.length === 0, "SDK started: automatic logging (install, activate) on; Android advertising ID on by default", JSON.stringify(calls));
+  ok(calls.init === 1 && calls.autoLog[0] === true && calls.adId[0] === false && calls.att.length === 0, "SDK started after the yes: automatic logging (install, activate) on; Android advertising ID off until identifiers are allowed", JSON.stringify(calls));
   ok(calls.flush === 1, "flushed right after the event", calls.flush);
   ok(!calls.events.some((e) => e.name === "fb_mobile_activate_app"), "manual activate fallback is off by default (the SDK logs it)");
+  await M.setIdsChoice(true);
+  ok(calls.adId.at(-1) === true, "identifiers allowed ('continue') → Android advertising ID on");
   await setup({ build: false, consent: true });
   r = await E.offerClaimed("o1");
   ok(r === "off" && calls.events.length === 0 && calls.init === 0 && !M.metaAvailable(), "build without Meta IDs → off, SDK never started");
   await setup({ remote: false, consent: true });
   r = await E.jobApplied("j1");
-  ok(r === "off" && calls.events.length === 0 && calls.init === 0, "server switch off (default) → off, SDK never started");
+  // the switch is a kill switch: with the server's false known before the yes, the SDK is never started
+  ok(r === "off" && calls.events.length === 0 && calls.init === 0 && !calls.autoLog.includes(true) && !calls.adId.includes(true) && !M.metaAvailable(), "server switch off → never started: no automatic logging, no advertising ID, no events", JSON.stringify(calls));
   await setup({ user: null });
   r = await E.offerClaimed("o1");
   ok(r === "no_user" && calls.events.length === 0, "signed out / guest → nothing");
 
-  console.log("── anonymous measurement (default on), identifiers only when allowed");
+  console.log("── consent first: nothing before a yes; identifiers only when allowed");
   await setup({});
   r = await E.offerClaimed("o1");
-  ok(r === "sent" && calls.events.length === 1 && calls.init === 1 && calls.adId.at(-1) === true, "nothing chosen yet (Android) → sent, advertising ID on by default", JSON.stringify(calls));
+  ok(r === "no_consent" && calls.events.length === 0 && calls.init === 0 && calls.adId.length === 0 && calls.autoLog.length === 0, "nothing chosen yet → nothing sent, SDK never started, no advertising ID", JSON.stringify({ r, calls }));
   await M.setIdsChoice(false);
-  ok(calls.adId.at(-1) === false, "'ads with your details' off (or the pre-screen's 'not now') → advertising ID collection stops");
+  r = await E.offerClaimed("o1");
+  ok(r === "no_consent" && calls.init === 0, "the pre-screen's 'not now' → still nothing", r);
+  await M.setIdsChoice(true);
+  r = await E.offerClaimed("o1");
+  ok(r === "sent" && calls.init === 1 && calls.adId.at(-1) === true && M.getConsent() === "granted", "the pre-screen's 'continue' = the yes: SDK started, advertising ID on, sent", JSON.stringify({ r, calls }));
+  await M.setIdsChoice(false);
+  ok(calls.adId.at(-1) === false, "'ads with your details' off → advertising ID collection stops");
   r = await E.offerClaimed("o-after-off");
-  ok(r === "sent" && calls.adId.at(-1) === false, "…events still go, without the advertising ID");
+  ok(r === "sent" && calls.adId.at(-1) === false, "…events still go (measurement yes), without the advertising ID");
   await M.setMetaUser(null);
-  ok(calls.adId.at(-1) === false, "…and it stays off after signing out (the phone remembers the no)");
+  ok(calls.adId.at(-1) === false, "…and it stays off after signing out (no advertising ID while signed out)");
   await M.setMetaUser("u1");
   await M.setIdsChoice(true);
   ok(calls.adId.at(-1) === true, "switched back on → on again");
@@ -122,7 +131,7 @@ const setup = async ({ build = true, remote = true, user = "u1", consent } = {})
   await setup({});
   await M.setConsent(false);
   r = await E.jobApplied("j10");
-  ok(r === "no_consent" && calls.events.length === 0 && calls.autoLog.at(-1) === false, "ad measurement switched off → nothing at all is sent, automatic logging off");
+  ok(r === "no_consent" && calls.events.length === 0 && !calls.autoLog.includes(true), "ad measurement switched off → nothing at all is sent, automatic logging never on");
   await M.setConsent(true);
   r = await E.jobApplied("j10");
   ok(r === "sent" && calls.events[0].name === "SubmitApplication" && calls.events[0].params.fb_content_type === "job", "switched back on → events sent again");
@@ -146,13 +155,17 @@ const setup = async ({ build = true, remote = true, user = "u1", consent } = {})
   console.log("── sign-up (before the session)");
   await setup({ user: null });
   r = await E.registration("newbie");
-  ok(r === "sent" && calls.events.length === 1 && calls.events[0].name === "fb_mobile_complete_registration" && calls.events[0].params.fb_registration_method === "email", "sign-up confirmed → fb_mobile_complete_registration (method email), anonymously", r);
+  ok(r === "no_consent" && calls.events.length === 0 && calls.init === 0, "sign-up confirmed, no yes yet → nothing sent (consent first)", r);
   await M.setMetaUser("newbie");
+  await M.setIdsChoice(true);
+  r = await E.registration("newbie");
+  ok(r === "sent" && calls.events.length === 1 && calls.events[0].name === "fb_mobile_complete_registration" && calls.events[0].params.fb_registration_method === "email", "…after the student's yes → fb_mobile_complete_registration (method email)", r);
   r = await E.registration("newbie");
   ok(r === "duplicate" && calls.events.length === 1, "a second sign-up call for the same account → duplicate");
   ok(calls.events.every((e) => !/@|name|phone|mail"/i.test(JSON.stringify(e.params).replace('"email"', '"method"'))), "no email address, name or phone in any event's parameters", JSON.stringify(calls.events));
   // events kept on the phone before this change: sent once (if under 24 h), then removed
   await setup({ user: null });
+  store.set("tdc.metaConsent.v1.k1", JSON.stringify("granted")); // a student who said yes
   store.set("tdc.metaQueue.v1.k1", JSON.stringify([{ name: "tdc_offer_claimed", params: {}, key: "k1:offer:q1", at: now - 1000 }, { name: "tdc_offer_claimed", params: {}, key: "k1:offer:q0", at: now - 25 * 3600e3 }]));
   await M.setMetaUser("k1");
   await E.offerClaimed("z");
@@ -174,6 +187,9 @@ const setup = async ({ build = true, remote = true, user = "u1", consent } = {})
   ok(r === "duplicate", "after an app restart, the same offer is still a duplicate");
   // another student on the same phone: their own consent and keys
   await M.setMetaUser("u2");
+  r = await E.offerClaimed("A");
+  ok(r === "no_consent", "second student on the phone, no yes from them → nothing (u1's yes doesn't carry over)", r);
+  await M.setConsent(true);
   r = await E.offerClaimed("A");
   ok(r === "sent", "second student on the phone: their own keys (u1's duplicate doesn't apply) → sent");
 
@@ -198,9 +214,12 @@ const setup = async ({ build = true, remote = true, user = "u1", consent } = {})
   M._test.reset();
   Object.assign(M._test.deps, { loadSdk: () => fakeSdk });
   await M.refreshFlags({ force: true });
-  ok(M.metaAvailable() === false, "unreachable and never answered → off");
+  // the server is only a kill switch, but consent comes first: nothing starts on a fresh install
+  ok(M.metaAvailable() === true && calls.init === 0, "unreachable and never answered → available, but not started without a yes", JSON.stringify({ init: calls.init }));
+  await M.setMetaUser("u1");
+  await M.setConsent(true);
   r = await E.offerClaimed("x");
-  ok(r === "off", "…so nothing is queued or sent");
+  ok(r === "sent", "…with the student's yes, events are sent", r);
   // refresh is skipped while fresh (no request storm)
   await setup({ consent: true });
   let n = 0;
@@ -211,6 +230,78 @@ const setup = async ({ build = true, remote = true, user = "u1", consent } = {})
   await M.refreshFlags();
   ok(n === 1, "after 5 minutes it is asked again", n);
 
+  console.log("── first open: consent first (fresh install: nothing), a phone that said yes starts without waiting for the server");
+  // a fresh install: nothing saved on the phone, nobody signed in, the server slow (answers after the check below)
+  M._test.reset(); store.clear();
+  Object.assign(calls, { init: 0, adId: [], att: [], autoLog: [], flush: 0, events: [] });
+  let release;
+  const slow = new Promise((res) => { release = res; });
+  let asked = 0;
+  Object.assign(M._test.deps, { storage, loadSdk: () => fakeSdk, buildEnabled: () => true, platform: () => "android", every: () => () => {}, now: () => now,
+    get: async () => { asked++; await slow; return { data: { metaEvents: true } }; } });
+  const launch = M.refreshFlags({ force: true }); // what MetaEventsHost does on mount
+  for (let i = 0; i < 20 && calls.init === 0; i++) await new Promise((res) => setImmediate(res));
+  ok(calls.init === 0 && calls.autoLog.length === 0 && calls.adId.length === 0 && calls.events.length === 0 && asked === 1, "fresh install, server not answered yet → SDK not started: no install ping, no app open, no advertising ID, no event", JSON.stringify({ init: calls.init, autoLog: calls.autoLog, adId: calls.adId, asked }));
+  release(); await launch;
+  ok(calls.init === 0 && calls.autoLog.length === 0 && M.metaAvailable(), "the server then says on → still not started (no yes yet)", JSON.stringify(calls));
+  // a phone that said yes before: starts at launch from what it knows, without waiting for the server
+  M._test.reset(); store.clear();
+  Object.assign(calls, { init: 0, adId: [], att: [], autoLog: [], flush: 0, events: [] });
+  store.set("tdc.metaMeasurement.device.v1", JSON.stringify("granted"));
+  let release2;
+  const slow2 = new Promise((res) => { release2 = res; });
+  M._test.deps.get = async () => { await slow2; return { data: { metaEvents: true } }; };
+  const launch2 = M.refreshFlags({ force: true });
+  for (let i = 0; i < 20 && calls.init === 0; i++) await new Promise((res) => setImmediate(res));
+  ok(calls.init === 1 && calls.autoLog[0] === true && calls.adId[0] === false, "a phone that said yes, server not answered yet → started right away (no advertising ID while signed out)", JSON.stringify(calls));
+  release2(); await launch2;
+  ok(calls.init === 1, "…the server then says on → not started twice", JSON.stringify(calls));
+
+  // the server down on the first open: still started
+  M._test.reset(); store.clear();
+  Object.assign(calls, { init: 0, adId: [], att: [], autoLog: [], flush: 0, events: [] });
+  M._test.deps.get = async () => { throw new Error("timeout of 5000ms exceeded"); };
+  await M.refreshFlags({ force: true });
+  ok(calls.init === 0 && calls.autoLog.length === 0 && calls.events.length === 0, "fresh install, /api/app/flags failing → not started either (no yes)", JSON.stringify(calls));
+
+  // a phone that opted out (saved on the phone) never starts, whatever the server says
+  M._test.reset(); store.clear();
+  Object.assign(calls, { init: 0, adId: [], att: [], autoLog: [], flush: 0, events: [] });
+  store.set("tdc.metaMeasurement.device.v1", JSON.stringify("denied"));
+  M._test.deps.get = async () => ({ data: { metaEvents: true } });
+  await M.setMetaUser(null); // the host's first effect runs before the flags read: still must not start
+  await M.refreshFlags({ force: true });
+  ok(calls.init === 0 && calls.events.length === 0, "phone opted out (saved) → never started at launch, even with the server on", JSON.stringify(calls));
+  // …and a student's older per-account "no" on this phone counts too
+  M._test.reset(); store.clear();
+  Object.assign(calls, { init: 0, adId: [], att: [], autoLog: [], flush: 0, events: [] });
+  store.set("tdc.metaConsent.v1.u9", JSON.stringify("denied"));
+  storage.getAllKeys = async () => [...store.keys()];
+  await M.setMetaUser(null);
+  await M.refreshFlags({ force: true });
+  delete storage.getAllKeys;
+  ok(calls.init === 0, "a student's earlier 'no' on this phone → never started", JSON.stringify(calls));
+
+  // the kill switch the server gave earlier is remembered: the next launch doesn't start before asking
+  M._test.reset(); store.clear();
+  Object.assign(calls, { init: 0, adId: [], att: [], autoLog: [], flush: 0, events: [] });
+  store.set("tdc.metaMeasurement.device.v1", JSON.stringify("granted")); // a phone that said yes
+  store.set("tdc.appFlags.v1", JSON.stringify({ metaEvents: false, at: now - 3600e3 }));
+  M._test.deps.get = async () => { throw new Error("offline"); };
+  await M.refreshFlags({ force: true });
+  ok(calls.init === 0 && !M.metaAvailable(), "the server's last answer was off (saved) and it's unreachable now → stays off at launch", JSON.stringify(calls));
+  M._test.deps.get = async () => ({ data: { metaEvents: true } });
+  await M.refreshFlags({ force: true });
+  ok(calls.init === 1 && M.metaAvailable(), "…the server switches it back on → started", JSON.stringify(calls));
+  // a later false stops it and is saved
+  M._test.deps.get = async () => ({ data: { metaEvents: false } });
+  await M.refreshFlags({ force: true });
+  ok(calls.autoLog.at(-1) === false && !M.metaAvailable() && JSON.parse(store.get("tdc.appFlags.v1")).metaEvents === false, "the server's false later → stopped, and remembered on the phone", JSON.stringify(calls));
+  // an answer without the field is not a kill
+  M._test.deps.get = async () => ({ data: {} });
+  await M.refreshFlags({ force: true });
+  ok(M.metaAvailable() === true, "an answer without metaEvents (an older server) → on (only an explicit false stops it)");
+
   console.log("── onboarding completed / event registered / scholarship applied");
   // gates: each of the 3 is off without the build IDs, off with the switch off, sent anonymously by default
   for (const [label, fire] of [["onboarding", () => E.onboardingCompleted()], ["event", () => E.eventRegistered("e1")], ["scholarship", () => E.scholarshipApplied("p1")]]) {
@@ -219,8 +310,10 @@ const setup = async ({ build = true, remote = true, user = "u1", consent } = {})
     await setup({ remote: false, consent: true });
     const b = await fire();
     await setup({});
+    const c0 = await fire();
+    await M.setConsent(true);
     const c = await fire();
-    ok(a === "off" && b === "off" && c === "sent" && calls.events.length === 1 && calls.adId.at(-1) === true, `${label}: build off → off, switch off → off, nothing chosen → sent (Android advertising ID on by default)`, [a, b, c].join());
+    ok(a === "off" && b === "off" && c0 === "no_consent" && c === "sent" && calls.events.length === 1 && calls.adId.at(-1) === false, `${label}: build off → off, switch off → off, nothing chosen → nothing (consent first), with a yes → sent (no advertising ID without identifiers)`, [a, b, c0, c].join());
     await M.setConsent(false);
     ok(calls.events.length === 1 && calls.autoLog.at(-1) === false, `${label}: measurement off → nothing more sent`);
   }
@@ -290,7 +383,7 @@ const setup = async ({ build = true, remote = true, user = "u1", consent } = {})
   ok(M.metaEvents.confessionCreated.length === 0, "confessionCreated takes no arguments at all");
   await setup({});
   await E.confessionCreated("CONF-SECRET-ID");
-  ok(calls.events.length === 1 && JSON.stringify(calls.events[0].params) === "{}" && !JSON.stringify([...store.values()]).includes("CONF-SECRET-ID"), "nothing chosen yet: the confession is sent anonymously with no id either (not in params or on the phone)");
+  ok(calls.events.length === 0 && calls.init === 0 && !JSON.stringify([...store.values()]).includes("CONF-SECRET-ID"), "nothing chosen yet: no confession event (consent first), and no id kept on the phone");
 
   console.log("── skillshare");
   await setup({ consent: true });
@@ -339,8 +432,9 @@ const setup = async ({ build = true, remote = true, user = "u1", consent } = {})
   await setup({ user: null }); R._test.reset();
   ok((await R.checkRedemptions({ force: true })) === 0 && redCalls.length === 0, "signed out → not asked");
   await setup({}); R._test.reset(); now = pkt("2026-10-27T18:00:00"); R._test.deps.now = () => now;
+  redCalls.length = 0;
   r = await R.checkRedemptions({ force: true });
-  ok(r > 0 && calls.events.some((e) => e.name === "tdc_discount_redeemed"), "nothing chosen yet → sent like every other event", String(r));
+  ok(r === 0 && redCalls.length === 0 && !calls.events.some((e) => e.name === "tdc_discount_redeemed"), "nothing chosen yet → nothing, the server isn't even asked (consent first)", String(r));
 
   ok(noPersonal(calls.events), "no name, email, phone, text or message in any of the new events");
 

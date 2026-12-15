@@ -86,10 +86,14 @@ const hasIdentifiers = () =>
   calls.events.some((e) => /sana|student\.example|300 ?1234567|923001234567|\bu1\b/i.test(JSON.stringify(e.params)));
 
 (async () => {
-  console.log("── anonymous by default: install, app open and events with no identifier");
+  console.log("── consent first; with measurement yes (no identifiers): install, app open and events with no identifier");
   await setup({});
   await M.setMetaUser("u1", { email: EMAIL, phone: PHONE });
-  let r = await E.offerClaimed("o1");
+  let r = await E.offerClaimed("o0");
+  ok(r === "no_consent" && calls.init === 0 && calls.order.length === 0 && att.asked === 0 && att.reads === 0, "no yes yet → nothing: the SDK isn't started, nothing set, Apple's prompt not even read", JSON.stringify({ r, order: calls.order, att }));
+  await setup({ consent: true });
+  await M.setMetaUser("u1", { email: EMAIL, phone: PHONE });
+  r = await E.offerClaimed("o1");
   ok(r === "sent" && calls.init === 1 && calls.autoLog.at(-1) === true, "the SDK runs (install ping, fb_mobile_activate_app) and the event is sent", JSON.stringify(calls.order));
   ok(!hasIdentifiers(), "…with no advertising ID, no advertiser tracking, no advanced matching, no email / phone / user id in any event", JSON.stringify({ adId: calls.adId, att: calls.att, userData: calls.userData }));
   ok(calls.order.indexOf("att:false") < calls.order.indexOf("init") && calls.order.indexOf("adId:false") < calls.order.indexOf("init"), "identifiers are switched off BEFORE the SDK starts", calls.order.join());
@@ -144,8 +148,8 @@ const hasIdentifiers = () =>
   console.log("── Android: no Apple prompt; the pre-screen's 'continue' is the opt-in");
   await setup({ platform: "android" });
   await M.setMetaUser("u1", { email: EMAIL, phone: PHONE });
-  await E.offerClaimed("a1");
-  ok(calls.adId.at(-1) === true && calls.att.length === 0 && calls.userData.every((d) => JSON.stringify(d) === "{}") && !calls.events.some((e) => /student\.example|1234567/.test(JSON.stringify(e.params))), "before 'continue': Android advertising ID on by default; NO advanced matching (no email / phone); no iOS tracking flag", JSON.stringify({ adId: calls.adId, userData: calls.userData }));
+  r = await E.offerClaimed("a1");
+  ok(r === "no_consent" && calls.init === 0 && calls.adId.length === 0 && calls.att.length === 0 && calls.userData.length === 0 && calls.events.length === 0, "before 'continue': nothing (consent first): no SDK start, no advertising ID, no advanced matching, no event", JSON.stringify({ r, adId: calls.adId, userData: calls.userData }));
   await M.setIdsChoice(true);
   r = await M.requestTracking();
   ok(r === null && att.asked === 0 && calls.adId.at(-1) === true && calls.userData.at(-1).email === EMAIL, "'continue' → advanced matching on too; no prompt", JSON.stringify(calls.userData.at(-1)));
