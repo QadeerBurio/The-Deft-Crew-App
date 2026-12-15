@@ -62,6 +62,8 @@ const keyConsent = (userId) => `tdc.metaConsent.v1.${userId}`; // measurement: "
 const keyIds = (userId) => `tdc.metaIds.v1.${userId}`; // identifiers: "allowed" | "declined" | null (pre-screen not answered)
 const keyValue = (userId) => `tdc.metaValue.v1.${userId}`; // { kind, at }: the first time the student saw value
 const keyQueue = (userId) => `tdc.metaQueue.v1.${userId}`; // events kept before this change (sent once, then removed)
+// feat/meta-sheet-ab: the account was made on this phone (read by metaSheetAb.js, the same key; on the phone only)
+const keySignedUpHere = (userId) => `tdc.metaSheet.signedUpHere.v1.${userId}`;
 
 const FLAGS_MAX_AGE = 5 * 60 * 1000; // refresh the switch when older than this
 const FLAGS_EVERY = 5 * 60 * 1000; // and re-read it this often while the app is open
@@ -461,8 +463,9 @@ export async function markValue(kind) {
  * who hasn't answered it, onboarding finished, and value seen. Never at first launch (onboarding isn't finished then).
  * (Consent first: measurement isn't on before "continue", so the sheet can't wait for it.)
  */
-export const shouldShowPrescreen = ({ onboardingDone }) =>
-  metaAvailable() && state.consent !== "denied" && !!state.userId && state.ids == null && !!state.value && onboardingDone === true;
+// feat/meta-sheet-ab: early (group B of the test, metaSheetAb.js) drops only the value rule; everything else is the same
+export const shouldShowPrescreen = ({ onboardingDone, early = false }) =>
+  metaAvailable() && state.consent !== "denied" && !!state.userId && state.ids == null && (early === true || !!state.value) && onboardingDone === true;
 
 /**
  * iPhone only, and only after "continue": shows Apple's tracking prompt if it was never answered, then switches the
@@ -595,8 +598,11 @@ const SOCIAL_TYPES = ["like", "comment"];
 
 export const metaEvents = {
   /** account sign-up confirmed by the server */
-  registration: (userId) =>
-    log((s) => ({ name: EVENT.registration(s), params: { [PARAM.method(s)]: "email" } }), "registration", userId),
+  registration: async (userId) => {
+    // the account was made on this phone (the sheet A/B test; on the phone only, nothing sent)
+    if (userId) { try { await deps.storage.setItem(keySignedUpHere(String(userId)), "1"); } catch { /* not worth failing a sign-up */ } }
+    return log((s) => ({ name: EVENT.registration(s), params: { [PARAM.method(s)]: "email" } }), "registration", userId);
+  },
   /** offer claim confirmed by the server */
   offerClaimed: (offerId) =>
     // also the student's first value moment (the pre-screen may follow)

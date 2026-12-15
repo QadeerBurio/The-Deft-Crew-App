@@ -91,7 +91,8 @@ ok(meta.length === 0, "the server sends nothing to Meta (no Conversions API): no
 console.log("── value moments (the pre-screen waits for one)");
 ok(/markValue\("offer_claimed"\)\.then\(\(\) => log\(/.test(ev) && /await markValue\("discount_redeemed"\);/.test(ev), "an offer claimed or a discount redeemed counts as value");
 ok(/meta\.markValue\?\.\("job_view"\)/.test(read("app/src/screens/Career/JobDetails.js")), "a job opened (JobDetails loaded) counts as value");
-ok(/export const shouldShowPrescreen = \(\{ onboardingDone \}\) =>\s*metaAvailable\(\) && state\.consent !== "denied" && !!state\.userId && state\.ids == null && !!state\.value && onboardingDone === true;/.test(ev), "the pre-screen needs: Meta on, measurement not switched off (it asks for the yes), a student, not answered, value seen, onboarding done");
+// feat/meta-sheet-ab: "early" (group B of the sheet test, flag metaSheetEarlyV1) drops only the value rule
+ok(/export const shouldShowPrescreen = \(\{ onboardingDone, early = false \}\) =>\s*metaAvailable\(\) && state\.consent !== "denied" && !!state\.userId && state\.ids == null && \(early === true \|\| !!state\.value\) && onboardingDone === true;/.test(ev), "the pre-screen needs: Meta on, measurement not switched off (it asks for the yes), a student, not answered, value seen (unless early: group B of the A/B test), onboarding done");
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
