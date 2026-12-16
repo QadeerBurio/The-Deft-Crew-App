@@ -13,6 +13,7 @@ import { AuthContext } from "../context/AuthContext";
 import { enterAccount } from "../guest/accountRoutes";
 import { AuthShell, AuthButton, AUTH } from "../components/AuthShell";
 import { EMAIL_QUOTA_MESSAGE, isEmailQuota } from "../utils/emailQuota";
+import { setSuspension } from "../lib/suspension"; // feat/account-suspension
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
@@ -72,6 +73,7 @@ export default function SignupVerifyScreen({ route, navigation }) {
       if (!token || !user) throw new Error("Invalid response from server");
 
       api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+      if (res.data.suspension) setSuspension(res.data.suspension); // feat/account-suspension
       setVerified(true);
       // account confirmed: Meta sign-up event (anonymous unless the student allowed identifiers)
       metaEvents.registration(user?._id || user?.id);

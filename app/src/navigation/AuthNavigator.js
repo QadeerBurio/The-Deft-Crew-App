@@ -25,18 +25,25 @@ import LegalTermsScreen from "../components/Terms";
 import LegalPrivacyScreen from "../components/Privacy";
 // Event Creator (Phase 1): an Events account opening the student app
 import OrganizerAccount from "../screens/OrganizerAccount";
+// feat/account-suspension: a suspended student sees only this (plus privacy and the auth screens)
+import SuspendedScreen from "../screens/SuspendedScreen";
+import { useSuspension } from "../lib/suspension";
 
 
 const Stack = createNativeStackNavigator();
 
 export default function AppNavigator() {
   const { user, isGuest } = useContext(AuthContext);
+  const suspension = useSuspension();
 
   return (
     <Stack.Navigator screenLayout={screenBoundary} screenOptions={{ headerShown: false }}>
       {!user && !isGuest ? (
         // Nobody yet: splash (+ intro on first install), then guest Home
         <Stack.Screen name="Splash" component={Splash} />
+      ) : user && !isGuest && suspension ? (
+        // feat/account-suspension: suspended (the server said so): this screen instead of the app
+        <Stack.Screen name="Suspended" component={SuspendedScreen} />
       ) : user?.role === "organizer" ? (
         // a saved Events (organizer) session: never the student screens
         <Stack.Screen name="OrganizerHome" component={OrganizerAccount} />

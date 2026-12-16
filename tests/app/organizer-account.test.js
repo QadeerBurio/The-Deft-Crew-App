@@ -59,8 +59,9 @@ const tokens = { color: new Proxy({}, { get: () => "#111" }), font: new Proxy({}
     "@react-navigation/native-stack": { createNativeStackNavigator: () => ({ Navigator: (p) => React.createElement("Navigator", p, p.children), Screen: "Screen" }) },
     "/ui/ErrorBoundary": { screenBoundary: () => null },
     "/context/AuthContext": { AuthContext: Auth },
+    "/lib/suspension": { useSuspension: () => null }, // feat/account-suspension: nobody suspended here
   };
-  for (const n of ["screens/Splash", "screens/SignIn", "screens/SignupScreen", "navigation/DrawerNavigator", "screens/ForgotPassword", "screens/VerifyOTPScreen", "screens/SignupVerifyScreen", "screens/ResetPasswordScreen", "navigation/ResumeNavigator", "screens/Guidelines", "components/Terms", "components/Privacy", "screens/OrganizerAccount"]) navMocks["/" + n] = { __esModule: true, default: stub(n) };
+  for (const n of ["screens/Splash", "screens/SignIn", "screens/SignupScreen", "navigation/DrawerNavigator", "screens/ForgotPassword", "screens/VerifyOTPScreen", "screens/SignupVerifyScreen", "screens/ResetPasswordScreen", "navigation/ResumeNavigator", "screens/Guidelines", "components/Terms", "components/Privacy", "screens/OrganizerAccount", "screens/SuspendedScreen"]) navMocks["/" + n] = { __esModule: true, default: stub(n) };
   const Nav = H.loader(navMocks)(path.join(H.SRC, "navigation", "AuthNavigator.js")).default;
   const screens = (value) => H.findAll(mount(React.createElement(Auth.Provider, { value }, React.createElement(Nav))).tree, (n) => n.type === "Screen").map((n) => n.props.name);
   const org = screens({ user: { role: "organizer" }, isGuest: false });

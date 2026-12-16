@@ -26,6 +26,7 @@ const api = axios.create({
   maxContentLength: 10 * 1024 * 1024,
   maxBodyLength: 10 * 1024 * 1024,
 });
+require("../lib/suspension").guardAxios(api); // feat/account-suspension: the suspended screen
 
 // ─────────────────────────────────────────────────────
 // FAST LRU MEMORY CACHE (Map-based, zero deps)
