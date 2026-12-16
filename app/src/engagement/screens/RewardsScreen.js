@@ -103,10 +103,10 @@ const voucherTerms = (voucher) => {
     voucher.excludedItems?.length ? `Excluded: ${voucher.excludedItems.join(', ')}` : null,
     days?.length ? days.join(', ') : null,
     voucher.blackoutDates?.length ? `Unavailable on ${voucher.blackoutDates.join(', ')}` : null,
-    voucher.startTime ? `${voucher.startTime}?${voucher.endTime} Pakistan time` : null,
+    voucher.startTime ? `${voucher.startTime}–${voucher.endTime} Pakistan time` : null,
     voucher.branches?.length ? voucher.branches.map(branch => branch.name).join(', ')
       : voucher.branchIds?.length ? 'Selected branches only' : null,
-  ].filter(Boolean).join(' ? ');
+  ].filter(Boolean).join(' · ');
 };
 
 const rewardBrandLabel = (reward) => reward.brands?.length
@@ -1030,7 +1030,7 @@ https://go.gettdc.pk` });
                     <TextInput accessibilityLabel="Gift code" placeholder="Gift code" value={giftToken} onChangeText={setGiftToken}
                       autoCapitalize="none" autoCorrect={false} maxLength={600} style={R.savedCard} />
                     <TouchableOpacity style={R.savedCopy} accessibilityRole="button" disabled={giftBusy || !giftToken.trim()} onPress={acceptGift}>
-                      <Text style={R.savedTitle}>{giftBusy ? 'Accepting?' : 'Confirm gift'}</Text>
+                      <Text style={R.savedTitle}>{giftBusy ? 'Accepting…' : 'Confirm gift'}</Text>
                     </TouchableOpacity>
                   </View>
                 )}
@@ -1096,7 +1096,7 @@ https://go.gettdc.pk` });
                         <Text style={R.savedText}>Once per {item.wallet.frequency} (Pakistan time)</Text>}
                       {item.wallet.entries.map(entry => (
                         <View key={String(entry.id)}>
-                          <Text style={R.savedTitle}>{entry.name} ? {entry.state}</Text>
+                          <Text style={R.savedTitle}>{entry.name} · {entry.state}</Text>
                           {!!benefitLabel(entry.benefit) && <Text style={R.savedText}>{benefitLabel(entry.benefit)}</Text>}
                           {!!entry.description && <Text style={R.savedText}>{entry.description}</Text>}
                         </View>
@@ -1114,7 +1114,7 @@ https://go.gettdc.pk` });
                           <TextInput accessibilityLabel="Recipient email" placeholder="Recipient email" value={giftEmail} onChangeText={setGiftEmail}
                             keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={R.savedCard} />
                           <TouchableOpacity style={R.savedCopy} accessibilityRole="button" disabled={giftBusy || !giftEmail.trim()} onPress={shareGift}>
-                            <Text style={R.savedTitle}>{giftBusy ? 'Preparing?' : 'Share gift invitation'}</Text>
+                            <Text style={R.savedTitle}>{giftBusy ? 'Preparing…' : 'Share gift invitation'}</Text>
                           </TouchableOpacity>
                           <TouchableOpacity style={R.savedCopy} accessibilityRole="button" disabled={giftBusy} onPress={() => cancelGiftInvite(item._id)}>
                             <Text style={R.savedText}>Cancel any existing invitation</Text>
