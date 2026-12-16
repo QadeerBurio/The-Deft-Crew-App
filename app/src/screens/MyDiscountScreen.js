@@ -85,6 +85,12 @@ import { metaEvents } from '../analytics/metaEvents';
 import { pushMoment } from '../push/pushAsk';
 import { SERVER_ORIGIN } from "../config/server";
 
+// a promo code's status as the student should see it: past its expiry date = expired (fix/rewards-batch-a)
+export const promoStatusOf = (promo, now = Date.now()) => {
+  if (!promo?.status) return null;
+  return promo.status === 'active' && promo.expiresAt && new Date(promo.expiresAt).getTime() <= now ? 'expired' : promo.status;
+};
+
 const SERVER_URL = `${SERVER_ORIGIN}`;
 
 // Offer image → full URL (was pointing at /api/<path>, which 404s)
@@ -1369,14 +1375,17 @@ export default function MyDiscountScreen() {
             if (cachedOffer?.activePromoDetails) offerPromo = cachedOffer.activePromoDetails;
           }
 
+          // a code past its expiry date is expired, even if the server (or this phone's cache) still says active:
+          // the student then gets a new code instead of an old one the brand will refuse (fix/rewards-batch-a)
+          const promoStatus = promoStatusOf(offerPromo);
           return {
             ...offer,
             displayImage: offerImageUrl(offer.image),
             redemptionsToday: offer.redemptionsToday || 0,
-            hasActivePromo: offerPromo?.status === 'active',
-            promoStatus: offerPromo?.status || null,
+            hasActivePromo: promoStatus === 'active',
+            promoStatus,
             activePromoCode: offerPromo?.code || null,
-            activePromoDetails: offerPromo || null,
+            activePromoDetails: offerPromo ? { ...offerPromo, status: promoStatus } : null,
             isClaimed: true,
           };
         });

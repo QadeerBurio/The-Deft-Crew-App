@@ -70,7 +70,6 @@ export const engagementApi = {
 
   presentVoucherAtCounter: async (id, qr) => (await api.post(`/engagement/rewards/redemptions/${id}/counter`, { qr })).data,
 
-  voucherQr: async (id) => (await api.get(`/engagement/rewards/redemptions/${id}/qr`)).data,
 
   redeemReward: async (rewardId, brandId) => {
     const res = await api.post(`/engagement/rewards/${rewardId}/redeem`, brandId ? { brandId } : undefined);
