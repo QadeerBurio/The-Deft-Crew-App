@@ -42,7 +42,8 @@ const READY = { _id: "ok", settings: { track: "fresher", gate: true }, personalI
   ok(exp.count === 5 && exp.cards.length === 2, "one card per entry: experience has 5 items on 2 cards (one per role)", JSON.stringify(exp.cards.map((c) => c.label)));
   ok(exp.cards[0].label === "Design intern at Sample Studio: add 1 more line, a result or a number and dates" && exp.cards[1].label === "Helper at Family shop: add 2 more lines and dates", "…each card: the entry and what to add, in one line", exp.cards.map((c) => c.label).join(" | "));
   const proj = v.required.find((s) => s.key === "projects");
-  ok(proj.cards.some((c) => c.label === "Portfolio Website: add what it is, tools and a result"), "'Portfolio Website: add what it is, tools and a result'", proj.cards.map((c) => c.label).join(" | "));
+  // coach v3 (13 Dec) wording, final: a project without the student's own part asks for it
+  ok(proj.cards.some((c) => c.label === "Portfolio Website: explain what you personally made, researched or tested"), "'Portfolio Website: explain what you personally made, researched or tested'", proj.cards.map((c) => c.label).join(" | "));
   const all = v.required.flatMap((s) => s.cards);
   const kinds = all.filter((c) => c.showExample).map((c) => c.key);
   ok(new Set(kinds).size === kinds.length && !exp.cards[1].showExample && exp.cards[0].showExample, "'see example' once per kind (the second role's 'add lines' has none)");

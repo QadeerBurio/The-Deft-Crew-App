@@ -444,7 +444,8 @@ const styles = StyleSheet.create({
   featureIcon: { width: 46, height: 46, alignItems: "center", justifyContent: "center", borderRadius: 14, backgroundColor: T.yellow },
   cityRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, backgroundColor: T.card, borderWidth: 1, borderColor: T.line, borderRadius: 14 },
   thumb: { width: "100%", aspectRatio: 2.15, backgroundColor: T.sand },
-  listingCard: { borderRadius: 22, overflow: "hidden", backgroundColor: T.card, borderWidth: 1, borderColor: T.line, marginTop: 12 },
+  // the whole card is the button: at least 44 pt (it is much taller with its photo and text; this holds without them)
+  listingCard: { minHeight: 44, borderRadius: 22, overflow: "hidden", backgroundColor: T.card, borderWidth: 1, borderColor: T.line, marginTop: 12 },
   listingBody: { padding: 14, gap: 12 },
   listingTitle: { fontFamily: F.heading, fontSize: 18, color: T.ink },
   amount: { alignItems: "flex-end", flexShrink: 1 },

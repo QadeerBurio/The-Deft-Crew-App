@@ -26,11 +26,15 @@ const importsOf = (f) => {
   }
   return out;
 };
+// kept on purpose though nothing imports them now, each with its reason (they still count as importers)
+const PARKED = new Set([
+  "app/src/screens/Resume/ResumeWriter.js", // cover letter + LinkedIn: unregistered 13 Dec with its shortcut; kept to bring back
+]);
 const dead = new Set();
 for (;;) {
   const imported = new Set();
   for (const f of Object.keys(src)) if (!dead.has(f)) for (const c of importsOf(f)) imported.add(c);
-  const now = Object.keys(src).filter((f) => f !== "App.js" && !dead.has(f) && !imported.has(f));
+  const now = Object.keys(src).filter((f) => f !== "App.js" && !PARKED.has(f) && !dead.has(f) && !imported.has(f));
   if (!now.length) break;
   now.forEach((f) => dead.add(f));
 }
