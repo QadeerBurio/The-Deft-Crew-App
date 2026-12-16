@@ -65,6 +65,7 @@ import SurpriseBoxCard from "../components/SurpriseBoxCard";
 import { CATEGORIES, CATEGORY_BY_ID, brandImageOf, brandDiscount, brandsEqual, statsEqual, applyLocalClaimRegistry } from "./brandsData";
 import { styles, GRID_SIDE, GRID_GAP } from "./brandsStyles";
 import { preloadedImages, CategoryGridItem, BrandCard, BrandGridSkeleton, ListGap } from "./BrandParts";
+import { metaEvents } from "../analytics/metaEvents";
 
 const { width, height } = Dimensions.get("window");
 
@@ -957,6 +958,14 @@ export default function BrandsScreen() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cityBrands, searchQuery, minDiscount, selectedCategory, showOnlyOnline, claimVersion]);
+
+  // a brand search (2+ letters, after typing stops): Meta Search, at most once a day, never the words (consent
+  // first, in metaEvents)
+  useEffect(() => {
+    if (searchQuery.trim().length < 2) return undefined;
+    const t = setTimeout(() => { try { Promise.resolve(metaEvents.searched("brand")).catch(() => {}); } catch { /* nothing to do */ } }, 800);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
 
   // Back to the top of the list when the city changes
   const listRef = useRef(null);

@@ -5,7 +5,8 @@
 // redeem:<redemptionId>, kept by metaEvents; older than 24 h is never sent).
 // Asked on the "payment successful." push (pushType "redemption"), when the app comes back to the
 // front, and when savings refresh. Only while Meta is on, someone is signed in, and they haven't said
-// no. Ids and a date only: the response has nothing else, and nothing else is passed on.
+// no. Ids and a date (and savedAmount, the PKR saved, if the server ever sends it: Meta's Purchase value);
+// nothing else is passed on.
 import api from "../api/api";
 import { metaAvailable, getConsent, metaUser, metaEvents } from "./metaEvents";
 
@@ -35,7 +36,8 @@ export function checkRedemptions({ force = false } = {}) {
       const res = await deps.get(`/offers/my-redemptions?since=${encodeURIComponent(since)}`, { timeout: 10000 });
       let sent = 0;
       for (const r of res?.data?.redemptions || []) {
-        const out = await metaEvents.discountRedeemed(r?.redemptionId, r?.offerId, r?.redeemedAt);
+        // savedAmount: only if the server sends it (Purchase value); otherwise Purchase goes without a value
+        const out = await metaEvents.discountRedeemed(r?.redemptionId, r?.offerId, r?.redeemedAt, r?.savedAmount);
         if (out === "sent") sent++;
       }
       return sent;

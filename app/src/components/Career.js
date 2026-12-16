@@ -48,6 +48,7 @@ const API_URL = `${BASE_URL}/jobs`;
 import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { useGuestGate } from '../guest/GuestGate';
 import { plainError } from "../utils/plainError";
+import { metaEvents } from "../analytics/metaEvents";
 // Design system tokens (tdc-full-redesign/DESIGN_SYSTEM.md)
 
 
@@ -472,6 +473,8 @@ const Career = ({ navigation, route }) => {
     setHasMore(true);
     const delayDebounceFn = setTimeout(() => {
       fetchJobs(1, false);
+      // a job search (2+ letters): Meta Search, at most once a day, never the words (consent first, in metaEvents)
+      if (search.trim().length >= 2) { try { Promise.resolve(metaEvents.searched("job")).catch(() => {}); } catch { /* nothing to do */ } }
     }, search.trim() ? 250 : 0);
     return () => {
       clearTimeout(delayDebounceFn);
