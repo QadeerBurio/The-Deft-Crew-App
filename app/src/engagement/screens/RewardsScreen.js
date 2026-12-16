@@ -32,6 +32,9 @@ import { success as hapticSuccess, warn, pop } from '../utils/haptics';
 
 import { CameraView, useCameraPermissions } from "expo-camera";
 import CameraAccess, { EVENT_QR_REASON, COUNTER_QR_REASON } from "../../components/CameraAccess";
+// the unlock code, gift code, birthday and gift e-mail fields stay above the keyboard (fix/app-suite-green), the
+// project's pattern (RegisterSheet, JobApplicationForm): react-native-keyboard-controller, KeyboardProvider in App.js
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { ScreenHeader, HeaderIconButton } from "../../ui";
 import { brandLogoUrl, fixLegacyImageUrl, imageUrl } from "../../utils/imageUrl";
@@ -938,14 +941,14 @@ https://go.gettdc.pk` });
                 }} />
             ) : <CameraAccess permission={cameraPermission} onAllow={requestCameraPermission} onRecheck={recheckCameraPermission} reason={EVENT_QR_REASON} />
           ) : unlock && (
-            <View style={R.savedList}>
+            <KeyboardAwareScrollView style={{ flex: 1 }} contentContainerStyle={R.savedList} keyboardShouldPersistTaps="handled" bottomOffset={24}>
               <TextInput value={unlockCode} onChangeText={setUnlockCode} autoCapitalize="characters" autoCorrect={false} maxLength={40}
                 accessibilityLabel="Promo code" placeholder="Promo code" style={R.savedCard} />
               <TouchableOpacity style={R.savedCopy} disabled={!unlockCode.trim()} accessibilityRole="button"
                 onPress={() => onRedeem(unlock.reward, unlock.brand, unlockCode.trim())}>
                 <Text style={R.savedTitle}>Unlock voucher</Text>
               </TouchableOpacity>
-            </View>
+            </KeyboardAwareScrollView>
           )}
         </SafeAreaView>
       </Modal>
@@ -1011,6 +1014,9 @@ https://go.gettdc.pk` });
           ) : <FlatList
             data={savedRewards}
             keyExtractor={(item) => String(item._id || item.code)}
+            // the list scrolls in a keyboard-aware view: the gift code, birthday and gift e-mail fields in it stay
+            // above the keyboard (the library's way for a FlatList)
+            renderScrollComponent={(props) => <KeyboardAwareScrollView {...props} keyboardShouldPersistTaps="handled" bottomOffset={24} />}
             contentContainerStyle={R.savedList}
             ListHeaderComponent={
               <View style={R.savedIntro}>

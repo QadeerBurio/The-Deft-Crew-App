@@ -21,7 +21,10 @@ import ResumeImportReviewScreen from "../screens/Resume/ResumeImportReview";
 import ResumeStartScreen from "../screens/Resume/ResumeStart"; // P3-1 (resumeV2): how a new resume starts
 import ResumeCoachChatScreen from "../screens/Resume/ResumeCoachChat"; // P3b (resumeCoach): build it by chatting
 import ResumeFeedbackScreen from "../screens/Resume/ResumeFeedback"; // P3d (resumeFeedback): recruiter-style feedback
-import ResumeWriterScreen from "../screens/Resume/ResumeWriter"; // r7 (P3-9, resumeWriter): cover letter + linkedin
+// The cover letter + LinkedIn screen (r7, screens/Resume/ResumeWriter.js) is not registered: nothing opens it since
+// its dashboard shortcut was removed (13 Dec). The file is kept. To bring it back: import it here, register it in this
+// stack (no header, as the screens around it), give it ResumeDashboard as its parent in routes.js, add a button that
+// opens it, and take it off the parked list in tests/app/app-cleanup.test.js.
 import ResumeFinishScreen from "../screens/Resume/ResumeFinish"; // P3d (resumeFinish): the finish moment
 import ResumeGapCheckScreen from "../screens/Resume/ResumeGapCheck"; // resume full fix (resumeV2): the gap check
 const ResumeShareScreen = accountOnly(ResumeShareScreenBase, { title: "share resume" });
@@ -101,12 +104,6 @@ export default function ResumeStack() {
       <Stack.Screen
         name="ResumeFeedback"
         component={ResumeFeedbackScreen}
-        options={{ headerShown: false }}
-      />
-
-      <Stack.Screen
-        name="ResumeWriter"
-        component={ResumeWriterScreen}
         options={{ headerShown: false }}
       />
 

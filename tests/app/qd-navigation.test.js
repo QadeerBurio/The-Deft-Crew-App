@@ -26,7 +26,7 @@ ok(/const \[native\] = useState\(\(\) => knownFlag\('nativeStackDrawer'\) === tr
 ok(/screenOptions=\{native \? NATIVE_HOME_OPTIONS : \{\n\s*headerShown: false,\n\s*cardStyle: \{ backgroundColor: T\.paper \},\n\s*cardStyleInterpolator: \(\{ current: \{ progress \} \}\) => \(\{\n\s*cardStyle: \{ opacity: progress \},\n\s*\}\),\n\s*\}\}/.test(span), "flag off: the JS stack's options exactly as before (no header, paper, the fade)");
 ok(/const NATIVE_HOME_OPTIONS = \{ headerShown: false, contentStyle: \{ backgroundColor: T\.paper \}, animation: 'fade', gestureEnabled: true \};/.test(d), "native options match: no header, paper background, fade, swipe back on");
 const hs = (span.match(/<HS\.Screen/g) || []).length;
-ok(hs === 67 && // 67: + AdmissionDetail, SavedDeadlines (feat/admissions)
+ok(hs === 68 && // 67: + AdmissionDetail, SavedDeadlines (feat/admissions); 68: + JobApplications (13 Dec)
    !/<Stack\.Screen/.test(span) && /<HS\.Navigator/.test(span) && /<\/HS\.Navigator>/.test(span), `all ${hs} home-stack screens render under the chosen stack`);
 const rest = d.slice(0, d.indexOf("function HomeStackNavigator() {")) + d.slice(d.indexOf("export default function DrawerNavigator()"));
 ok((rest.match(/<Stack\.Screen/g) || []).length === 44 && !/<HS\./.test(rest), "the SkillShare and social stacks are unchanged (JS stack, 44 screens): one stack per release (plan Q-3a)");

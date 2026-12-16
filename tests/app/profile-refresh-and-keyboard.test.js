@@ -35,7 +35,10 @@ const files = [];
 const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (/\.js$/.test(f.name)) files.push(p); } };
 walk(path.join(APP, "app/src"));
 const KB = /KeyboardAvoidingView|KeyboardAwareScrollView|react-native-keyboard-controller|KeyboardStickyView/;
-const PENDING = new Set(); // (Career.js's apply form moved to JobApplicationForm, which handles the keyboard)
+// files with 2+ text fields that the keyboard can't cover, each with its reason:
+//   Career.js: its two fields are search boxes, the job search at the top of the list and the city search at the top
+//   of its sheet; the keyboard opens below them (its apply form moved to JobApplicationForm, which handles the keyboard)
+const PENDING = new Set(["app/src/components/Career.js"]);
 const missing = [];
 for (const f of files) {
   const rel = path.relative(APP, f).split(path.sep).join("/");
@@ -43,6 +46,14 @@ for (const f of files) {
   if ((s.match(/<TextInput\b/g) || []).length >= 2 && !KB.test(s) && !PENDING.has(rel)) missing.push(rel);
 }
 ok(missing.length === 0, "every file with 2+ text fields handles the keyboard", missing.join(", "));
+// rewards (fix/app-suite-green): the unlock code sheet and the saved-rewards list (gift code, birthday, gift e-mail)
+// scroll the focused field above the keyboard, as RegisterSheet / JobApplicationForm do
+{
+  const rw = fs.readFileSync(path.join(APP, "app/src/engagement/screens/RewardsScreen.js"), "utf8");
+  ok(/import \{ KeyboardAwareScrollView \} from "react-native-keyboard-controller";/.test(rw), "RewardsScreen uses the project's keyboard-aware scroll view");
+  ok(/<KeyboardAwareScrollView style=\{\{ flex: 1 \}\} contentContainerStyle=\{R\.savedList\} keyboardShouldPersistTaps="handled" bottomOffset=\{24\}>\s*<TextInput value=\{unlockCode\}/.test(rw), "RewardsScreen: the unlock code field is in it");
+  ok(/renderScrollComponent=\{\(props\) => <KeyboardAwareScrollView \{\.\.\.props\} keyboardShouldPersistTaps="handled" bottomOffset=\{24\} \/>\}/.test(rw), "RewardsScreen: the saved-rewards list (gift code, birthday, gift e-mail) scrolls in it");
+}
 for (const rel of ["app/src/screens/Resume/ResumeBuilder.js", "app/src/screens/Resume/ResumeStudio.js"]) {
   const s = read(rel);
   ok(/import \{ KeyboardAwareScrollView \} from ['"]react-native-keyboard-controller['"]/.test(s)
