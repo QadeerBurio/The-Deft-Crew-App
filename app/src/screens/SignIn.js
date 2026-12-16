@@ -29,6 +29,7 @@ import api, { injectSessionErrorHandler } from "../api/api";
 import { AuthContext } from "../context/AuthContext";
 import { enterAccount } from "../guest/accountRoutes";
 import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
+import { setSuspension, clearSuspension } from "../lib/suspension"; // feat/account-suspension
 
 // Dark sign-in (SignIn design). DARK = primary text on ink.
 const GOLD = T.yellow;
@@ -164,6 +165,9 @@ export default function SignIn({ navigation }) {
       }
 
       api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+      // feat/account-suspension: a suspended student signs in to the suspended screen (the server sent why)
+      if (res.data.suspension) setSuspension(res.data.suspension);
+      else clearSuspension();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       // straight into the app; a guest goes back to the screen they were on
       await enterAccount(auth, token, user);

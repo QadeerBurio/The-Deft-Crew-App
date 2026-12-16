@@ -18,6 +18,7 @@ import { resetNotificationBaseline } from "../hooks/useNotifications";
 import { clearClaimedRegistry } from "../screens/OfferScreen";
 import { QUERY_CACHE_KEY } from "../lib/queryCacheKey"; // Q-3c: removed on sign-out
 import { refreshFlags, clearFlags, knownFlag } from "../api/appFlags";
+import { setSuspension, clearSuspension, loadSuspension } from "../lib/suspension"; // feat/account-suspension
 
 export const AuthContext = createContext();
 
@@ -84,6 +85,7 @@ export function AuthProvider({ children }) {
     isLoggingOutRef.current = true;
     // this account's feature flags go with it (memory and phone)
     clearFlags();
+    clearSuspension(); // feat/account-suspension: the next account starts without the suspended screen
 
     // Capture the outgoing user BEFORE nulling state
     const outgoing = userRef.current;
@@ -186,9 +188,14 @@ export function AuthProvider({ children }) {
 
   const verifyToken = async (activeToken) => {
     try {
-      await api.get("/auth/me", {
+      const r = await api.get("/auth/me", {
         headers: { Authorization: `Bearer ${activeToken}` },
       });
+      // feat/account-suspension: /me says whether this account is suspended now (the suspended screen)
+      if (tokenRef.current === activeToken) {
+        if (r?.data?.suspension) setSuspension(r.data.suspension);
+        else clearSuspension();
+      }
     } catch (e) {
       if (e.response && e.response.status === 401) {
         // ✅ Only clear if we still hold the same token
@@ -233,6 +240,7 @@ export function AuthProvider({ children }) {
           await clearAllData();
         } else {
           const parsedUser = JSON.parse(storedUser);
+          await loadSuspension(); // feat/account-suspension: shown at once; /me below confirms or clears it
           setUser(parsedUser);
           setToken(storedToken);
           setGuestMode(false);
