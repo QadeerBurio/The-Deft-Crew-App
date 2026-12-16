@@ -12,7 +12,34 @@ const Module = require("module");
 const APP = require("../paths").APP;
 const reqApp = Module.createRequire(path.join(APP, "package.json"));
 const babel = reqApp("@babel/core");
-const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
+// ---- a test clock (fix/flaky-under-load) ----
+// The sheet waits on timers: 1.5 s after the tour, a re-check every 4 s, 600 ms on iOS. On real time the checks
+// ("1.1 s after the tour → not yet") failed whenever the machine was busy: 22 waits of 50 ms took more than 1.5 s, so
+// the real 1.5 s timer had already fired. Here timers run only when the test moves this clock, so 1.1 s is exactly
+// 1.1 s however slow the machine is. Promises in between are let through with setImmediate (not replaced).
+const realImmediate = setImmediate;
+let clockMs = 0, timerSeq = 0;
+const timers = new Map();
+global.setTimeout = (fn, ms = 0, ...args) => { const id = ++timerSeq; timers.set(id, { at: clockMs + Math.max(0, Number(ms) || 0), fn: () => fn(...args) }); return id; };
+global.setInterval = (fn, ms = 0, ...args) => { const id = ++timerSeq; const every = Math.max(1, Number(ms) || 0); timers.set(id, { at: clockMs + every, every, fn: () => fn(...args) }); return id; };
+global.clearTimeout = global.clearInterval = (id) => { timers.delete(id); };
+const flush = async () => { for (let i = 0; i < 10; i++) await new Promise((r) => realImmediate(r)); };
+const advance = async (ms) => {
+  const end = clockMs + ms;
+  await flush();
+  for (;;) {
+    const next = [...timers].filter(([, t]) => t.at <= end).sort((x, y) => x[1].at - y[1].at)[0];
+    if (!next) break;
+    const [id, t] = next;
+    clockMs = t.at;
+    if (t.every) t.at += t.every; else timers.delete(id);
+    t.fn();
+    await flush();
+  }
+  clockMs = end;
+  await flush();
+};
+const tick = (ms = 20) => advance(ms);
 let failed = 0, passed = 0;
 const ok = (c, l, x = "") => { c ? passed++ : failed++; console.log(`${c ? "ok  " : "FAIL"}  ${l}${!c && x ? "  → " + String(x).slice(0, 300) : ""}`); };
 console.warn = () => {};

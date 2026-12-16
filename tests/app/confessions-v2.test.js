@@ -30,7 +30,7 @@ const baseFeed = () => [
   { _id: "p3", text: "my held post", visibility: "public", likes: 0, comments: [], createdAt: now, status: "pending" },
 ];
 
-function setup(file, { flag, v2 = false, flags = {}, server = {}, platform = "ios", extraMocks = {} }) {
+function setup(file, { flag, v2 = false, flags = {}, server = {}, platform = "ios", extraMocks = {}, files }) {
   const { React, mount } = H.makeReact();
   const { rn, alerts } = H.makeRN({ Share: { share: async () => ({}) }, Keyboard: { dismiss() {}, addListener: () => ({ remove() {} }) }, TouchableWithoutFeedback: "TWF", KeyboardAvoidingView: "KAV", RefreshControl: "RefreshControl", Linking: { openURL: async () => {} } });
   rn.Platform.OS = platform;
@@ -75,7 +75,7 @@ function setup(file, { flag, v2 = false, flags = {}, server = {}, platform = "io
     "./ReportModal": function ReportModal(p) { return React.createElement("ReportModal", p); },
     ...extraMocks,
   };
-  const load = H.loader(mocks);
+  const load = H.loader(mocks, { files });
   const Screen = load(file).default;
   const root = mount(React.createElement(Screen, { navigation: { navigate() {} } }));
   return { React, root, alerts, calls, funnels, mount, load, restore: () => { global.setInterval = realSI; } };
@@ -129,8 +129,8 @@ function deA11y(s) {
     return { ...v, props: Object.fromEntries(Object.entries(v.props).filter(([pk]) => !keys.has(pk))) };
   });
 }
-async function snapshots(file, flag, v2 = false) {
-  const ctx = setup(file, { flag, v2 });
+async function snapshots(file, flag, v2 = false, files) {
+  const ctx = setup(file, { flag, v2, files });
   await tick(80);
   const feed = JSON.stringify(ser(ctx, ctx.root.tree));
   await press(ctx.root.tree, "confess"); await tick(300);
@@ -148,31 +148,30 @@ async function snapshots(file, flag, v2 = false) {
   console.log("── flag off: exactly the screen of the split-only commit (c4a6416)");
   const dir = path.dirname(SCREEN);
   const files = ["ConfessionScreen", "ConfessionCard", "ConfessionCommentThread", "ConfessionComposer", "ConfessionComments", "confessionStyles"];
-  const oldDir = path.join(dir, "..", "__c4a6416"); // same depth as screens/Social: the imports stay the same
-  fs.mkdirSync(oldDir, { recursive: true });
-  let before, after;
-  try {
-    for (const f of files) fs.writeFileSync(path.join(oldDir, `${f}.js`), execSync(`git show c4a6416:app/src/screens/Social/${f}.js`, { cwd: APP }).toString());
-    before = await snapshots(path.join(oldDir, "ConfessionScreen.js"), false);
-  } finally { fs.rmSync(oldDir, { recursive: true, force: true }); }
-  after = await snapshots(SCREEN, false);
+  // older versions of the screen are loaded from git into memory (H.loader files), at a path of the same depth as
+  // screens/Social so their imports resolve the same. Nothing is written into app/src: suites running in parallel walk
+  // that folder and used to read these files half-written or mid-delete (fix/flaky-under-load)
+  const fromGit = (rev, names, into) => new Map(names.flatMap((name) => {
+    try { return [[path.join(into, `${name}.js`), execSync(`git show ${rev}:app/src/screens/Social/${name}.js`, { cwd: APP, stdio: ["ignore", "pipe", "ignore"] }).toString()]]; }
+    catch { return []; } // not in that commit
+  }));
+  const oldDir = path.join(dir, "..", "__c4a6416");
+  const before = await snapshots(path.join(oldDir, "ConfessionScreen.js"), false, false, fromGit("c4a6416", files, oldDir));
+  const after = await snapshots(SCREEN, false);
   for (const k of ["feed", "composer", "comments"]) ok(deA11y(before[k]) === deA11y(after[k]), `flag off: ${k} identical to before, apart from the accessibility fix (${after[k].length} chars)`);
 
   console.log("── P4 split-only commit 488b340 (ConfessionFeed.js + confessionApi.js): exactly the screen before it (cb1e5f8)");
-  const fromGit = (rev, files, into) => { fs.mkdirSync(into, { recursive: true }); for (const f of files) { try { fs.writeFileSync(path.join(into, `${f}.js`), execSync(`git show ${rev}:app/src/screens/Social/${f}.js`, { cwd: APP, stdio: ["ignore", "pipe", "ignore"] }).toString()); } catch { /* not in that commit */ } } };
   const preFiles = ["ConfessionScreen", "ConfessionCard", "ConfessionCommentThread", "ConfessionComposer", "ConfessionComments", "confessionStyles", "ConfessionSupportSheet", "ConfessionRulesSheet", "confessionSafetyApi"];
   const preDir = path.join(dir, "..", "__presplit");
   const splitDir = path.join(dir, "..", "__split");
   const pre = {};
-  try {
-    fromGit("cb1e5f8", preFiles, preDir);
-    fromGit("488b340", [...preFiles, "ConfessionFeed", "confessionApi"], splitDir);
-    for (const flagValue of [false, true]) {
-      pre[flagValue] = await snapshots(path.join(preDir, "ConfessionScreen.js"), flagValue);
-      const sp = await snapshots(path.join(splitDir, "ConfessionScreen.js"), flagValue);
-      for (const k of ["feed", "composer", "comments"]) ok(pre[flagValue][k] === sp[k], `split: confessionSafety ${flagValue ? "on" : "off"}, ${k} identical (${sp[k].length} chars)`);
-    }
-  } finally { fs.rmSync(preDir, { recursive: true, force: true }); fs.rmSync(splitDir, { recursive: true, force: true }); }
+  const preFilesMem = fromGit("cb1e5f8", preFiles, preDir);
+  const splitFilesMem = fromGit("488b340", [...preFiles, "ConfessionFeed", "confessionApi"], splitDir);
+  for (const flagValue of [false, true]) {
+    pre[flagValue] = await snapshots(path.join(preDir, "ConfessionScreen.js"), flagValue, false, preFilesMem);
+    const sp = await snapshots(path.join(splitDir, "ConfessionScreen.js"), flagValue, false, splitFilesMem);
+    for (const k of ["feed", "composer", "comments"]) ok(pre[flagValue][k] === sp[k], `split: confessionSafety ${flagValue ? "on" : "off"}, ${k} identical (${sp[k].length} chars)`);
+  }
 
   console.log("── P4a with confessionsV2 off: the screen as before the split");
   const nowOff = await snapshots(SCREEN, false);
