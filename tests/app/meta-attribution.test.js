@@ -89,7 +89,7 @@ const meta = sf.filter((f) => /graph\.facebook\.com|facebook\.com\/tr\b|\/events
 ok(meta.length === 0, "the server sends nothing to Meta (no Conversions API): no email, phone or other identifier of a student leaves the server for Meta, whatever they chose", meta.map((f) => path.relative(SERVER, f)).join(", "));
 
 console.log("── value moments (the pre-screen waits for one)");
-ok(/markValue\("offer_claimed"\)\.then\(\(\) => log\(/.test(ev) && /await markValue\("discount_redeemed"\);/.test(ev), "an offer claimed or a discount redeemed counts as value");
+ok(/await markValue\("offer_claimed"\);\n\s*const out = await log\(/.test(ev.replace(/\r\n/g, "\n")) && /await markValue\("discount_redeemed"\);/.test(ev), "an offer claimed or a discount redeemed counts as value");
 ok(/meta\.markValue\?\.\("job_view"\)/.test(read("app/src/screens/Career/JobDetails.js")), "a job opened (JobDetails loaded) counts as value");
 // feat/meta-sheet-ab: "early" (group B of the sheet test, flag metaSheetEarlyV1) drops only the value rule
 ok(/export const shouldShowPrescreen = \(\{ onboardingDone, early = false \}\) =>\s*metaAvailable\(\) && state\.consent !== "denied" && !!state\.userId && state\.ids == null && \(early === true \|\| !!state\.value\) && onboardingDone === true;/.test(ev), "the pre-screen needs: Meta on, measurement not switched off (it asks for the yes), a student, not answered, value seen (unless early: group B of the A/B test), onboarding done");

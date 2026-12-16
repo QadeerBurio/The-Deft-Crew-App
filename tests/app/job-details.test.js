@@ -453,13 +453,13 @@ const deferred = () => { let resolve, reject; const p = new Promise((a, b) => { 
   ok(/const openJob = useStableCallback\(\(job\) => openJobDetails\(navigation, job\)\);/.test(career), "jobs list: a job opens JobDetails");
   ok(/useOpenFromParams\('openJobId', async \(id\) => \{\n    const job = jobs\.find\(\(j\) => String\(j\._id\) === String\(id\)\);\n    openJobDetails\(navigation, job \|\| String\(id\)\);/.test(career), "pushes, invites, the Daily Drop and recommended jobs (Career { openJobId }) open JobDetails");
   ok(/const appliedJobId = route\?\.params\?\.appliedJobId;/.test(career) && /setAppliedJobIds\(\(prev\) => new Set\(prev\)\.add\(String\(appliedJobId\)\)\)/.test(career) && /hasApplied=\{appliedJobIds\.has\(item\._id\)\}/.test(career), "back on the list after applying: the job shows Applied");
-  ok(!/coverLetter|uploadResume/.test(career) && !/handleApply|apply\/\$\{|metaEvents|JobDetailsModal|setModalVisible/.test(career), "the old apply modal, its form and its Meta call are gone from Career.js");
+  ok(!/coverLetter|uploadResume/.test(career) && !/handleApply|apply\/\$\{|metaEvents\.jobApplied|JobDetailsModal|setModalVisible/.test(career), "the old apply modal, its form and its Meta call are gone from Career.js");
   const metaCalls = [];
   const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (/\.js$/.test(f.name) && /metaEvents\.jobApplied\(/.test(fs.readFileSync(p, "utf8"))) metaCalls.push(path.relative(APP, p).split(path.sep).join("/")); } };
   walk(SRC);
   // (TDCCareers and its own apply form are gone: fix/tdccareers-to-jobdetails)
   ok(metaCalls.join() === "app/src/screens/Career/JobApplicationForm.js", "SubmitApplication is sent from one place only: the apply form, after the server accepted", metaCalls.join());
-  ok(/jobApplied: \(jobId\) =>\n\s*log\([\s\S]*?`job:\$\{id\(jobId\)\}`\)/.test(read("app/src/analytics/metaEvents.js")), "…and counted once per job (de-duplicated by job id)");
+  ok(/jobApplied: async \(jobId\) => \{\n\s*const out = await log\([\s\S]*?`job:\$\{id\(jobId\)\}`\)/.test(read("app/src/analytics/metaEvents.js")), "…and counted once per job (de-duplicated by job id)");
   for (const [f, n] of [["app/src/components/CareerInvites.js", 'navigation?.navigate?.("Career", { openJobId: inv.job.id })']]) ok(read(f).includes(n), `${path.basename(f)}: still opens the job through Career (the list stays underneath)`);
 
   console.log(`\n${passed} passed, ${failed} failed`);

@@ -19,6 +19,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { color, font, color as T, font as F, MAX_FONT_SCALE } from '../theme/tokens';
 import { readHomeCache, writeHomeCache } from '../lib/homeCache';
 import { SERVER_ORIGIN } from "../config/server";
+import { metaEvents } from "../analytics/metaEvents";
 
 const DOT_GREY = T.handle;
 
@@ -308,6 +309,8 @@ export default function Slider({ route } = {}) {
 
   const handlePress = useCallback((item) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    // the offer opened: Meta ViewContent (consent first, once per offer per day; never breaks the tap)
+    try { Promise.resolve(metaEvents.contentViewed("offer", item?._id)).catch(() => {}); } catch { /* nothing to do */ }
     setSelectedOffer(item);
     setIsSaved(false);
     setModalVisible(true);

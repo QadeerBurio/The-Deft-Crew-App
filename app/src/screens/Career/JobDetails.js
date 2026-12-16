@@ -150,6 +150,8 @@ export default function JobDetails({ navigation, route }) {
         setJob(r.data);
         // the student's first value moment (the ads pre-screen may follow later, once); never breaks the screen
         try { Promise.resolve(meta.markValue?.("job_view")).catch(() => {}); } catch { /* nothing to do */ }
+        // Meta ViewContent (consent first, once per job per day, inside metaEvents)
+        try { Promise.resolve(meta.metaEvents?.contentViewed?.("job", r.data._id)).catch(() => {}); } catch { /* nothing to do */ }
       }
     } catch (e) {
       setError(e?.response?.status === 404 ? "This job is no longer listed." : plainError(e, "Couldn't load this job."));

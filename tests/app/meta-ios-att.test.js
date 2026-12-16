@@ -10,6 +10,10 @@ const APP = require("../paths").APP;
 const reqApp = Module.createRequire(path.join(APP, "package.json"));
 const babel = reqApp("@babel/core");
 let failed = 0, passed = 0;
+// fix/meta-measurement: Meta's standard companion events (AddToWishlist, Purchase, Lead, ViewContent, Search) are
+// set aside here; this file checks the original events. Their gates, params and dedupe: meta-measurement.test.js.
+const COMPANION = new Set(["fb_mobile_add_to_wishlist", "fb_mobile_purchase", "Lead", "fb_mobile_content_view", "fb_mobile_search"]);
+let companionFlush = false;
 const ok = (c, l, x = "") => { c ? passed++ : failed++; console.log(`${c ? "ok  " : "FAIL"}  ${l}${!c && x ? "  → " + String(x).slice(0, 300) : ""}`); };
 console.warn = () => {};
 
@@ -28,8 +32,8 @@ const fakeSdk = {
   AppEventsLogger: {
     AppEvents: { CompletedRegistration: "fb_mobile_complete_registration", SubmitApplication: "SubmitApplication", CompletedTutorial: "fb_mobile_tutorial_completion" },
     AppEventParams: { RegistrationMethod: "fb_registration_method", ContentType: "fb_content_type", ContentID: "fb_content_id" },
-    logEvent: (name, params) => { calls.events.push({ name, params }); },
-    flush: () => { calls.flush++; },
+    logEvent: (name, params) => { if (COMPANION.has(name)) { companionFlush = true; return; } calls.events.push({ name, params }); },
+    flush: () => { if (companionFlush) { companionFlush = false; return; } calls.flush++; },
     setUserData: (d) => { calls.userData.push(d); calls.order.push("userData:" + JSON.stringify(d)); },
   },
 };

@@ -46,6 +46,13 @@
 //   travelAssistantUsed()             tdc_travel_assistant_used  (once per Karachi day)
 //   skillshareListingCreated(id)      tdc_skillshare_listing_created
 //   skillshareOfferCreated(id)        tdc_skillshare_offer_created
+// Meta's standard events too (fix/meta-measurement, 16 Dec 2026; the custom ones above stay for continuity):
+//   offerClaimed                      + fb_mobile_add_to_wishlist (AddToWishlist), once per offer
+//   discountRedeemed(…, saved)        + fb_mobile_purchase (Purchase): fb_currency PKR + the amount saved when the server
+//                                       sends it; without one, no value and no currency (never a made-up number)
+//   jobApplied                        + Lead, once per job
+//   contentViewed(type, id)           fb_mobile_content_view (ViewContent), job | offer, once per item per Karachi day
+//   searched(type)                    fb_mobile_search (Search), job | brand, once per Karachi day; never the words
 // Plus, from the SDK itself: its install ping and fb_mobile_activate_app.
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -84,11 +91,18 @@ const EVENT = {
   application: (sdk) => sdk?.AppEventsLogger?.AppEvents?.SubmitApplication || "SubmitApplication",
   tutorial: (sdk) => sdk?.AppEventsLogger?.AppEvents?.CompletedTutorial || "fb_mobile_tutorial_completion",
   activate: () => "fb_mobile_activate_app",
+  // fix/meta-measurement: Meta's standard names, next to our own events (kept for continuity)
+  wishlist: (sdk) => sdk?.AppEventsLogger?.AppEvents?.AddedToWishlist || "fb_mobile_add_to_wishlist",
+  purchase: (sdk) => sdk?.AppEventsLogger?.AppEvents?.Purchased || "fb_mobile_purchase",
+  viewContent: (sdk) => sdk?.AppEventsLogger?.AppEvents?.ViewedContent || "fb_mobile_content_view",
+  search: (sdk) => sdk?.AppEventsLogger?.AppEvents?.Searched || "fb_mobile_search",
+  lead: () => "Lead", // the SDK has no Lead constant: Meta's standard name, as is
 };
 const PARAM = {
   method: (sdk) => sdk?.AppEventsLogger?.AppEventParams?.RegistrationMethod || "fb_registration_method",
   contentType: (sdk) => sdk?.AppEventsLogger?.AppEventParams?.ContentType || "fb_content_type",
   contentId: (sdk) => sdk?.AppEventsLogger?.AppEventParams?.ContentID || "fb_content_id",
+  currency: (sdk) => sdk?.AppEventsLogger?.AppEventParams?.Currency || "fb_currency",
 };
 
 // ── dependencies (tests replace them) ──
@@ -511,14 +525,16 @@ async function markSent(key) {
 }
 
 
-function send(name, params) {
+function send(name, params, value) {
   const s = sdk();
 
   if (!s?.AppEventsLogger) {
     throw new Error("Meta App Events SDK unavailable");
   }
 
-  s.AppEventsLogger.logEvent(name, params);
+  // a value only when there is a real one (Purchase: the amount saved); otherwise as before
+  if (typeof value === "number") s.AppEventsLogger.logEvent(name, value, params);
+  else s.AppEventsLogger.logEvent(name, params);
 
   // Request immediate transmission of queued events.
   s.AppEventsLogger.flush();
@@ -574,8 +590,8 @@ async function log(build, key, forUserId) {
     if (!s) return "off";
     if (!state.started) await applyState();
     if (!state.started) return "off";
-    const { name, params } = build(s);
-    send(name, params);
+    const { name, params, value } = build(s);
+    send(name, params, value);
     await markSent(fullKey);
     return "sent";
   } catch (e) {
@@ -595,6 +611,13 @@ const daily = (what) => `${what}:day:${dayKey()}`;
 // a key that says nothing about the item (confessions: not even their id)
 const randomKey = () => `${deps.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 const SOCIAL_TYPES = ["like", "comment"];
+const VIEW_TYPES = ["job", "offer"];
+const SEARCH_TYPES = ["job", "brand"];
+/** the amount saved on a redemption, in PKR, when the server sends one; otherwise null (never a made-up number) */
+export function savedValue(v) {
+  const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
+  return typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+}
 
 export const metaEvents = {
   /** account sign-up confirmed by the server */
@@ -604,12 +627,31 @@ export const metaEvents = {
     return log((s) => ({ name: EVENT.registration(s), params: { [PARAM.method(s)]: "email" } }), "registration", userId);
   },
   /** offer claim confirmed by the server */
-  offerClaimed: (offerId) =>
+  // plus Meta's standard AddToWishlist for the same claim (its own once-key: one claim = one of each)
+  offerClaimed: async (offerId) => {
     // also the student's first value moment (the pre-screen may follow)
-    markValue("offer_claimed").then(() => log((s) => ({ name: "tdc_offer_claimed", params: { [PARAM.contentType(s)]: "offer", [PARAM.contentId(s)]: id(offerId) } }), `offer:${id(offerId)}`)),
-  /** job application confirmed by the server */
-  jobApplied: (jobId) =>
-    log((s) => ({ name: EVENT.application(s), params: { [PARAM.contentType(s)]: "job", [PARAM.contentId(s)]: id(jobId) } }), `job:${id(jobId)}`),
+    await markValue("offer_claimed");
+    const out = await log((s) => ({ name: "tdc_offer_claimed", params: { [PARAM.contentType(s)]: "offer", [PARAM.contentId(s)]: id(offerId) } }), `offer:${id(offerId)}`);
+    await log((s) => ({ name: EVENT.wishlist(s), params: { [PARAM.contentType(s)]: "offer", [PARAM.contentId(s)]: id(offerId) } }), `wish:offer:${id(offerId)}`);
+    return out;
+  },
+  /** job application confirmed by the server; plus Meta's standard Lead (its own once-key) */
+  jobApplied: async (jobId) => {
+    const out = await log((s) => ({ name: EVENT.application(s), params: { [PARAM.contentType(s)]: "job", [PARAM.contentId(s)]: id(jobId) } }), `job:${id(jobId)}`);
+    await log((s) => ({ name: EVENT.lead(s), params: { [PARAM.contentType(s)]: "job", [PARAM.contentId(s)]: id(jobId) } }), `lead:job:${id(jobId)}`);
+    return out;
+  },
+  /** a job or an offer opened (the detail loaded); Meta's ViewContent, once per item per Karachi day */
+  contentViewed: async (type, itemId) => {
+    if (!VIEW_TYPES.includes(type)) return "invalid";
+    if (!itemId) return "no_id";
+    return log((s) => ({ name: EVENT.viewContent(s), params: { [PARAM.contentType(s)]: type, [PARAM.contentId(s)]: id(itemId) } }), daily(`view:${type}:${id(itemId)}`));
+  },
+  /** a job or brand search run; Meta's Search, at most once per student per Karachi day, never the words typed */
+  searched: async (type) => {
+    if (!SEARCH_TYPES.includes(type)) return "invalid";
+    return log((s) => ({ name: EVENT.search(s), params: { [PARAM.contentType(s)]: type } }), daily("search"));
+  },
   /** AI resume made: upload_parse (from a CV) or tailor (to a job) */
   aiResumeCreated: (resumeId, method) =>
     log((s) => ({ name: "tdc_ai_resume_created", params: { method: id(method) } }), `resume:${id(method)}:${id(resumeId)}`),
@@ -623,11 +665,19 @@ export const metaEvents = {
   scholarshipApplied: (programId) =>
     log((s) => ({ name: "tdc_scholarship_applied", params: { [PARAM.contentType(s)]: "scholarship", [PARAM.contentId(s)]: id(programId) } }), `scholarship:${id(programId)}`),
   /** a redemption the server recorded (brand scan or promo code); once per redemption, last 24 h only */
-  discountRedeemed: async (redemptionId, offerId, redeemedAt) => {
+  // plus Meta's standard Purchase: PKR and the amount saved when the server sends it, else no value at all
+  discountRedeemed: async (redemptionId, offerId, redeemedAt, saved) => {
     const at = new Date(redeemedAt).getTime();
     if (!redemptionId || !Number.isFinite(at) || deps.now() - at > REDEEM_MAX_AGE) return "old";
     await markValue("discount_redeemed");
-    return log((s) => ({ name: "tdc_discount_redeemed", params: { [PARAM.contentType(s)]: "offer", [PARAM.contentId(s)]: id(offerId) } }), `redeem:${id(redemptionId)}`);
+    const out = await log((s) => ({ name: "tdc_discount_redeemed", params: { [PARAM.contentType(s)]: "offer", [PARAM.contentId(s)]: id(offerId) } }), `redeem:${id(redemptionId)}`);
+    const value = savedValue(saved);
+    await log((s) => ({
+      name: EVENT.purchase(s),
+      params: { [PARAM.contentType(s)]: "offer", [PARAM.contentId(s)]: id(offerId), ...(value != null ? { [PARAM.currency(s)]: "PKR" } : {}) },
+      ...(value != null ? { value } : {}),
+    }), `purchase:${id(redemptionId)}`);
+    return out;
   },
   /** post saved by the server; no params */
   postCreated: (postId) =>
