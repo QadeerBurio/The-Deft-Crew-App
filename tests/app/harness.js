@@ -107,14 +107,31 @@ function makeReact() {
 }
 
 // opts.fallback(id): r8/r9 smoke renders only; a bare module id not in mocks → its stub (undefined = the real module)
+// opts.files: Map(absolute path → source) of files that exist only in memory (an older version of a screen, loaded
+// from git): read from here and never written into app/src, where suites running in parallel would see them
+// half-written or mid-delete (fix/flaky-under-load)
+// Babel's output for a file, reused by every loader in this process while the source is the same (fix/flaky-under-load).
+// Each loader still runs the code afresh (its own module instances), only the compile is shared. launch-smoke makes a
+// loader per screen, twice, and recompiled the app for each: 470 s alone (measured), past the 10 minutes a suite gets
+// once 6 run at once; 33 s with this.
+const compiled = new Map();
+function compile(file, source) {
+  const hit = compiled.get(file);
+  if (hit && hit.source === source) return hit.code;
+  const { code } = babel.transformSync(source, {
+    filename: file, babelrc: false, configFile: false,
+    plugins: [[reqApp.resolve("@babel/plugin-transform-react-jsx"), { runtime: "classic" }], reqApp.resolve("@babel/plugin-transform-modules-commonjs")],
+  });
+  compiled.set(file, { source, code });
+  return code;
+}
+
 function loader(mocks, opts = {}) {
   const cache = new Map();
+  const virtual = new Map([...(opts.files || new Map())].map(([p, src]) => [path.resolve(p), src]));
   const load = (file) => {
     if (cache.has(file)) return cache.get(file).exports;
-    const { code } = babel.transformSync(fs.readFileSync(file, "utf8"), {
-      filename: file, babelrc: false, configFile: false,
-      plugins: [[reqApp.resolve("@babel/plugin-transform-react-jsx"), { runtime: "classic" }], reqApp.resolve("@babel/plugin-transform-modules-commonjs")],
-    });
+    const code = compile(file, virtual.has(path.resolve(file)) ? virtual.get(path.resolve(file)) : fs.readFileSync(file, "utf8"));
     const m = new Module(file); m.filename = file;
     m.require = (id) => {
       if (id in mocks) return mocks[id];
@@ -124,6 +141,7 @@ function loader(mocks, opts = {}) {
         for (const key of Object.keys(mocks)) if (key.startsWith("/") && abs.replace(/\\/g, "/").endsWith(key)) return mocks[key];
         if (/\.json$/.test(abs)) return JSON.parse(fs.readFileSync(abs, "utf8")); // data files
         const asFile = abs.replace(/(\.js)?$/, ".js");
+        if (virtual.has(path.resolve(asFile))) return load(path.resolve(asFile));
         if (!fs.existsSync(asFile) && fs.existsSync(path.join(abs, "index.js"))) return load(path.join(abs, "index.js")); // a folder import (../ui)
         return load(require.resolve(asFile));
       }
