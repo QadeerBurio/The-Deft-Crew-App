@@ -18,6 +18,7 @@
       "associatedDomains": ["applinks:go.gettdc.pk"],
       "bundleIdentifier": "com.aqkhan110.tdc",
       "infoPlist": {
+        "NSCameraUsageDescription": "tdc uses the camera to scan a brand's QR at the counter.",
         "NSMicrophoneUsageDescription": "TDC uses the microphone to record and send voice messages in chats.",
         "NSLocationWhenInUseUsageDescription": "tdc uses your location to show deals near you.",
         "NSPhotoLibraryUsageDescription": "TDC uses your photo library so you can select photos to upload to your profile and share with other users.",
@@ -92,6 +93,12 @@
     },
     "plugins": [
       "@react-native-community/datetimepicker",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "tdc uses the camera to scan a brand's QR at the counter."
+        }
+      ],
       [
         "expo-notifications",
         {
