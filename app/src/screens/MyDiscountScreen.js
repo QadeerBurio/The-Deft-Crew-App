@@ -29,6 +29,7 @@ import { ScreenHeader, SkeletonBlock } from '../ui';
 import * as Haptics from 'expo-haptics';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Camera, CameraView } from 'expo-camera';
+import CameraAccess, { COUNTER_QR_REASON } from '../components/CameraAccess';
 import axios from 'axios';
 import api, {
   notifyOfferUnclaimed,
@@ -758,7 +759,9 @@ DiscountCard.displayName = 'DiscountCard';
 
 // ==================== QR SCANNER MODAL ====================
 const QRScannerModal = React.memo(({ visible, onClose, onScanComplete, offer }) => {
-  const [hasPermission, setHasPermission] = useState(null);
+  // expo-camera's answer ({ granted, canAskAgain }); null while asking (fix/camera-permission)
+  const [cameraPermission, setCameraPermission] = useState(null);
+  const hasPermission = cameraPermission ? cameraPermission.granted : null;
   const [scanned, setScanned] = useState(false);
   const [loading, setLoading] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
@@ -770,11 +773,11 @@ const QRScannerModal = React.memo(({ visible, onClose, onScanComplete, offer }) 
     const getCameraPermissions = async () => {
       if (visible) {
         try {
-          const { status } = await Camera.requestCameraPermissionsAsync();
-          if (isMounted.current) setHasPermission(status === 'granted');
+          const answer = await Camera.requestCameraPermissionsAsync();
+          if (isMounted.current) setCameraPermission(answer);
         } catch (error) {
           console.error('Camera permission error:', error);
-          if (isMounted.current) setHasPermission(false);
+          if (isMounted.current) setCameraPermission({ granted: false, status: 'denied', canAskAgain: false });
         }
       }
     };
@@ -880,6 +883,23 @@ const QRScannerModal = React.memo(({ visible, onClose, onScanComplete, offer }) 
     }
   }, [scanned, loading, offer, user, token, onScanComplete, onClose]);
 
+  const askCameraAgain = useCallback(async () => {
+    try {
+      const answer = await Camera.requestCameraPermissionsAsync();
+      if (isMounted.current) setCameraPermission(answer);
+    } catch {
+      // the camera block keeps showing "Open Settings"; the student can still close the scanner
+    }
+  }, []);
+  const recheckCamera = useCallback(async () => {
+    try {
+      const answer = await Camera.getCameraPermissionsAsync();
+      if (isMounted.current) setCameraPermission(answer);
+    } catch {
+      // read again on the next return to the app; until then the block stays as it is
+    }
+  }, []);
+
   const toggleTorch = () => {
     soundTap();
     setTorchOn(!torchOn);
@@ -917,16 +937,7 @@ const QRScannerModal = React.memo(({ visible, onClose, onScanComplete, offer }) 
                 <Ionicons name="close" size={24} color={T.white} />
               </TouchableOpacity>
             </View>
-            <View style={styles.scannerPermissionContainer}>
-              <Ionicons name="camera-off" size={48} color={T.white} />
-              <Text style={styles.scannerPermissionText}>camera access is off</Text>
-              <Text style={styles.scannerPermissionSubtext}>
-                turn on camera access in your phone settings to scan qr codes.
-              </Text>
-              <TouchableOpacity style={styles.scannerPermissionButton} onPress={onClose}>
-                <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.scannerPermissionButtonText}>close</Text>
-              </TouchableOpacity>
-            </View>
+            <CameraAccess permission={cameraPermission} onAllow={askCameraAgain} onRecheck={recheckCamera} reason={COUNTER_QR_REASON} dark />
           </View>
         </View>
       </Modal>
@@ -2425,9 +2436,6 @@ const styles = StyleSheet.create({
   scannerFooterText: { fontFamily: F.body, fontSize: 12.5, color: T.onInkMuted, textAlign: 'center' },
   scannerPermissionContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 10 },
   scannerPermissionText: { fontFamily: F.bodyBold, fontSize: 16, color: T.white, textAlign: 'center' },
-  scannerPermissionSubtext: { fontFamily: F.body, fontSize: 14, color: T.onInkMuted, textAlign: 'center' },
-  scannerPermissionButton: { marginTop: 8, height: 48, paddingHorizontal: 24, borderRadius: 24, backgroundColor: T.white, justifyContent: 'center' },
-  scannerPermissionButtonText: { fontFamily: F.bodyBold, fontSize: 15, color: T.ink },
 
   // Use now modal
   modalHeaderGradient: { borderRadius: 22, padding: 18, marginTop: 8 },

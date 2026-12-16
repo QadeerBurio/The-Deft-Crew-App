@@ -31,6 +31,7 @@ import { useEngagement } from '../hooks/useEngagement';
 import { success as hapticSuccess, warn, pop } from '../utils/haptics';
 
 import { CameraView, useCameraPermissions } from "expo-camera";
+import CameraAccess, { EVENT_QR_REASON, COUNTER_QR_REASON } from "../../components/CameraAccess";
 import { color as T, font as F, MAX_FONT_SCALE } from "../../theme/tokens";
 import { ScreenHeader, HeaderIconButton } from "../../ui";
 import { brandLogoUrl, fixLegacyImageUrl, imageUrl } from "../../utils/imageUrl";
@@ -241,7 +242,7 @@ export default function RewardsScreen() {
   const [brandCredential, setBrandCredential] = useState(null);
   const [unlock, setUnlock] = useState(null);
   const [unlockCode, setUnlockCode] = useState('');
-  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const [cameraPermission, requestCameraPermission, recheckCameraPermission] = useCameraPermissions();
   const scannedUnlock = useRef(false);
   const [brandReward, setBrandReward] = useState(null);
   const [showAllModal, setShowAllModal] = useState(false);
@@ -919,9 +920,7 @@ https://go.gettdc.pk` });
                 }
                 onRedeem(reward, undefined, data);
               }} />
-          ) : <TouchableOpacity style={R.walletPrimary} accessibilityRole="button" onPress={requestCameraPermission}>
-            <Text style={R.savedTitle}>Allow camera access</Text>
-          </TouchableOpacity>)}
+          ) : <CameraAccess permission={cameraPermission} onAllow={requestCameraPermission} onRecheck={recheckCameraPermission} reason={EVENT_QR_REASON} />)}
         </SafeAreaView>
       </Modal>
       <Modal visible={!!unlock} animationType="slide" onRequestClose={() => setUnlock(null)} presentationStyle="pageSheet">
@@ -935,9 +934,7 @@ https://go.gettdc.pk` });
                   scannedUnlock.current = true;
                   onRedeem(unlock.reward, unlock.brand, data);
                 }} />
-            ) : <TouchableOpacity style={R.savedCopy} onPress={requestCameraPermission} accessibilityRole="button">
-              <Text style={R.savedTitle}>Allow camera access</Text>
-            </TouchableOpacity>
+            ) : <CameraAccess permission={cameraPermission} onAllow={requestCameraPermission} onRecheck={recheckCameraPermission} reason={EVENT_QR_REASON} />
           ) : unlock && (
             <View style={R.savedList}>
               <TextInput value={unlockCode} onChangeText={setUnlockCode} autoCapitalize="characters" autoCorrect={false} maxLength={40}
@@ -1004,9 +1001,7 @@ https://go.gettdc.pk` });
                       Alert.alert('Could not send the voucher', plainError(error, 'Ask staff for a fresh counter QR.'));
                     }
                   }} />
-              ) : <TouchableOpacity style={R.walletPrimary} accessibilityRole="button" onPress={requestCameraPermission}>
-                <Text style={R.savedTitle}>Allow camera access</Text>
-              </TouchableOpacity>}
+              ) : <CameraAccess permission={cameraPermission} onAllow={requestCameraPermission} onRecheck={recheckCameraPermission} reason={COUNTER_QR_REASON} />}
               <TouchableOpacity style={R.walletPrimary} accessibilityRole="button" onPress={() => setCounterClaim(null)}>
                 <Text style={R.savedTitle}>Close scanner</Text>
               </TouchableOpacity>
