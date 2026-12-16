@@ -8,7 +8,7 @@
 const path = require("path");
 const fs = require("fs");
 const Module = require("module");
-const APP = require("../paths").APP;
+const { APP, SERVER } = require("../paths");
 const reqApp = Module.createRequire(path.join(APP, "package.json"));
 const babel = reqApp("@babel/core");
 let failed = 0, passed = 0;
@@ -205,6 +205,13 @@ const clean = () => events.every((e) => Object.entries(e.params || {}).every(([k
   ok(/if \(searchQuery\.trim\(\)\.length < 2\) return undefined;\s*\n\s*const t = setTimeout\(\(\) => \{ try \{ Promise\.resolve\(metaEvents\.searched\("brand"\)\)/.test(brands), "Brands: Search 800 ms after typing stops (2+ letters)");
   ok(!/searched\([^)]*search(Query)?\b/.test(career + brands), "the words typed are never passed to Meta");
   ok(/discountRedeemed\(r\?\.redemptionId, r\?\.offerId, r\?\.redeemedAt, r\?\.savedAmount\)/.test(src("app/src/analytics/metaRedemptions.js")), "metaRedemptions passes savedAmount (only what the server sends)");
+
+  console.log("── the server sends savedAmount (feat/redemption-saved-amount): the field this app reads");
+  const route = fs.readFileSync(path.join(SERVER, "routes/offer.routes.js"), "utf8");
+  const mine = route.slice(route.indexOf('router.get("/my-redemptions"'), route.indexOf("// REPORT: Brand's list"));
+  ok(/redemptions\.savedAmount/.test(mine) && /\.select\("redemptionId offerId redeemedAt savedAmount"\)/.test(mine), "my-redemptions reads the stored saving (offers and the archive)");
+  ok(/const savedOf = \(v\) => \(typeof v === "number" && Number\.isFinite\(v\) && v > 0 \? \{ savedAmount: /.test(route) && (mine.match(/\.\.\.savedOf\(r\.savedAmount\)/g) || []).length === 2, "…and sends it as savedAmount, a positive number only (else no field)");
+  ok(!/billAmount/.test(mine.replace(/\/\/[^\n]*/g, "")), "…never the bill");
 
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
