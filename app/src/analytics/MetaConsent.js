@@ -8,6 +8,10 @@
 // redeemed). On iPhone, Apple's tracking prompt follows "continue" (never "not now"); on Android "continue" is the
 // opt-in. No pressure: "not now" closes it, the app isn't blocked, nothing is given for allowing, and it isn't asked
 // again (Settings → privacy can change it).
+// feat/meta-sheet-ab (flag metaSheetEarlyV1, off = exactly the above): students whose account was made on this phone are
+// split 50/50 by their account id (metaSheetAb.js). A: the rule above. B: the same sheet on Home ~1.5 s after the
+// onboarding tour ends or is skipped, without waiting for value. Shown / yes / not now are counted for tdc (counts only,
+// never to Meta). Everything else is the same for both.
 import React, { useContext, useEffect, useState } from "react";
 import { AppState, Platform, View, Text, StyleSheet } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -21,6 +25,9 @@ import {
 } from "./metaEvents";
 import { checkRedemptions } from "./metaRedemptions";
 import { reportMetaBuild } from "./metaBuildReport";
+import { useSheetTest, reportSheet } from "./metaSheetAb";
+
+export const EARLY_DELAY_MS = 1500; // group B: after the tour ends (or is skipped), on Home
 
 // the app tour's own key: "pending" from a fresh install until it's finished or skipped (TourProvider.js)
 const TOUR_DEVICE_KEY = "@tdc_tour_device_v1_done";
@@ -51,7 +58,8 @@ export function useMetaConsent() {
   };
 }
 
-function useOnboardingDone(userId) {
+// nudge: anything that changes when the tour may have just ended (checked at once, not at the next 4 s)
+function useOnboardingDone(userId, nudge) {
   const [done, setDone] = useState(false);
   useEffect(() => {
     let live = true;
@@ -62,7 +70,7 @@ function useOnboardingDone(userId) {
     check();
     const t = setInterval(check, 4000); // the tour finishing writes the key; checked again shortly after
     return () => { live = false; clearInterval(t); };
-  }, [userId]);
+  }, [userId, nudge]);
   return done;
 }
 
@@ -71,7 +79,17 @@ export default function MetaEventsHost() {
   const userId = !isGuest && token ? user?._id || user?.id || null : null;
   useMetaConsent(); // re-render on every change
   const [ready, setReady] = useState(false);
-  const onboardingDone = useOnboardingDone(userId);
+  const test = useSheetTest(userId); // { group: null | "A" | "B", tourRunning, homeReady }
+  const early = test.group === "B";
+  const onboardingDone = useOnboardingDone(userId, test.tourRunning);
+  // group B: on Home, the tour over, then EARLY_DELAY_MS
+  const homeNow = early && onboardingDone && !test.tourRunning && test.homeReady;
+  const [earlyReady, setEarlyReady] = useState(false);
+  useEffect(() => {
+    if (!homeNow) return undefined; // not in group B, or not yet on Home with the tour over: nothing to time
+    const t = setTimeout(() => setEarlyReady(true), EARLY_DELAY_MS);
+    return () => { clearTimeout(t); setEarlyReady(false); }; // left Home / tour again: the ~1.5 s start over
+  }, [homeNow]);
 
   // the student whose choices apply (email / phone only for advanced matching, used only with identifiers allowed)
   useEffect(() => {
@@ -100,7 +118,13 @@ export default function MetaEventsHost() {
     return () => clearTimeout(t);
   }, [userId]);
 
-  const visible = !!userId && ready && shouldShowPrescreen({ onboardingDone });
+  const visible = !!userId && ready && (early ? homeNow && earlyReady && shouldShowPrescreen({ onboardingDone, early: true }) : shouldShowPrescreen({ onboardingDone }));
+  // the test's counts (only students in it; once each)
+  useEffect(() => { if (visible && test.group) reportSheet("shown", userId); }, [visible, test.group, userId]);
+  const answer = (yes) => {
+    if (test.group) reportSheet(yes ? "yes" : "not_now", userId);
+    return yes ? continuePrescreen() : setIdsChoice(false);
+  };
   // the onboarding tour waits while this sheet is up
   useEffect(() => {
     if (!visible) return undefined;
@@ -109,13 +133,13 @@ export default function MetaEventsHost() {
   }, [visible]);
 
   return (
-    <Sheet visible={visible} onClose={() => setIdsChoice(false)} title={PRESCREEN_TEXT} scroll={false}>
+    <Sheet visible={visible} onClose={() => answer(false)} title={PRESCREEN_TEXT} scroll={false}>
       <View>
         <Text style={styles.body} maxFontSizeMultiplier={MAX_FONT_SCALE}>
           {Platform.OS === "ios" ? "next, your iPhone will ask. you can change this any time in settings → privacy." : "you can change this any time in settings → privacy."}
         </Text>
-        <Button title="continue" variant="accent" onPress={continuePrescreen} style={styles.btn} accessibilityLabel="continue" />
-        <Button title="not now" variant="ghost" onPress={() => setIdsChoice(false)} accessibilityLabel="not now" />
+        <Button title="continue" variant="accent" onPress={() => answer(true)} style={styles.btn} accessibilityLabel="continue" />
+        <Button title="not now" variant="ghost" onPress={() => answer(false)} accessibilityLabel="not now" />
       </View>
     </Sheet>
   );

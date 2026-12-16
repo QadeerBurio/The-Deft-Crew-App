@@ -66,6 +66,8 @@ const MOCKS = {
   "./metaEvents": fakeMeta,
   "./metaRedemptions": { checkRedemptions: async () => { meta.redemptionChecks++; return 0; } },
   "./metaBuildReport": { reportMetaBuild: async () => { meta.buildReports = (meta.buildReports || 0) + 1; return "sent"; } },
+  // feat/meta-sheet-ab: not in the test (flag off): the sheet exactly as before, nothing counted
+  "./metaSheetAb": { useSheetTest: () => ({ group: null, tourRunning: false, homeReady: false }), reportSheet: async () => { meta.abReports = (meta.abReports || 0) + 1; return "skipped"; } },
 };
 const file = path.join(SRC, "analytics/MetaConsent.js");
 const { code } = babel.transformSync(fs.readFileSync(file, "utf8"), { filename: file, babelrc: false, configFile: false, plugins: [[reqApp.resolve("@babel/plugin-transform-react-jsx"), { runtime: "classic" }], reqApp.resolve("@babel/plugin-transform-modules-commonjs")] });

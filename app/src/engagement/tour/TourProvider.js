@@ -172,6 +172,8 @@ export function TourProvider({ children }) {
     unregisterTarget,
     getTargets,
     setHomeLoaded,
+    // feat/meta-sheet-ab: Home is focused and loaded (the early Meta sheet waits for it)
+    homeReady,
   };
 
   return <TourContext.Provider value={value}>{children}</TourContext.Provider>;
