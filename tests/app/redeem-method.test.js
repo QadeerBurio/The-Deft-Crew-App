@@ -20,10 +20,10 @@ ok(m.offerRedeemsBy({ isInStore: true, isOnline: true }) === "Redeems by: QR at 
 console.log("── rewards screen");
 const rewards = fs.readFileSync(path.join(H.SRC, "engagement", "screens", "RewardsScreen.js"), "utf8").replace(/\r/g, "");
 ok(/\{r\.title\}<\/Text>\n\s+<Text style=\{R\.savedText\} maxFontSizeMultiplier=\{MAX_FONT_SCALE\}>\{rewardRedeemsBy\(r\)\}<\/Text>/.test(rewards), "every reward in the list says how it is redeemed (under its title)");
-ok(rewards.includes("{active ? (qrOnly ? 'Scan at counter' : 'Show code') : status}"), "a held QR voucher says \"Scan at counter\"; a code says \"Show code\"");
+ok(rewards.includes("{active ? (canScan && canShowCode ? 'Scan or show code' : canScan ? 'Scan at counter' : 'Show code') : status}"), "a held QR voucher says \"Scan at counter\"; a code says \"Show code\" (both: \"Scan or show code\", feat/redeem-methods)");
 ok(!rewards.includes("Ready to show"), "\"Ready to show\" is gone");
 ok(/<Text style=\{R\.savedText\}>\{rewardRedeemsBy\(item\)\}<\/Text>/.test(rewards), "every saved code says how it is redeemed");
-ok(rewards.includes("const qrOnly = item.snapshot?.voucher?.version === 2;"), "which button a saved code shows (scan vs code) is decided exactly as before");
+ok(rewards.includes("const methods = rewardRedeemMethods(item);"), "which buttons a saved code shows follows its methods (for an older code: as before, tests/app/redeem-methods.test.js)");
 
 console.log("── offers");
 const discounts = fs.readFileSync(path.join(H.SRC, "screens", "MyDiscountScreen.js"), "utf8");

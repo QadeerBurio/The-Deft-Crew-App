@@ -7,7 +7,13 @@ export const REDEEM_LABELS = { qr: 'QR at counter', code: 'Promo code' };
 export const rewardRedeemMethod = (r) => r?.redeemMethod
   || (Number((r?.snapshot?.voucher ?? r?.voucher)?.version) === 2 || r?.voucherCampaign ? 'qr' : 'code');
 
-export const rewardRedeemsBy = (r) => `Redeems by: ${REDEEM_LABELS[rewardRedeemMethod(r)]}`;
+// one or both (feat/redeem-methods): the server's redeemMethods; an older server sends only redeemMethod, and older
+// codes none: then it is the single method above
+export const rewardRedeemMethods = (r) => (Array.isArray(r?.redeemMethods) && r.redeemMethods.length
+  ? ['qr', 'code'].filter((m) => r.redeemMethods.includes(m))
+  : [rewardRedeemMethod(r)]);
+
+export const rewardRedeemsBy = (r) => `Redeems by: ${rewardRedeemMethods(r).map((m) => REDEEM_LABELS[m]).join(' · ')}`;
 
 export const offerRedeemMethods = (o) => [o?.isInStore && 'qr', o?.isOnline && 'code'].filter(Boolean);
 
