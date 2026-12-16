@@ -81,6 +81,7 @@ import useMySavings from '../hooks/useMySavings';
 import { claimedBrands } from '../utils/claimedBrands';
 import LoyaltyVisits from '../components/LoyaltyVisits';
 import { plainError, plainText } from "../utils/plainError";
+import { offerRedeemsBy, offerRedeemMethods, REDEEM_LABELS } from '../utils/redeemMethod';
 import { copyToClipboard } from '../utils/clipboard';
 import { metaEvents } from '../analytics/metaEvents';
 import { pushMoment } from '../push/pushAsk';
@@ -584,7 +585,7 @@ const DiscountCard = React.memo(({
     if (item?.isOnline) {
       return hasActivePromo ? 'promo code ready.' : `get your student code for ${item?.brand?.name || 'this brand'}.`;
     }
-    if (item?.isInStore) return 'ready to save. show this in-store.';
+    if (item?.isInStore) return 'ready to save. scan the QR at the counter.';
     return item?.description || 'tap to view details.';
   };
 
@@ -644,7 +645,7 @@ const DiscountCard = React.memo(({
               <View style={styles.cardHeader}>
                 <View style={styles.cardCategory}>
                   <Ionicons name={theme.icon} size={12} color={T.yellow} />
-                  <Text style={styles.cardCategoryText}>{item?.isOnline ? 'online' : item?.isInStore ? 'in-store' : 'offer'}</Text>
+                  <Text style={styles.cardCategoryText}>{offerRedeemMethods(item).map((m) => REDEEM_LABELS[m]).join(' · ') || 'offer'}</Text>
                 </View>
                 <View style={styles.cardFlipIndicator}>
                   <Ionicons name="sync-outline" size={14} color={T.onInkMuted} />
@@ -1068,7 +1069,7 @@ const UseNowModal = React.memo(({ visible, onClose, item }) => {
             <View style={styles.modalTitleSection}>
               <Text style={styles.modalTitle} accessibilityRole="header" maxFontSizeMultiplier={MAX_FONT_SCALE}>{item?.title || 'special offer'}</Text>
               <Text style={styles.modalSubtitle}>
-                {item?.isOnline ? 'online discount' : item?.isInStore ? 'in-store discount' : ''}
+                {offerRedeemsBy(item)}
               </Text>
               <Text style={[styles.modalSubtitle, { marginTop: 4 }]}>
                 {item?.description || 'redeem your discount today.'}

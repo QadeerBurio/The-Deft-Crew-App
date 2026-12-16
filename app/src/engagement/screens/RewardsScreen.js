@@ -37,6 +37,7 @@ import { ScreenHeader, HeaderIconButton } from "../../ui";
 import { brandLogoUrl, fixLegacyImageUrl, imageUrl } from "../../utils/imageUrl";
 import { copyToClipboard } from "../../utils/clipboard";
 import { plainError } from "../../utils/plainError";
+import { rewardRedeemsBy } from "../../utils/redeemMethod";
 const GOLD = T.yellow;
 const BLACK = T.ink;
 const WHITE = T.white;
@@ -768,6 +769,7 @@ https://go.gettdc.pk` });
                     <Text style={R.perkBrand} numberOfLines={1}>{rewardBrandLabel(r)}</Text>
                     {r.personal && <Text style={R.perkPersonal}>Just for you</Text>}
                     <Text style={R.perkTitle} numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE}>{r.title}</Text>
+                    <Text style={R.savedText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{rewardRedeemsBy(r)}</Text>
                     {!!r.voucher && <Text style={R.savedText}>{voucherTerms(r.voucher)}</Text>}
                     {!!r.benefit && <Text style={R.savedText} numberOfLines={2}>{benefitLabel(r.benefit)}</Text>}
                     <View style={R.perkMeta}>
@@ -1075,9 +1077,10 @@ https://go.gettdc.pk` });
                   <View style={R.savedCardHeading}>
                     <Text style={R.savedTitle}>{item.snapshot?.title || item.reward?.title || 'Reward'}</Text>
                     <View style={[R.statusPill, !active && R.savedInactive]}>
-                      <Text style={R.statusText}>{active ? 'Ready to show' : status}</Text>
+                      <Text style={R.statusText}>{active ? (qrOnly ? 'Scan at counter' : 'Show code') : status}</Text>
                     </View>
                   </View>
+                  <Text style={R.savedText}>{rewardRedeemsBy(item)}</Text>
                   {!!(item.rewardBrand?.brandName || item.rewardBrand?.name) && <Text style={R.savedText}>{item.rewardBrand.brandName || item.rewardBrand.name}</Text>}
                   {!!benefitLabel(item.snapshot?.benefit) && <Text style={R.savedText}>{benefitLabel(item.snapshot.benefit)}</Text>}
                   {!!item.snapshot?.voucher && <Text style={R.savedText}>{voucherTerms(item.snapshot.voucher)}</Text>}
