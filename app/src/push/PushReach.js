@@ -22,6 +22,7 @@ import { isGoalsSheetOpen } from "../screens/home/GoalsSheet";
 import { reachMoment } from "./pushAsk";
 import * as reach from "./reach";
 import { tokenIfAllowed } from "./reachToken";
+import * as afterOnboarding from "../onboarding/afterOnboarding"; // feat/ambassador-popup: the first sheet after onboarding
 
 const WELCOME_FIRST_CHECK_MS = 3000;
 const WELCOME_EVERY_MS = 2000;
@@ -35,6 +36,12 @@ export default function PushReach() {
   tourRef.current = tour;
   const accountId = String(user?._id || user?.id || "");
   const active = on && !!token && !isGuest && !!accountId && (user?.role || "student") === "student";
+  // feat/ambassador-popup: the welcome ask is the queue's first slot; flag off (known) or not a student: not needed
+  const flagKnown = on === true || on === false;
+  useEffect(() => {
+    afterOnboarding.reset(accountId || null); // the queue belongs to this account (no-op when unchanged)
+    if (flagKnown && !active) afterOnboarding.settle("push");
+  }, [flagKnown, active, accountId]);
 
   // sync on every open
   useEffect(() => {
@@ -71,6 +78,7 @@ export default function PushReach() {
     if (!active) return undefined;
     let cancelled = false; let timer = null; let clear = 0;
     const started = Date.now();
+    afterOnboarding.reopen("push"); // settled while the flag was off / unknown: needed again (if nothing after it began)
     const check = async () => {
       if (cancelled || Date.now() - started > WELCOME_GIVE_UP_MS) return;
       const t = tourRef.current;
@@ -78,13 +86,19 @@ export default function PushReach() {
       clear = ready ? clear + 1 : 0;
       if (clear >= 2) {
         const st = await reach.readState();
-        if (!cancelled && st.asks === 0) await reachMoment("welcome");
+        if (cancelled) return;
+        if (st.asks !== 0) { afterOnboarding.settle("push"); return; } // asked before on this phone: not needed
+        if (!afterOnboarding.begin("push")) { clear = 0; timer = setTimeout(check, WELCOME_EVERY_MS); return; } // another sheet first
+        const shown = await reachMoment("welcome");
+        if (!shown) afterOnboarding.end("push"); // allowed already, or not due: the next sheet may go
         return;
       }
       timer = setTimeout(check, WELCOME_EVERY_MS);
     };
     timer = setTimeout(check, WELCOME_FIRST_CHECK_MS);
-    return () => { cancelled = true; clearTimeout(timer); };
+    // never asked within the 5 minutes (left the app, Home never shown): the next sheets aren't kept waiting
+    const giveUp = setTimeout(() => afterOnboarding.settle("push"), WELCOME_GIVE_UP_MS + 1000);
+    return () => { cancelled = true; clearTimeout(timer); clearTimeout(giveUp); };
   }, [active, accountId]);
 
   return null;

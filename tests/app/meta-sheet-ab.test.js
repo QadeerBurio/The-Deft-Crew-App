@@ -150,6 +150,9 @@ const Host = compile("app/src/analytics/MetaConsent.js", {
   "./metaRedemptions": { checkRedemptions: async () => 0 },
   "./metaBuildReport": { reportMetaBuild: async () => "sent" },
   "./metaSheetAb": AB,
+  // feat/ambassador-popup: the after-onboarding queue (its own test: ambassador-popup.test.js); here it never blocks
+  "../api/appFlags": { knownFlag: (n) => (n in flags ? flags[n] : null), subscribeFlags: (fn) => { flagSubs.add(fn); return () => flagSubs.delete(fn); } },
+  "../onboarding/afterOnboarding": { subscribe: () => () => {}, begin: () => true, end() {}, cancel() {}, settle() {}, reset() {}, state: () => "waiting", showingNow: () => null },
 }, true);
 const sheet = (t) => all(t, (n) => n.type === "Sheet")[0];
 const btn = (t, title) => all(t, (n) => n.type === "Button" && n.props.title === title)[0];

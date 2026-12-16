@@ -67,7 +67,10 @@ const MOCKS = {
   "./metaRedemptions": { checkRedemptions: async () => { meta.redemptionChecks++; return 0; } },
   "./metaBuildReport": { reportMetaBuild: async () => { meta.buildReports = (meta.buildReports || 0) + 1; return "sent"; } },
   // feat/meta-sheet-ab: not in the test (flag off): the sheet exactly as before, nothing counted
-  "./metaSheetAb": { useSheetTest: () => ({ group: null, tourRunning: false, homeReady: false }), reportSheet: async () => { meta.abReports = (meta.abReports || 0) + 1; return "skipped"; } },
+  "./metaSheetAb": { useSheetTest: () => ({ group: null, tourRunning: false, homeReady: false }), reportSheet: async () => { meta.abReports = (meta.abReports || 0) + 1; return "skipped"; }, testGroup: async () => null, FLAG: "metaSheetEarlyV1" },
+  // feat/ambassador-popup: the after-onboarding queue (its own test: ambassador-popup.test.js); here it never blocks
+  "../api/appFlags": { knownFlag: () => null, subscribeFlags: () => () => {} },
+  "../onboarding/afterOnboarding": { subscribe: () => () => {}, begin: () => true, end() {}, cancel() {}, settle() {}, reset() {}, state: () => "waiting", showingNow: () => null },
 };
 const file = path.join(SRC, "analytics/MetaConsent.js");
 const { code } = babel.transformSync(fs.readFileSync(file, "utf8"), { filename: file, babelrc: false, configFile: false, plugins: [[reqApp.resolve("@babel/plugin-transform-react-jsx"), { runtime: "classic" }], reqApp.resolve("@babel/plugin-transform-modules-commonjs")] });

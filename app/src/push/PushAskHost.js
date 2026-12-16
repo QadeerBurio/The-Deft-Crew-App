@@ -14,6 +14,7 @@ import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { registerForPushNotificationsAsync, savePushTokenToServer } from "../utils/pushNotifications";
 import { holdTour, releaseTour } from "../engagement/tour/tourGate";
 import { onPushAsk, answer, answerReach } from "./pushAsk";
+import * as afterOnboarding from "../onboarding/afterOnboarding"; // feat/ambassador-popup
 
 export default function PushAskHost() {
   const [ask, setAsk] = useState(null); // { kind, reason }
@@ -43,6 +44,7 @@ export default function PushAskHost() {
       releaseTour("push-permission");
       setBusy(false);
       setAsk(null);
+      if (afterOnboarding.showingNow() === "push") afterOnboarding.end("push"); // the next sheet may go
     }
   };
 
