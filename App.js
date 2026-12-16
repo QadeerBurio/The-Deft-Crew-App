@@ -69,6 +69,7 @@ import LowDataImagesHost from "./app/src/lib/lowDataImages"; // Q-3i (flag lowDa
 import QueryPersistHost from "./app/src/lib/persistedQueries"; // Q-3c (flag persistCache)
 import TabletFrame from "./app/src/ui/TabletFrame"; // Q-4 (flag tabletLayout)
 import AmbassadorInviteHost from "./app/src/crew/AmbassadorInviteHost";
+import AmbassadorPopupHost from "./app/src/crew/AmbassadorPopupHost"; // feat/ambassador-popup (ambassadorPopupV1)
 import AppAlertHost, { installAppAlert } from "./app/src/components/AppAlert";
 import ErrorBoundary from "./app/src/ui/ErrorBoundary"; // fix/app-batch1
 
@@ -413,6 +414,8 @@ function AppContent() {
             <PushReach />
             {/* P2-1: "be a tdc ambassador?" after a good moment (ambassadorV2; the server decides) */}
             <AmbassadorInviteHost />
+            {/* feat/ambassador-popup: once, for a new student on this phone, after the tour and the permission asks */}
+            <AmbassadorPopupHost />
 
             <CelebrationHost />
             <TourOverlay />

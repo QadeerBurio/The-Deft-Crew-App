@@ -25,7 +25,9 @@ import {
 } from "./metaEvents";
 import { checkRedemptions } from "./metaRedemptions";
 import { reportMetaBuild } from "./metaBuildReport";
-import { useSheetTest, reportSheet } from "./metaSheetAb";
+import { useSheetTest, reportSheet, testGroup, FLAG as SHEET_FLAG } from "./metaSheetAb";
+import { knownFlag, subscribeFlags } from "../api/appFlags";
+import * as afterOnboarding from "../onboarding/afterOnboarding"; // feat/ambassador-popup: one sheet at a time, in order
 
 export const EARLY_DELAY_MS = 1500; // group B: after the tour ends (or is skipped), on Home
 
@@ -118,11 +120,43 @@ export default function MetaEventsHost() {
     return () => clearTimeout(t);
   }, [userId]);
 
-  const visible = !!userId && ready && (early ? homeNow && earlyReady && shouldShowPrescreen({ onboardingDone, early: true }) : shouldShowPrescreen({ onboardingDone }));
+  // feat/ambassador-popup: the early sheet is the queue's 2nd slot (after the push ask); it shows only once the queue
+  // gives it the screen. The later sheet (group A, after value) never shows while a queued sheet is up.
+  const [queueTick, setQueueTick] = useState(0);
+  useEffect(() => afterOnboarding.subscribe(() => setQueueTick((n) => n + 1)), []);
+  const [claimed, setClaimed] = useState(false);
+  const earlyWanted = !!userId && ready && early && homeNow && earlyReady && shouldShowPrescreen({ onboardingDone, early: true });
+  useEffect(() => {
+    if (!earlyWanted || claimed) return undefined;
+    const tryNow = () => { if (afterOnboarding.begin("meta")) setClaimed(true); };
+    tryNow();
+    const t = setInterval(tryNow, 500);
+    return () => clearInterval(t);
+  }, [earlyWanted, claimed, queueTick]);
+  // claimed but it can't show any more (left Home, the tour again) before an answer: back to waiting
+  useEffect(() => {
+    if (claimed && !earlyWanted && afterOnboarding.state("meta") === "showing") { setClaimed(false); afterOnboarding.cancel("meta"); }
+  }, [claimed, earlyWanted]);
+  // not shown right after the tour for this student (group A, not in the test, answered already): the slot isn't needed
+  const [flagTick, setFlagTick] = useState(0);
+  useEffect(() => subscribeFlags(() => setFlagTick((n) => n + 1)), []);
+  useEffect(() => {
+    if (!userId || !ready || knownFlag(SHEET_FLAG) === null) return undefined;
+    let live = true;
+    afterOnboarding.reset(userId);
+    testGroup(userId).then((g) => {
+      if (live && (g !== "B" || !shouldShowPrescreen({ onboardingDone: true, early: true }))) afterOnboarding.settle("meta");
+    }).catch(() => { if (live) afterOnboarding.settle("meta"); });
+    return () => { live = false; };
+  }, [userId, ready, flagTick]);
+  const queueFree = !afterOnboarding.showingNow() || afterOnboarding.showingNow() === "meta";
+  void queueTick;
+  const visible = !!userId && ready && (early ? earlyWanted && claimed : queueFree && shouldShowPrescreen({ onboardingDone }));
   // the test's counts (only students in it; once each)
   useEffect(() => { if (visible && test.group) reportSheet("shown", userId); }, [visible, test.group, userId]);
   const answer = (yes) => {
     if (test.group) reportSheet(yes ? "yes" : "not_now", userId);
+    if (claimed) { setClaimed(false); afterOnboarding.end("meta"); } // the next sheet may go
     return yes ? continuePrescreen() : setIdsChoice(false);
   };
   // the onboarding tour waits while this sheet is up

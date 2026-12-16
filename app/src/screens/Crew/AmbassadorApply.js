@@ -18,7 +18,13 @@ import { WHY_CHIPS, myApplication, sendApplication, applicationBody, readDraft, 
 
 const EMPTY = { why: "", whyChips: [], groups: "", handle: "" };
 
-export default function AmbassadorApply({ navigation }) {
+export default function AmbassadorApply({ navigation, route }) {
+  // feat/ambassador-popup: opened from the new-student popup → counted once as "application started" (counts only)
+  useEffect(() => {
+    if (route?.params?.from !== "ambassador-popup") return;
+    const m = require("../../api/api");
+    (m.default || m).post("/crew/popup", { event: "started" }).catch(() => {});
+  }, [route?.params?.from]);
   const { user } = useContext(AuthContext) || {};
   const userId = user?._id || user?.id || null;
   const [st, setSt] = useState(undefined); // undefined: loading
