@@ -40,7 +40,7 @@ import { ScreenHeader, HeaderIconButton } from "../../ui";
 import { brandLogoUrl, fixLegacyImageUrl, imageUrl } from "../../utils/imageUrl";
 import { copyToClipboard } from "../../utils/clipboard";
 import { plainError } from "../../utils/plainError";
-import { rewardRedeemsBy } from "../../utils/redeemMethod";
+import { rewardRedeemsBy, rewardRedeemMethods } from "../../utils/redeemMethod";
 const GOLD = T.yellow;
 const BLACK = T.ink;
 const WHITE = T.white;
@@ -1076,14 +1076,17 @@ https://go.gettdc.pk` });
             renderItem={({ item }) => {
               const status = savedRewardStatus(item);
               const active = status === 'active';
-              const qrOnly = item.snapshot?.voucher?.version === 2;
+              // how this code redeems (feat/redeem-methods): scan the brand's counter QR, show the code, or either
+              const methods = rewardRedeemMethods(item);
+              const canScan = methods.includes('qr');
+              const canShowCode = methods.includes('code');
               const expiry = rewardExpiry(item.expiresAt);
               return (
                 <View style={R.savedCard}>
                   <View style={R.savedCardHeading}>
                     <Text style={R.savedTitle}>{item.snapshot?.title || item.reward?.title || 'Reward'}</Text>
                     <View style={[R.statusPill, !active && R.savedInactive]}>
-                      <Text style={R.statusText}>{active ? (qrOnly ? 'Scan at counter' : 'Show code') : status}</Text>
+                      <Text style={R.statusText}>{active ? (canScan && canShowCode ? 'Scan or show code' : canScan ? 'Scan at counter' : 'Show code') : status}</Text>
                     </View>
                   </View>
                   <Text style={R.savedText}>{rewardRedeemsBy(item)}</Text>
@@ -1127,7 +1130,7 @@ https://go.gettdc.pk` });
                       )}
                     </>
                   )}
-                  {active && qrOnly && (
+                  {active && canScan && (
                     <TouchableOpacity style={R.counterAction} accessibilityRole="button"
                       onPress={() => {
                         scannedUnlock.current = false;
@@ -1141,9 +1144,9 @@ https://go.gettdc.pk` });
                       <Ionicons name="chevron-forward" size={18} color={T.ink} />
                     </TouchableOpacity>
                   )}
-                  {active && !qrOnly && item.code && <Text selectable style={R.savedCode}>{item.code}</Text>}
+                  {active && canShowCode && item.code && <Text selectable style={R.savedCode}>{item.code}</Text>}
                   {!!expiry && <Text style={R.savedText}>{status === 'expired' ? 'Expired' : 'Expires'} {expiry}</Text>}
-                  {active && !qrOnly && item.code && (
+                  {active && canShowCode && item.code && (
                     <TouchableOpacity
                       style={R.savedCopy}
                       accessibilityRole="button"
