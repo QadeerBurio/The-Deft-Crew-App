@@ -1,4 +1,4 @@
-// screens/Social/SecurityAnd Access.js — security & access. Same rows and actions; design system layout.
+// screens/Social/SecurityAndAccess.js — security & access. Same rows and actions; design system layout.
 // The old "security status: protected · 85% · strong" card was hard-coded (not read from the account), so it's gone.
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, StatusBar, Alert } from 'react-native';

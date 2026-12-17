@@ -346,7 +346,7 @@ function hitTest(tree, rootBox, x, y) {
       "expo-application": { getInstallationTimeAsync: async () => new Date(1) },
     });
     const { default: AuthProvider } = load(path.join(SRC, "context/AuthContext.js"));
-    const root = mount(React.createElement(AuthProvider, { children: null }));
+    const root = mount(React.createElement(AuthProvider, null, null)); // no children (as a 3rd argument, not a prop)
     await tick(60);
     const v1 = root.tree?.props?.value;
     ok(v1 && v1.token === "tok.u1" && v1.user?._id === "u1", "provider loaded the saved session", JSON.stringify(v1 && { t: v1.token }));

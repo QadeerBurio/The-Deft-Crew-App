@@ -99,14 +99,14 @@ export default function SuspendedScreen({ navigation }) {
           )}
 
           <Text style={s.muted} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-            while it's suspended, your discount codes, rewards and Surprise Box pickups are paused and your posts are hidden. nothing is deleted: they're back when the suspension ends.
+            {"while it's suspended, your discount codes, rewards and Surprise Box pickups are paused and your posts are hidden. nothing is deleted: they're back when the suspension ends."}
           </Text>
 
           {!loaded && <ActivityIndicator color={T.ink} style={{ marginVertical: 12 }} />}
 
           {!!appeal && (
             <View style={[s.note, appeal.status === "kept" && s.noteBad]} testID="appeal-status">
-              {appeal.status === "open" && <Text style={s.noteText} maxFontSizeMultiplier={MAX_FONT_SCALE}><Text style={s.bold}>your appeal is waiting for review.</Text> we'll reply by e-mail.</Text>}
+              {appeal.status === "open" && <Text style={s.noteText} maxFontSizeMultiplier={MAX_FONT_SCALE}><Text style={s.bold}>your appeal is waiting for review.</Text>{" we'll reply by e-mail."}</Text>}
               {appeal.status === "kept" && (
                 <Text style={s.noteText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
                   <Text style={s.bold}>we reviewed your appeal.</Text> the suspension stays.{appeal.reply ? `\n\n${appeal.reply}` : ""}
