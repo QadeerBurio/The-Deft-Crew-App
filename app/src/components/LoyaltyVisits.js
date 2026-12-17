@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
+import { rewardUseBy, HOW_TO_USE } from "../loyalty/rewardText";
 import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { getMyLoyaltyCards, activeLoyaltyPrograms, loyaltyEnabled, onLoyaltyChanged } from "../api/loyaltyApi";
 import useFlag from "../hooks/useFlag";
@@ -22,6 +23,7 @@ const HISTORY = {
   reversed: { label: "visit reversed", icon: "arrow-undo-circle", fg: T.danger, bg: T.dangerBg || T.sand },
   "reward-earned": { label: "reward ready", icon: "gift", fg: T.ink, bg: T.yellowSoft },
   "reward-used": { label: "reward used", icon: "gift-outline", fg: T.ink, bg: T.sand },
+  "reward-expired": { label: "reward expired", icon: "time-outline", fg: T.textMuted, bg: T.sand }, // fix/loyalty-boxes (D3)
 };
 
 /** the card's headline: "1 of 2 visits" (stamp card) or "3 visits" (tiers) */
@@ -38,6 +40,7 @@ export function cardLine(c) {
 export function historyLine(h) {
   if (h.kind === "reward-earned") return `reward ready: ${h.label}`;
   if (h.kind === "reward-used") return `reward used: ${h.label}`;
+  if (h.kind === "reward-expired") return `reward expired: ${h.label}`;
   if (h.status === "not-counted") return h.message || "didn't count";
   return HISTORY[h.status]?.label || "visit";
 }
@@ -109,6 +112,16 @@ export default function LoyaltyVisits({ refreshKey }) {
               )}
             </View>
             <Text style={styles.count} maxFontSizeMultiplier={MAX_FONT_SCALE}>{cardLine(c)}</Text>
+            {ready && (() => {
+              // fix/loyalty-boxes (D3): the use-by date and how to use the reward
+              const by = rewardUseBy(c.readyReward || c.stamps?.available);
+              return (
+                <View testID={`reward-how-${c.brandId}`}>
+                  {!!by && <Text style={styles.detail} maxFontSizeMultiplier={MAX_FONT_SCALE}>{by}</Text>}
+                  <Text style={styles.detail} maxFontSizeMultiplier={MAX_FONT_SCALE}>{HOW_TO_USE}</Text>
+                </View>
+              );
+            })()}
             {c.stamps && <StampCircles needed={n} stamps={have} ready={!!c.stamps.available} size={22} testID={`stamps-${c.brandId}`} />}
             <Text style={styles.detail} maxFontSizeMultiplier={MAX_FONT_SCALE}>
               {plural(c.rewardsEarned || 0, "reward")} earned · {c.rewardsUsed || 0} used{c.lastVisitAt ? ` · last visit ${day(c.lastVisitAt)}` : ""}

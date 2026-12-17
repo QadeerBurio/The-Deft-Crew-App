@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet, AppState } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { rewardUseBy, HOW_TO_USE } from "../loyalty/rewardText";
 import { color as T, font as F, MAX_FONT_SCALE } from "../theme/tokens";
 import { getBrandLoyalty, onLoyaltyChanged } from "../api/loyaltyApi";
 import StampCircles from "./StampCircles";
@@ -115,9 +116,10 @@ function StampCard({ stamps: s, program }) {
       {s.available && (
         <View style={styles.ready} testID="reward-ready">
           <MaterialCommunityIcons name="gift-outline" size={18} color={T.ink} />
-          <Text style={styles.readyText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{readyText(s.available)}</Text>
+          <Text style={styles.readyText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{readyText(s.available)}{rewardUseBy(s.available) ? ` · ${rewardUseBy(s.available)}` : ""}</Text>
         </View>
       )}
+      {s.available && <Text style={styles.terms} maxFontSizeMultiplier={MAX_FONT_SCALE} testID="reward-how-to">{HOW_TO_USE}</Text>}
       <Text style={styles.next} maxFontSizeMultiplier={MAX_FONT_SCALE}>{stampLine(s)}</Text>
       <Text style={styles.terms} maxFontSizeMultiplier={MAX_FONT_SCALE}>
         {n} verified visits = {s.reward?.label || "a reward"}. a visit counts when the brand confirms your bill; after you use the reward the card starts again.
