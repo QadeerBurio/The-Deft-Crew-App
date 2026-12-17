@@ -402,13 +402,12 @@ const typeInto = async (m, label, v) => { const i = H.find(m.tree, (n) => n.type
     m = e.mount(e.React.createElement(ProviderWith, null, e.React.createElement(Chat.default)));
     await H.tick(30); m.rerender();
     let tv = H.textOf(m.tree);
-    ok(/Resume quality/.test(tv) && /48% · weak/.test(tv) && !/% strength/.test(tv), "v3 on: the header shows the quality score instead of the V2 strength", tv.slice(0, 200));
-    const panel = H.find(m.tree, (n) => n.props?.testID === "chat-recruiter-flags");
-    ok(panel && /What a recruiter would flag/.test(H.textOf(panel)) && /grew user base by 1/.test(H.textOf(panel)) && /Project 3/.test(H.textOf(panel)) && /Comkincia/.test(H.textOf(panel)) && /fix: remove the number/.test(H.textOf(panel)), "…and its 3 recruiter flags, each with its fix");
-    await press(m, "hide recruiter flags", 15);
-    ok(!H.find(m.tree, (n) => n.props?.testID === "chat-recruiter-flags") && /3 flags/.test(H.textOf(m.tree)), "the flags fold away (and come back with one tap)");
-    await press(m, "show 3 recruiter flags", 15);
-    ok(!!H.find(m.tree, (n) => n.props?.testID === "chat-recruiter-flags"), "…shown again");
+    // feat/coach-v3-ux: an old V3 server (quality, no progress): the friendly header and the flags as plain tips
+    ok(/your resume: 48% · getting there/.test(tv) && !/% strength/.test(tv) && !/weak/.test(tv), "v3 on (old server): the header shows the quality score with the friendly label", tv.slice(0, 200));
+    const nf = H.find(m.tree, (n) => n.props?.testID === "coach-next-fix");
+    ok(nf && /next best fix/.test(H.textOf(nf)) && /grew user base by 1/.test(H.textOf(nf)) && !/Project 3/.test(H.textOf(nf)) && !H.find(nf, (n) => n.props?.testID === "coach-fix-it"), "…only the top flag as the next best fix (no 'fix it' without a key)");
+    ok(!H.find(m.tree, (n) => n.props?.testID === "chat-recruiter-flags") && !/What a recruiter would flag/.test(tv) && !/alert-circle/.test(JSON.stringify(H.find(m.tree, (n) => n.props?.name === "alert-circle-outline") ? "alert-circle" : "")), "no recruiter flags panel, no red ! icons");
+    ok(/see all tips \(3\)/.test(tv), "…'see all tips (3)' for the rest");
     await typeInto(m, "your answer", "v3 rewrite");
     await press(m, "send", 60);
     tv = H.textOf(m.tree);

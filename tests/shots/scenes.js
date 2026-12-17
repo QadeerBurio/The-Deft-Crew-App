@@ -41,7 +41,7 @@ window.__start = (id) => {
     resumes: sc.resumes,
     page: window.__measured,
     api: async (method, url) => {
-      if (/\/resume\/ai\/chat\//.test(url) && sc.chat) return { data: { data: { messages: [], all: sc.chat.all, suggestions: sc.chat.suggestions, state: {}, done: false, gaps: resumeStrengthV2(sc.resumes[0], null).gaps.filter((g) => g.section !== "page") } } };
+      if (/\/resume\/ai\/chat\//.test(url) && sc.chat) return { data: { data: { messages: [], all: sc.chat.all, suggestions: sc.chat.suggestions, state: {}, done: false, gaps: resumeStrengthV2(sc.resumes[0], null).gaps.filter((g) => g.section !== "page"), ...(sc.chat.extra || {}) } } }; // feat/coach-v3-ux: progress, tips, chips, finish
       return { data: { data: null } };
     },
   };
