@@ -49,7 +49,10 @@ function checkConfig(e, label) {
 
   console.log("── nothing else sets them");
   const cfgSrc = H.read("app.config.js");
-  ok(!/\bowner\s*:|projectId|u\.expo\.dev|\bslug\s*:/.test(cfgSrc), "app.config.js doesn't set owner, slug, projectId or updates.url");
+  // fix/ios-project-id: app.config.js pins them, only through scripts/check-expo-project.js pinProject (EXPECTED): no
+  // owner / slug literal, no project id or update URL of its own
+  ok(!/\bowner\s*:|u\.expo\.dev|\bslug\s*:|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/.test(cfgSrc) && /require\("\.\/scripts\/check-expo-project"\)\.pinProject\(cfg\)/.test(cfgSrc),
+    "app.config.js sets owner, slug, projectId and updates.url only by pinning them to the one project (no values of its own)");
   const eas = H.read("eas.json");
   ok(!/projectId|"owner"|u\.expo\.dev|112506b0/.test(eas), "eas.json doesn't either");
 
@@ -63,7 +66,7 @@ function checkConfig(e, label) {
   const moved = JSON.parse(H.read("app.json"));
   moved.expo.owner = "aqkhan622"; moved.expo.slug = "Testting"; moved.expo.extra.eas.projectId = OLD_PROJECT;
   const found = G.problemsIn(JSON.stringify(moved));
-  ok(found.length === 3 && ["owner", "slug", "projectId"].every((k) => found.some((p) => p.startsWith(`${k}:`))), "the hook blocks an app.json moved to the old project (owner, slug and projectId each named)", found.join("; "));
+  ok(found.length >= 3 && ["owner", "slug", "projectId"].every((k) => found.some((p) => p.startsWith(`${k}:`))) && found.some((p) => /mentions 112506b0/.test(p)), "the hook blocks an app.json moved to the old project (owner, slug and projectId each named, and the old id itself)", found.join("; "));
   for (const k of ["owner", "slug"]) {
     const one = JSON.parse(H.read("app.json")); one.expo[k] = "other";
     ok(G.problemsIn(JSON.stringify(one)).length === 1, `the hook blocks a change to ${k} alone`);
@@ -92,9 +95,12 @@ function checkConfig(e, label) {
   const w = console.warn;
   try {
     fs.copyFileSync(path.join(ROOT, "app.config.js"), path.join(tmp, "app.config.js"));
+    // fix/ios-project-id: app.config.js pins the project with scripts/check-expo-project.js (next to it in the copy)
+    fs.mkdirSync(path.join(tmp, "scripts"), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, "scripts/check-expo-project.js"), path.join(tmp, "scripts/check-expo-project.js"));
     const build = (envVal, withLocal) => {
       const local = path.join(tmp, "app.config.local.js");
-      if (withLocal) fs.writeFileSync(local, 'module.exports = (c) => ({ ...c, owner: "someone-else", slug: "other", extra: { ...c.extra, eas: { ...(c.extra || {}).eas, projectId: "00000000-0000-0000-0000-000000000000" } } });\n');
+      if (withLocal) fs.writeFileSync(local, 'module.exports = (c) => ({ ...c, owner: "someone-else", slug: "other", name: "tdc dev", extra: { ...c.extra, eas: { ...(c.extra || {}).eas, projectId: "00000000-0000-0000-0000-000000000000" } }, updates: { ...c.updates, url: "https://u.expo.dev/00000000-0000-0000-0000-000000000000" } });\n');
       else if (fs.existsSync(local)) fs.unlinkSync(local);
       for (const k of ["EAS_BUILD", "EAS_BUILD_PROFILE", "META_APP_ID", "META_CLIENT_TOKEN", "EXPO_LOCAL_OVERRIDE"]) delete process.env[k];
       if (envVal !== undefined) process.env.EXPO_LOCAL_OVERRIDE = envVal;
@@ -112,16 +118,50 @@ function checkConfig(e, label) {
     c = build("true", true);
     ok(c.owner === OWNER && localWarn().length === 1, "EXPO_LOCAL_OVERRIDE=true (not 1): still ignored, one warning", c.owner);
     c = build("1", true);
-    ok(c.owner === "someone-else" && c.slug === "other" && c.extra?.eas?.projectId === "00000000-0000-0000-0000-000000000000" && localWarn().length === 0, "EXPO_LOCAL_OVERRIDE=1: the local file is applied, no warning", `${c.owner}/${c.slug}`);
+    // fix/ios-project-id: the override may change dev-only values, never the project (owner / slug / projectId / updates.url)
+    ok(c.owner === OWNER && c.slug === SLUG && c.extra?.eas?.projectId === PROJECT_ID && c.updates?.url === `https://u.expo.dev/${PROJECT_ID}` && c.name === "tdc dev"
+      && warnings.filter((x) => /WARNING: app\.config\.local\.js points at another Expo project \(owner, slug, extra\.eas\.projectId, updates\.url\)\. Ignored: this build uses @aqkhan621\/tdc/.test(x)).length === 1,
+      "EXPO_LOCAL_OVERRIDE=1: the local file can't move the project (owner, slug, projectId, updates.url pinned; a loud warning); dev-only values pass (name)", `${c.owner}/${c.slug} ${warnings.join(" | ")}`);
     ok(c.extra?.meta && "enabled" in c.extra.meta, "…on top of app.config.js's own result (extra.meta kept)");
     c = build("1", false);
     ok(c.owner === OWNER && warnings.length === 0, "no file, EXPO_LOCAL_OVERRIDE=1: app.json's project, no warning", warnings.join(" | "));
     c = build(undefined, false);
     ok(c.owner === OWNER && warnings.length === 0, "no file, no variable: app.json's project, no warning");
+    // fix/ios-project-id: an app.json rewritten by eas-cli (another account): every build still uses the one project
+    const moved2 = JSON.parse(JSON.stringify(appJson));
+    Object.assign(moved2, { owner: "aqkhan622", slug: "Testting", extra: { ...moved2.extra, eas: { projectId: OLD_PROJECT } }, updates: { ...moved2.updates, url: `https://u.expo.dev/${OLD_PROJECT}` }, ios: { ...moved2.ios, infoPlist: { ...(moved2.ios || {}).infoPlist, EXUpdatesURL: `https://u.expo.dev/${OLD_PROJECT}` } } });
+    fs.rmSync(path.join(tmp, "app.config.local.js"), { force: true });
+    for (const k of Object.keys(require.cache)) if (k.startsWith(tmp)) delete require.cache[k];
+    warnings.length = 0; console.warn = (...a) => warnings.push(a.join(" "));
+    delete process.env.EXPO_LOCAL_OVERRIDE;
+    let c2;
+    try { c2 = require(path.join(tmp, "app.config.js"))({ config: moved2 }); } finally { console.warn = w; }
+    ok(c2.owner === OWNER && c2.slug === SLUG && c2.extra.eas.projectId === PROJECT_ID && c2.updates.url === `https://u.expo.dev/${PROJECT_ID}` && c2.ios.infoPlist.EXUpdatesURL === `https://u.expo.dev/${PROJECT_ID}`,
+      "app.json rewritten to @aqkhan622/Testting (incl. updates.url and an iOS EXUpdatesURL): every platform still resolves to @aqkhan621/tdc (d14cdf3a)", JSON.stringify({ o: c2.owner, s: c2.slug }));
+    ok(warnings.some((x) => /WARNING: app\.json points at another Expo project \(owner, slug, extra\.eas\.projectId, updates\.url, ios\.infoPlist\.EXUpdatesURL\)/.test(x)) && warnings.some((x) => /git restore app\.json/.test(x)),
+      "…with a loud warning naming what was ignored and how to put app.json back", warnings.join(" | "));
+    ok(!JSON.stringify(c2).includes(OLD_PROJECT) && !/aqkhan622/.test(JSON.stringify(c2)), "…and nothing of the old project is left in the resolved config");
   } finally {
     console.warn = w;
     process.env = keepEnv;
     fs.rmSync(tmp, { recursive: true, force: true });
+  }
+
+  console.log("── fix/ios-project-id: the guard covers updates.url, iOS fields and every tracked config file");
+  {
+    const g = require(path.join(ROOT, "scripts/check-expo-project.js"));
+    const base = JSON.parse(fs.readFileSync(path.join(ROOT, "app.json"), "utf8"));
+    const withUrl = JSON.parse(JSON.stringify(base)); withUrl.expo.updates.url = `https://u.expo.dev/${OLD_PROJECT}`;
+    ok(g.problemsIn(JSON.stringify(withUrl)).some((p) => /^updatesUrl:/.test(p)), "updates.url moved alone: blocked");
+    const withPlist = JSON.parse(JSON.stringify(base)); withPlist.expo.ios.infoPlist = { ...withPlist.expo.ios.infoPlist, EXUpdatesURL: `https://u.expo.dev/${OLD_PROJECT}` };
+    ok(g.problemsIn(JSON.stringify(withPlist)).some((p) => /update URL for another project/.test(p)), "an iOS-only EXUpdatesURL for another project: blocked");
+    const withOther = JSON.parse(JSON.stringify(base)); withOther.expo.ios.config = { note: "aqkhan622" };
+    ok(g.problemsIn(JSON.stringify(withOther)).some((p) => /mentions aqkhan622/.test(p)), "the old account anywhere in app.json (e.g. an ios.config field): blocked");
+    ok(g.problemsInOther("eas.json", JSON.stringify({ build: { production: { ios: { env: { EXPO_PUBLIC_X: "https://u.expo.dev/" + OLD_PROJECT } } } } })).length > 0, "eas.json pointing at another project (an ios profile): blocked");
+    ok(g.problemsIn(fs.readFileSync(path.join(ROOT, "app.json"), "utf8")).length === 0 && ["eas.json", "app.config.js"].every((n) => g.problemsInOther(n, fs.readFileSync(path.join(ROOT, n), "utf8")).length === 0),
+      "the tracked app.json, eas.json and app.config.js are clean");
+    ok(/node scripts\/check-expo-project\.js --staged/.test(fs.readFileSync(path.join(ROOT, ".githooks/pre-commit"), "utf8")) && /OTHER_CONFIG = \["eas\.json", "app\.config\.js"\]/.test(fs.readFileSync(path.join(ROOT, "scripts/check-expo-project.js"), "utf8")),
+      "the pre-commit hook runs the guard on the staged app.json, eas.json and app.config.js");
   }
 
   done();
