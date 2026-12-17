@@ -45,7 +45,7 @@ function env(extra = () => ({})) {
   if (fs.existsSync(serverCopy)) ok(fs.readFileSync(serverCopy, "utf8").replace(/\r\n/g, "\n") === appCopy, "utils/featureGroups.js is the server's file, byte for byte");
   else ok(true, "(server repo not found: shared-file check skipped)");
   const G = require(path.join(H.APP, "app/src/utils/featureGroups.js"));
-  ok(G.GROUP_KEYS.join() === "social,messages,skillshare,ai,discounts,rewards,loyalty,surpriseBox,events,jobs,resume,scholarships", "12 groups: phase 1 + discounts, rewards, loyalty, Surprise Box, events, jobs, resume, scholarships");
+  ok(G.GROUP_KEYS.join() === "social,messages,skillshare,ai,discounts,rewards,loyalty,surpriseBox,events,jobs,resume,scholarships,travel,aiTravel,crew,membership,campaigns,points", "18 groups: phases 1, 2 and 3 (travel, AI travel, crew, membership, campaigns, points)");
   ok(G.groupOfRoute("Brands") === "discounts" && G.groupOfRoute("Career") === "jobs" && G.groupOfRoute("ResumeBuilder") === "resume" && G.groupOfRoute("Exchange") === "scholarships" && G.groupOfRoute("Events") === "events" && G.groupOfRoute("SurpriseBoxes") === "surpriseBox" && G.groupOfRoute("Rewards") === "rewards",
     "phase 2 screens map to their group (a link or a push into them shows the friendly screen)");
   ok(G.groupOfRoute("FeedScreen") === "social" && G.groupOfRoute("MessagesScreen") === "messages" && G.groupOfRoute("MatchChat") === "skillshare" && G.groupOfRoute("Social") === null,
@@ -106,7 +106,7 @@ function env(extra = () => ({})) {
     setFlags({ campusOff_discounts: true, campusOff_jobs: true });
     const mm = e2.mount(e2.React.createElement(ProbeAll)); await H.tick(5); mm.rerender();
     const g = JSON.parse(H.textOf(mm.tree));
-    ok(g.discounts === false && g.jobs === false && g.social === true && g.resume === true && Object.keys(g).length === 12, "useCampusGroups: every group, off only where campusOff_<group> is true", H.textOf(mm.tree));
+    ok(g.discounts === false && g.jobs === false && g.social === true && g.resume === true && Object.keys(g).length === 18, "useCampusGroups: every group, off only where campusOff_<group> is true", H.textOf(mm.tree));
     setFlags({}); await H.tick(5); mm.rerender();
     ok(Object.values(JSON.parse(H.textOf(mm.tree))).every((v) => v === true), "…and follows the flags back on");
     mm.unmount();
@@ -143,6 +143,15 @@ function env(extra = () => ({})) {
   ok(/const campusOn = useCampusGroups\(\);/.test(src("app/src/screens/Home.js")) && ["discount", "events", "resume", "jobs", "scholar"].every((id) => Object.values(G.GROUPS).some((gr) => gr.entries.homeTools.includes(id))),
     "Home tools (phase 2): discounts, events, resume, jobs, scholarships follow their groups (registry)");
   ok(G.GROUPS.social.entries.homeTools.includes("social") && G.GROUPS.skillshare.entries.homeTools.includes("dashboard") && /id: "social"/.test(home) && /id: "dashboard"/.test(home), "the registry's Home tool ids are the ones Home uses");
+
+  console.log("── phase 3: travel, crew, points (display only)");
+  const home3 = src("app/src/screens/Home.js");
+  ok((home3.match(/!isGuest && streakEnabled && campusOn\.points/g) || []).length === 2 && /\{flags\?\.dailyDrop && campusOn\.points && \(/.test(home3) && /\{signedIn && campusOn\.crew && <CrewDailyCard \/>\}/.test(home3),
+    "Home: the streak, the daily drop card and the crew card hide when points / crew are off for the campus (nothing else changes: points still count)");
+  ok(/\{campus\.travel && <PressScale\s+onPress=\{\(\) => go\('Travelling'\)\}/.test(src("app/src/screens/Explore.js")) && G.GROUPS.travel.entries.homeTools.includes("traveling") && /id: "traveling"/.test(home3), "Explore and Home tools: travel hides");
+  ok(G.groupOfRoute("Points") === "points" && G.groupOfRoute("Badges") === "points" && G.groupOfRoute("AmbassadorHub") === "crew" && G.groupOfRoute("DeftPro") === "membership" && G.groupOfRoute("Travelling") === "travel"
+    && G.groupOfRoute("Payment") === null && G.groupOfRoute("Card") === null, "their screens show the friendly screen; payment and the student's card never");
+  ok(G.GROUPS.points.displayOnly === true, "points is display only (the server keeps counting)");
 
   console.log("── settings out of the social stack");
   const drawer = src("app/src/navigation/DrawerNavigator.js");

@@ -172,7 +172,7 @@ function setup({ flags = {}, auth = { token: "t", user: { _id: "U1", name: "Sana
   const app = H.read("App.js");
   ok(app.includes("<AmbassadorInviteHost />"), "App mounts the invitation host");
   const home = H.read("app/src/screens/Home.js");
-  ok(home.includes("{signedIn && <CrewDailyCard />}"), "Home shows the daily card (signed in; the card checks the flag)");
+  ok(home.includes("{signedIn && campusOn.crew && <CrewDailyCard />}"), "Home shows the daily card (signed in, crew not off for the campus: feat/university-rules; the card checks the flag)");
   const pts = H.read("app/src/components/Points.js");
   ok(pts.includes("const AMBASSADOR_FORM_URL = 'https://forms.gle/") && /\) : AMBASSADOR_FORM_READY && \(\s*<AmbassadorCard applied=\{ambassadorApplied\} onPress=\{\(\) => setAmbassadorFormOpen\(true\)\} \/>/.test(pts), "Points: flag off keeps the Google Form card as today");
   // owner (2b032e1): sharing from the crew screen always sends the crew invite (go.gettdc.pk link + code, growth/inviteLinks)
