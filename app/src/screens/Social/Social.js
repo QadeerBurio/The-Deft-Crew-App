@@ -11,6 +11,8 @@ import { AuthContext } from "../../context/AuthContext";
 import { useGuestGate, accountOnly } from "../../guest";
 import { useMessageUnread } from "../../hooks/useMessageUnread";
 import { unmountWhenBlurred } from "../../navigation/unmountWhenBlurred";
+import useFeatureAccess from "../../hooks/useFeatureAccess"; // feat/university-rules
+import FeatureOffScreen from "../FeatureOffScreen";
 
 import FeedScreen from "./FeedScreen";
 import SearchScreen from "./SearchScreen";
@@ -261,7 +263,7 @@ const CreateButton = ({ onPress, isGuest }) => {
 };
 
 // ============ CUSTOM TAB BAR ============
-function CustomTabBar({ state, descriptors, navigation, feedCreateRef }) {
+function CustomTabBar({ state, descriptors, navigation, feedCreateRef, socialOn = true }) {
   const insets = useSafeAreaInsets();
   const { isGuest } = useContext(AuthContext);
   
@@ -337,8 +339,8 @@ function CustomTabBar({ state, descriptors, navigation, feedCreateRef }) {
         {/* Search */}
         {renderTabButton('Search')}
         
-        {/* Center Create Button */}
-        <CreateButton 
+        {/* Center Create Button (feat/university-rules: not while social is off for the campus) */}
+        {socialOn && <CreateButton 
           onPress={() => {
             if (state.routes[state.index]?.name === "Feed" && feedCreateRef.current) {
               feedCreateRef.current();
@@ -347,7 +349,7 @@ function CustomTabBar({ state, descriptors, navigation, feedCreateRef }) {
             }
           }}
           isGuest={isGuest}
-        />
+        />}
         
         {/* Messages */}
         {renderTabButton('Messages')}
@@ -366,14 +368,19 @@ export default function Social() {
   // Shared with the tab bar and Messages (hooks/useMessageUnread). Was its own 30 s poll
   // from launch, which also kept the first token it saw.
   const { unread: totalUnread } = useMessageUnread(token, isGuest);
+  // feat/university-rules: feed, search, create and the social profile are the "social" group; Messages is its own
+  // group. Each tab hides when its group is off for the student's campus; both off: the friendly screen.
+  const socialOn = useFeatureAccess("social");
+  const messagesOn = useFeatureAccess("messages");
+  if (!socialOn && !messagesOn) return <FeatureOffScreen />;
 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={T.paper} />
       <View style={styles.content}>
         <Tab.Navigator screenLayout={screenBoundary}
-          initialRouteName="Feed"
-          tabBar={(props) => <CustomTabBar {...props} feedCreateRef={feedCreateRef} />}
+          initialRouteName={socialOn ? "Feed" : "Messages"}
+          tabBar={(props) => <CustomTabBar {...props} feedCreateRef={feedCreateRef} socialOn={socialOn} />}
           screenOptions={{
             headerShown: false,
             sceneStyle: styles.content,
@@ -381,7 +388,7 @@ export default function Social() {
             tabBarInactiveTintColor: T.onInkMuted,
           }}
         >
-          <Tab.Screen
+          {socialOn && <Tab.Screen
             name="Feed"
             options={{
               tabBarIcon: ({ focused }) => (
@@ -391,9 +398,9 @@ export default function Social() {
             }}
           >
             {(props) => <FeedScreen {...props} feedCreateRef={feedCreateRef} />}
-          </Tab.Screen>
+          </Tab.Screen>}
 
-          <Tab.Screen
+          {socialOn && <Tab.Screen
             name="Search"
             component={SearchScreen}
             options={{
@@ -402,9 +409,9 @@ export default function Social() {
               ),
               tabBarLabel: "search",
             }}
-          />
+          />}
 
-          <Tab.Screen
+          {messagesOn && <Tab.Screen
             name="Messages"
             component={MessagesScreen}
             options={{
@@ -413,9 +420,9 @@ export default function Social() {
               ),
               tabBarLabel: "messages",
             }}
-          />
+          />}
 
-          <Tab.Screen
+          {socialOn && <Tab.Screen
             name="Profile"
             component={ProfileScreen}
             options={{
@@ -424,7 +431,7 @@ export default function Social() {
               ),
               tabBarLabel: "profile",
             }}
-          />
+          />}
         </Tab.Navigator>
       </View>
     </View>

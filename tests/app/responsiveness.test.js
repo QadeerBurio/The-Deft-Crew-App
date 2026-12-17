@@ -206,6 +206,7 @@ function hitTest(tree, rootBox, x, y) {
         "../engagement/tour/TourProvider": { useTour: () => ({ registerTarget() {} }) },
         "../context/AuthContext": { AuthContext: { _default: { token: null, isGuest: true } } },
         "../hooks/useMessageUnread": { useMessageUnread: () => ({ unread: 0, refresh() {} }) },
+        "../hooks/useFeatureAccess": { __esModule: true, default: () => true }, "./campusGate": { campusScreen: () => null }, // feat/university-rules
       });
       const { CustomTabBar } = load(file);
       const navs = [];
@@ -272,6 +273,7 @@ function hitTest(tree, rootBox, x, y) {
       "../engagement/tour/TourProvider": { useTour: () => ({ registerTarget: (id) => registered.push(id) }) },
       "../context/AuthContext": { AuthContext: { _default: { token: null, isGuest: true } } },
       "../hooks/useMessageUnread": { useMessageUnread: () => ({ unread: 0, refresh() {} }) },
+      "../hooks/useFeatureAccess": { __esModule: true, default: () => true }, "./campusGate": { campusScreen: () => null }, // feat/university-rules
     });
     const TabMod = load(path.join(SRC, "navigation/TabNavigator.js"));
     mount(React.createElement(TabMod.default, {}));
@@ -388,6 +390,7 @@ function hitTest(tree, rootBox, x, y) {
       "./HomeStack": stub, "../screens/Social/Social": stub, "../screens/StudentDashboard": stub, "../screens/Explore": stub, "../screens/ProfileScreen": stub,
       "../guest": { accountOnly: (c) => c },
       "../engagement/tour/TourProvider": { useTour: () => ({ registerTarget() {} }) },
+      "../hooks/useFeatureAccess": { __esModule: true, default: () => true }, "./campusGate": { campusScreen: () => null }, // feat/university-rules
       "../context/AuthContext": { AuthContext: { _default: { token: "tok-A", isGuest: false } } },
     };
     const load = loader(mocks);

@@ -1,5 +1,7 @@
 // app/src/screens/Home.js
 // Wires data + section order. Sections live in ./home/ (see tdc-ui-handoff/HOME_SPEC.md).
+import useFeatureAccess from "../hooks/useFeatureAccess"; // feat/university-rules
+import { GROUPS } from "../utils/featureGroups";
 import React, {
   useState, useCallback, useRef, useEffect, useContext, useMemo,
 } from "react";
@@ -353,12 +355,17 @@ export default function Home({ navigation }) {
   );
   const openAllDeals = useCallback(() => handleFeaturePress("Brands"), [handleFeaturePress]);
 
+  // feat/university-rules: a Home tool whose group is off for the student's campus is not shown (registry: homeTools)
+  const campusOn = { social: useFeatureAccess("social"), messages: useFeatureAccess("messages"), skillshare: useFeatureAccess("skillshare"), ai: useFeatureAccess("ai") };
+  const hiddenTools = new Set(Object.keys(campusOn).filter((g) => !campusOn[g]).flatMap((g) => GROUPS[g]?.entries?.homeTools || []));
+  const tools = hiddenTools.size ? FEATURES.filter((f) => !hiddenTools.has(f.id)) : FEATURES;
+
   // ── Derived copy
   const displayName = user?.name || user?.fullName || user?.username || "";
   const firstName = isGuest ? "" : String(displayName).trim().split(/\s+/)[0] || "";
 
-  const sortedCount = FEATURES.filter((f) => sortedFeatureIds.has(FEATURE_ID_TO_MISSION[f.id])).length;
-  const sortedLabel = !isGuest && flags?.missions ? `${sortedCount} of ${FEATURES.length} sorted` : null;
+  const sortedCount = tools.filter((f) => sortedFeatureIds.has(FEATURE_ID_TO_MISSION[f.id])).length;
+  const sortedLabel = !isGuest && flags?.missions ? `${sortedCount} of ${tools.length} sorted` : null;
 
   // same source as Profile (/offers/my-total-savings), only when the label is on
   const { data: mySavings } = useMySavings({ enabled: !!flags?.savingsCounter });
@@ -444,7 +451,7 @@ export default function Home({ navigation }) {
 
           <FadeInView delay={150}>
             <HomeTools
-              features={FEATURES}
+              features={tools}
               sortedFeatureIds={sortedFeatureIds}
               sortedLabel={sortedLabel}
               onFeaturePress={handleFeaturePress}
@@ -474,7 +481,7 @@ export default function Home({ navigation }) {
         </ScrollView>
       </View>
 
-      <AiFab onPress={() => { if (requireAccount()) setChatVisible(true); }} />
+      {campusOn.ai && <AiFab onPress={() => { if (requireAccount()) setChatVisible(true); }} />}
 
       {/* Streak sheet */}
       <StreakSheet

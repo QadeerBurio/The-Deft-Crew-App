@@ -81,7 +81,7 @@ global.__DEV__ = false;
   for (const f of navs) {
     const s = read(f);
     const all = s.match(/<\w+\.Navigator\b/g) || [];
-    const wrapped = s.match(/<\w+\.Navigator screenLayout=\{screenBoundary\}/g) || [];
+    const wrapped = s.match(/<\w+\.Navigator screenLayout=\{(screenBoundary|campusScreen)\}/g) || []; // campusScreen (feat/university-rules) wraps screenBoundary
     count += wrapped.length;
     if (!all.length || all.length !== wrapped.length) missing.push(`${f} ${wrapped.length}/${all.length}`);
   }

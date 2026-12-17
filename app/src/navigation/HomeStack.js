@@ -1,5 +1,5 @@
 import React from "react";
-import { screenBoundary } from "../ui/ErrorBoundary"; // fix/app-batch1: a crash stays on its screen
+import { campusScreen } from "./campusGate"; // fix/app-batch1: a crash stays on its screen; feat/university-rules: and a switched-off feature shows "not available"
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import Brands from "../screens/Brands"; 
 import SurpriseBoxesBase from "../screens/SurpriseBoxes";
@@ -26,7 +26,7 @@ const Stack = createNativeStackNavigator();
 
 export default function HomeStack() {
   return (
-    <Stack.Navigator screenLayout={screenBoundary} 
+    <Stack.Navigator screenLayout={campusScreen} 
       screenOptions={{ headerShown: false }}
       initialRouteName="HomeStackMain"
     >
