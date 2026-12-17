@@ -1,5 +1,5 @@
 // app/src/screens/Explore.js — with engagement sorted indicators
-import useFeatureAccess from "../hooks/useFeatureAccess"; // feat/university-rules
+import { useCampusGroups } from "../hooks/useFeatureAccess"; // feat/university-rules
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   StyleSheet,
@@ -549,7 +549,8 @@ const Explore = () => {
     },
   ];
 
-  const socialOn = useFeatureAccess("social"); // feat/university-rules: the Social tile hides when social is off for the campus
+  const campus = useCampusGroups(); // feat/university-rules: a tile hides when its group is off for the student's campus
+  const socialOn = campus.social;
   if (loading && showSkeleton) return <DashboardSkeleton />;
 
   const go = (routeName) => {
@@ -595,7 +596,7 @@ const Explore = () => {
 
           <Animated.View style={{ opacity: sectionFade }}>
             {/* Discounts hero */}
-            <View style={styles.section}>
+            {campus.discounts && <View style={styles.section}>
               <PressScale
                 onPress={() => go('Brands')}
                 style={styles.hero}
@@ -616,11 +617,11 @@ const Explore = () => {
                   <Text style={styles.heroBtnText} maxFontSizeMultiplier={MAX_FONT_SCALE}>see brands</Text>
                 </View>
               </PressScale>
-            </View>
+            </View>}
 
             {/* Events + travel tiles */}
             <View style={styles.tiles}>
-              <PressScale
+              {campus.events && <PressScale
                 onPress={() => go('Events')}
                 containerStyle={styles.tileWrap}
                 style={styles.tile}
@@ -636,7 +637,7 @@ const Explore = () => {
                     {"what's on near you"}<Text style={{ color: T.yellow }}>.</Text>
                   </Text>
                 </View>
-              </PressScale>
+              </PressScale>}
 
               <PressScale
                 onPress={() => go('Travelling')}

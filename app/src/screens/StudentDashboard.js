@@ -1,5 +1,5 @@
 // app/src/screens/StudentDashboard.js — with engagement sorted indicators (all 4 cards)
-import useFeatureAccess from "../hooks/useFeatureAccess"; // feat/university-rules
+import { useCampusGroups } from "../hooks/useFeatureAccess"; // feat/university-rules
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   StyleSheet,
@@ -483,8 +483,9 @@ const StudentDashboard = () => {
     }, 500);
   };
 
-  // feat/university-rules: the SkillsShare tile hides when skillshare is off for the student's campus
-  const skillshareOn = useFeatureAccess("skillshare");
+  // feat/university-rules: a tile hides when its group is off for the student's campus (resume, jobs, skillshare, scholarships)
+  const campus = useCampusGroups();
+  const skillshareOn = campus.skillshare;
 
   const menuItems = [
     {
@@ -601,7 +602,7 @@ const StudentDashboard = () => {
 
           <Animated.View style={{ opacity: sectionFade }}>
             {/* Resume (dark) */}
-            <View style={styles.section}>
+            {campus.resume && <View style={styles.section}>
               <PressScale onPress={() => go('ResumeDashboard')} style={styles.hero} accessibilityLabel="resume builder">
                 <View style={styles.heroIcon}>
                   <MaterialCommunityIcons name="file-document-edit-outline" size={26} color={T.yellow} />
@@ -614,17 +615,17 @@ const StudentDashboard = () => {
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={T.onInkMuted} />
               </PressScale>
-            </View>
+            </View>}
 
             {/* Modules */}
             <View style={styles.tiles}>
-              <Module routeName="Career" icon="briefcase-variant-outline" title="jobs" sub="careers and hiring" mood={jobs} />
+              {campus.jobs && <Module routeName="Career" icon="briefcase-variant-outline" title="jobs" sub="careers and hiring" mood={jobs} />}
               {skillshareOn && <Module routeName="Dashboard" icon="swap-horizontal" title="skillsshare" sub="swap or teach a skill" mood={skills} />}
             </View>
           </Animated.View>
 
           {/* Scholarships & meetups */}
-          <Animated.View
+          {campus.scholarships && <Animated.View
             style={[styles.section, { paddingTop: 10, opacity: footerOpacity, transform: [{ translateY: footerSlide }] }]}
           >
             <PressScale
@@ -642,7 +643,7 @@ const StudentDashboard = () => {
               </View>
               <Ionicons name="chevron-forward" size={18} color={T.textFaint} />
             </PressScale>
-          </Animated.View>
+          </Animated.View>}
         </ScrollView>
       </SafeAreaView>
     </View>
