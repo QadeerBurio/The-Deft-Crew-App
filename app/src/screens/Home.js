@@ -411,10 +411,10 @@ export default function Home({ navigation }) {
             <HomeHello
               name={firstName}
               streakCount={streakCount}
-              showStreak={!isGuest && streakEnabled}
+              showStreak={!isGuest && streakEnabled && campusOn.points}
               onStreakPress={() => setStreakSheetVisible(true)}
             />
-            {!isGuest && streakEnabled && (
+            {!isGuest && streakEnabled && campusOn.points && (
               <HomeStreakReminder
                 health={streakHealth}
                 count={streakCount}
@@ -430,14 +430,14 @@ export default function Home({ navigation }) {
           {signedIn && <PushOffBanner place="home" />}
 
           {/* 🆕 Daily Drop */}
-          {flags?.dailyDrop && (
+          {flags?.dailyDrop && campusOn.points && (
             <FadeInView delay={50}>
               <DailyDropCard variant="home" />
             </FadeInView>
           )}
 
           {/* P2-7: an ambassador's campaign to share today (ambassadorV2; nothing without a real campaign) */}
-          {signedIn && <CrewDailyCard />}
+          {signedIn && campusOn.crew && <CrewDailyCard />}
 
           {/* {signedIn && !!latestConfession && (
             <FadeInView delay={100}>

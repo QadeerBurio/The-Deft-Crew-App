@@ -639,7 +639,7 @@ const Explore = () => {
                 </View>
               </PressScale>}
 
-              <PressScale
+              {campus.travel && <PressScale
                 onPress={() => go('Travelling')}
                 containerStyle={styles.tileWrap}
                 style={[styles.tile, { backgroundColor: T.yellowSoft }]}
@@ -655,7 +655,7 @@ const Explore = () => {
                     plan trips with ai<Text style={{ color: T.ink }}>.</Text>
                   </Text>
                 </View>
-              </PressScale>
+              </PressScale>}
             </View>
           </Animated.View>
 
