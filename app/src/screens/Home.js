@@ -1,6 +1,6 @@
 // app/src/screens/Home.js
 // Wires data + section order. Sections live in ./home/ (see tdc-ui-handoff/HOME_SPEC.md).
-import useFeatureAccess from "../hooks/useFeatureAccess"; // feat/university-rules
+import { useCampusGroups } from "../hooks/useFeatureAccess"; // feat/university-rules
 import { GROUPS } from "../utils/featureGroups";
 import React, {
   useState, useCallback, useRef, useEffect, useContext, useMemo,
@@ -356,7 +356,7 @@ export default function Home({ navigation }) {
   const openAllDeals = useCallback(() => handleFeaturePress("Brands"), [handleFeaturePress]);
 
   // feat/university-rules: a Home tool whose group is off for the student's campus is not shown (registry: homeTools)
-  const campusOn = { social: useFeatureAccess("social"), messages: useFeatureAccess("messages"), skillshare: useFeatureAccess("skillshare"), ai: useFeatureAccess("ai") };
+  const campusOn = useCampusGroups(); // every group (phase 2: discounts, events, resume, jobs, scholarships tools too)
   const hiddenTools = new Set(Object.keys(campusOn).filter((g) => !campusOn[g]).flatMap((g) => GROUPS[g]?.entries?.homeTools || []));
   const tools = hiddenTools.size ? FEATURES.filter((f) => !hiddenTools.has(f.id)) : FEATURES;
 

@@ -45,7 +45,9 @@ function env(extra = () => ({})) {
   if (fs.existsSync(serverCopy)) ok(fs.readFileSync(serverCopy, "utf8").replace(/\r\n/g, "\n") === appCopy, "utils/featureGroups.js is the server's file, byte for byte");
   else ok(true, "(server repo not found: shared-file check skipped)");
   const G = require(path.join(H.APP, "app/src/utils/featureGroups.js"));
-  ok(G.GROUP_KEYS.join() === "social,messages,skillshare,ai", "phase 1 groups: social, messages, skillshare, ai");
+  ok(G.GROUP_KEYS.join() === "social,messages,skillshare,ai,discounts,rewards,loyalty,surpriseBox,events,jobs,resume,scholarships", "12 groups: phase 1 + discounts, rewards, loyalty, Surprise Box, events, jobs, resume, scholarships");
+  ok(G.groupOfRoute("Brands") === "discounts" && G.groupOfRoute("Career") === "jobs" && G.groupOfRoute("ResumeBuilder") === "resume" && G.groupOfRoute("Exchange") === "scholarships" && G.groupOfRoute("Events") === "events" && G.groupOfRoute("SurpriseBoxes") === "surpriseBox" && G.groupOfRoute("Rewards") === "rewards",
+    "phase 2 screens map to their group (a link or a push into them shows the friendly screen)");
   ok(G.groupOfRoute("FeedScreen") === "social" && G.groupOfRoute("MessagesScreen") === "messages" && G.groupOfRoute("MatchChat") === "skillshare" && G.groupOfRoute("Social") === null,
     "screens map to their group; the Social tab itself (feed + messages) is decided inside it");
   ok(["SettingsScreen", "YourAccount", "PrivacyAndSafety", "HelpCenter", "BlockedUsers", "ChangePassword", "Terrms", "EditProfileScreen", "Profile"].every((r) => G.groupOfRoute(r) === null), "settings, account, privacy, help, blocked users, password, terms, profile: never blockable");
@@ -96,6 +98,25 @@ function env(extra = () => ({})) {
   ok(e.nav.calls.some((c) => c[0] === "goBack") && /everything else in tdc works as usual/.test(H.textOf(m.tree)), "the friendly screen: one line, \"go back\" works");
   m.unmount();
 
+  console.log("── phase 2: every group at once (useCampusGroups)");
+  {
+    const e2 = env();
+    const H2 = e2.load(path.join(H.SRC, "hooks/useFeatureAccess.js"));
+    const ProbeAll = () => e2.React.createElement("Text", null, JSON.stringify(H2.useCampusGroups()));
+    setFlags({ campusOff_discounts: true, campusOff_jobs: true });
+    const mm = e2.mount(e2.React.createElement(ProbeAll)); await H.tick(5); mm.rerender();
+    const g = JSON.parse(H.textOf(mm.tree));
+    ok(g.discounts === false && g.jobs === false && g.social === true && g.resume === true && Object.keys(g).length === 12, "useCampusGroups: every group, off only where campusOff_<group> is true", H.textOf(mm.tree));
+    setFlags({}); await H.tick(5); mm.rerender();
+    ok(Object.values(JSON.parse(H.textOf(mm.tree))).every((v) => v === true), "…and follows the flags back on");
+    mm.unmount();
+    setFlags({ campusOff_resume: true });
+    const sc = (name) => e.mount(gate.campusScreen({ route: { name }, children: e.React.createElement("Text", null, `screen ${name}`) }));
+    for (const name of ["ResumeBuilder", "ResumeDashboard"]) { const x = sc(name); await H.tick(5); x.rerender(); ok(!!H.find(x.tree, (n) => n.props?.testID === "feature-off"), `${name}: resume off → the friendly screen`); x.unmount(); }
+    const ok2 = sc("Career"); await H.tick(5); ok2.rerender(); ok(H.textOf(ok2.tree).includes("screen Career"), "Career opens (jobs not off)"); ok2.unmount();
+    setFlags({});
+  }
+
   console.log("── the app says it has the screen");
   const sus = H.read("app/src/lib/suspension.js");
   ok(/FEATURES_HEADER = "X-TDC-Features"/.test(sus) && /FEATURES_VALUE = "uni-rules"/.test(sus) && /config\.headers\[FEATURES_HEADER\] = FEATURES_VALUE/.test(sus) && /\[FEATURES_HEADER\]: FEATURES_VALUE/.test(sus),
@@ -115,6 +136,12 @@ function env(extra = () => ({})) {
   const home = src("app/src/screens/Home.js");
   ok(/GROUPS\[g\]\?\.entries\?\.homeTools/.test(home) && /features=\{tools\}/.test(home) && /\{campusOn\.ai && <AiFab/.test(home), "Home: tools of a switched-off group hide (registry: social, skillsshare); the AI button hides");
   ok(/\{skillshareOn && <Module routeName="Dashboard"/.test(src("app/src/screens/StudentDashboard.js")), "Campus: the SkillsShare tile hides");
+  const campusSrc = src("app/src/screens/StudentDashboard.js");
+  ok(/\{campus\.resume && <View style=\{styles\.section\}>/.test(campusSrc) && /\{campus\.jobs && <Module routeName="Career"/.test(campusSrc) && /\{campus\.scholarships && <Animated\.View/.test(campusSrc), "Campus (phase 2): resume, jobs and scholarships tiles hide by group");
+  const exploreSrc = src("app/src/screens/Explore.js");
+  ok(/\{campus\.discounts && <View style=\{styles\.section\}>/.test(exploreSrc) && /\{campus\.events && <PressScale/.test(exploreSrc), "Explore (phase 2): the discounts hero and the events tile hide by group");
+  ok(/const campusOn = useCampusGroups\(\);/.test(src("app/src/screens/Home.js")) && ["discount", "events", "resume", "jobs", "scholar"].every((id) => Object.values(G.GROUPS).some((gr) => gr.entries.homeTools.includes(id))),
+    "Home tools (phase 2): discounts, events, resume, jobs, scholarships follow their groups (registry)");
   ok(G.GROUPS.social.entries.homeTools.includes("social") && G.GROUPS.skillshare.entries.homeTools.includes("dashboard") && /id: "social"/.test(home) && /id: "dashboard"/.test(home), "the registry's Home tool ids are the ones Home uses");
 
   console.log("── settings out of the social stack");
