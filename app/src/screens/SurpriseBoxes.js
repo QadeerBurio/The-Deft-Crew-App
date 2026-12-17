@@ -50,6 +50,8 @@ export default function SurpriseBoxes({ route, navigation }) {
   const [order, setOrder] = useState(null);
   const [busy, setBusy] = useState(false);
   const [caseForm, setCaseForm] = useState(null); // { reason, description }
+  // fix/loyalty-boxes (D1): { count, warning, paused: { until, untilText, message } } from the listings reply
+  const [noShow, setNoShow] = useState(null);
   const holdKey = useRef(newKey());
   const orderKey = useRef(newKey());
 
@@ -68,6 +70,7 @@ export default function SurpriseBoxes({ route, navigation }) {
     try {
       const d = await surplusApi.listings({ ...(at ? { lat: at.lat, lng: at.lng } : {}), ...(all ? {} : { scope: "city" }) });
       setListings(d?.listings || []);
+      setNoShow(d?.noShow || null);
       if (!all) setCity(d?.city || null);
     } catch (e) { setListings([]); Alert.alert("couldn't load", e.message); }
   }, [here, allCities]);
@@ -132,7 +135,7 @@ export default function SurpriseBoxes({ route, navigation }) {
       if (!e.offline) holdKey.current = newKey();
       if (e.code === "ACTIVE_ORDER_WITH_BRAND" && e.orderId) {
         Alert.alert("you already have an order here", e.message, [{ text: "ok" }, { text: "see it", onPress: () => openOrder(e.orderId) }]);
-      } else Alert.alert(e.code === "SOLD_OUT" ? "sold out" : "not held", e.message);
+      } else Alert.alert(e.code === "SOLD_OUT" ? "sold out" : e.code === "ORDERS_PAUSED" ? "surprise box orders paused" : "not held", e.message);
     } finally { setBusy(false); }
   };
   const release = async () => {
@@ -203,6 +206,19 @@ export default function SurpriseBoxes({ route, navigation }) {
           <TouchableOpacity onPress={() => switchCities(!allCities)} accessibilityRole="button" accessibilityLabel={allCities ? `show only boxes in ${city}` : "show boxes in every city"} style={{ minHeight: 44, justifyContent: "center" }} hitSlop={{ top: 4, bottom: 4, left: 10, right: 10 }}>
             <Text style={[styles.muted, { textDecorationLine: "underline", color: T.ink }]} maxFontSizeMultiplier={M}>{allCities ? `only ${city}` : "all cities"}</Text>
           </TouchableOpacity>
+        </View>
+      )}
+      {/* fix/loyalty-boxes (D1): paused after 3 no-shows in 30 days, or a friendly warning at 2 */}
+      {!!noShow?.paused && (
+        <View style={styles.notePaused} accessibilityRole="alert">
+          <Text style={styles.noteTitle} maxFontSizeMultiplier={M}>surprise box orders are paused</Text>
+          <Text style={styles.body} maxFontSizeMultiplier={M}>{noShow.paused.message}</Text>
+          <NoShowExplainer />
+        </View>
+      )}
+      {!noShow?.paused && !!noShow?.warning && (
+        <View style={styles.noteWarnBox} accessibilityRole="text">
+          <Text style={styles.body} maxFontSizeMultiplier={M}>{noShow.warning}</Text>
         </View>
       )}
       {!here && <Button label="show distance" onPress={() => showDistance.run()} disabled={showDistance.running} />}
@@ -282,6 +298,12 @@ export default function SurpriseBoxes({ route, navigation }) {
         <Ionicons name="time-outline" size={20} color={T.ink} />
         <Text style={styles.timerText} maxFontSizeMultiplier={M}>held for you: {mmss(secondsLeft)}</Text>
       </View>
+      {/* fix/loyalty-boxes: how much of the 10 minutes is left, and what happens then */}
+      <View style={styles.timerBar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={[styles.timerFill, { width: `${Math.max(0, Math.min(100, (secondsLeft / 600) * 100))}%` }, secondsLeft < 120 && { backgroundColor: T.danger }]} />
+      </View>
+      <Text style={styles.muted} maxFontSizeMultiplier={M}>confirm before the timer ends; after that the box goes back on sale for everyone.</Text>
+      {!!hold.noShowWarning && <Text style={styles.noteWarn} maxFontSizeMultiplier={M}>{hold.noShowWarning}</Text>}
       <Text style={styles.h1} accessibilityRole="header" maxFontSizeMultiplier={M}>{hold.hold.qty} × {listing?.title}</Text>
       <Text style={styles.priceBig} maxFontSizeMultiplier={M}>pay {money(hold.total, listing?.currency)} at pickup</Text>
       <Disclosures d={hold.disclosures} />
@@ -342,7 +364,12 @@ export default function SurpriseBoxes({ route, navigation }) {
           </View>
         )}
         {order.state === "MERCHANT_CANCELLED" && <Text style={styles.warn} maxFontSizeMultiplier={M}>the brand cancelled{order.cancelReason ? `: ${order.cancelReason}` : ""}. you don&apos;t owe anything.</Text>}
-        {order.state === "NO_SHOW" && <Text style={styles.warn} maxFontSizeMultiplier={M}>not collected in time, so it&apos;s recorded as a no-show.</Text>}
+        {order.state === "NO_SHOW" && (
+          <View>
+            <Text style={styles.warn} maxFontSizeMultiplier={M}>not collected in time, so it&apos;s recorded as a no-show.</Text>
+            <NoShowExplainer />
+          </View>
+        )}
         <Timeline order={order} />
         {order.canCancel && <Button label="cancel order" disabled={busy} onPress={cancel} />}
         {!order.canCancel && ["ORDER_PLACED", "CONFIRMED", "PREPARING", "READY_FOR_PICKUP"].includes(order.state) && (
@@ -376,6 +403,18 @@ export default function SurpriseBoxes({ route, navigation }) {
     ), order ? () => openOrder(order.id) : null), "my order", () => { setView("orders"); loadOrders(); });
 
   return frame(scroll(<LoadingRing />));
+}
+
+// fix/loyalty-boxes: what a no-show is and what it means (shown with a no-show and with a pause)
+export function NoShowExplainer() {
+  return (
+    <View style={styles.explainer}>
+      <Text style={styles.label} maxFontSizeMultiplier={M}>what&apos;s a no-show?</Text>
+      <Text style={styles.muted} maxFontSizeMultiplier={M}>a box you ordered but didn&apos;t collect before pickup ended. the brand kept it for you, so it can&apos;t sell it.</Text>
+      <Text style={styles.muted} maxFontSizeMultiplier={M}>2 in 30 days: we remind you. 3 in 30 days: surprise box orders pause for 7 days. everything else on tdc works as usual.</Text>
+      <Text style={styles.muted} maxFontSizeMultiplier={M}>can&apos;t make it? cancel in the app up to 30 minutes before pickup starts; that never counts.</Text>
+    </View>
+  );
 }
 
 function Disclosures({ d }) {
@@ -489,6 +528,13 @@ const styles = StyleSheet.create({
   qtyText: { fontFamily: F.bodyBold, fontSize: 16, color: T.ink },
   timer: { flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: 14, backgroundColor: T.yellowSoft },
   timerText: { fontFamily: F.bodyBold, fontSize: 15, color: T.ink },
+  timerBar: { height: 6, borderRadius: 3, backgroundColor: T.line, overflow: "hidden", marginTop: 8, marginBottom: 6 },
+  timerFill: { height: 6, borderRadius: 3, backgroundColor: T.yellow },
+  noteWarn: { fontFamily: F.bodySemi, fontSize: 13.5, color: T.ink, backgroundColor: T.yellowSoft, padding: 10, borderRadius: 12, marginTop: 10 },
+  noteWarnBox: { backgroundColor: T.yellowSoft, padding: 12, borderRadius: 14, marginTop: 10 },
+  notePaused: { backgroundColor: T.dangerSoft || "#FDECEC", padding: 12, borderRadius: 14, marginTop: 10, gap: 6 },
+  noteTitle: { fontFamily: F.bodyBold, fontSize: 15, color: T.danger },
+  explainer: { marginTop: 8, gap: 4 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12, minHeight: 54, padding: 10, backgroundColor: T.card, borderRadius: 14, borderWidth: 1, borderColor: T.line },
   codeBox: { padding: 16, borderRadius: 18, backgroundColor: T.white, borderWidth: 1, borderColor: T.line, marginTop: 12, alignItems: "center" },
   code: { fontFamily: F.heading, fontSize: 30, letterSpacing: 6, color: T.ink },
