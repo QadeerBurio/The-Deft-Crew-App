@@ -7,16 +7,21 @@ const path = require("path");
 const H = require("./harness");
 const { ok, done } = H.counter();
 
-const CAM = "tdc uses the camera to scan a brand's QR at the counter.";
+const CAM = "tdc uses the camera to scan a brand's QR at the counter."; // the scanner's on-screen reason
+// fix/health-app (#2, ships in 1.3.5): the system prompt covers every camera use (QR scans and chat photos)
+const SYSTEM = "tdc uses the camera to scan QR codes at brands and to take photos you send in chats.";
+// the Privacy Center says the same as gettdc.pk/privacy (the portal's PrivacyPolicy.test.js checks its copy)
+const PRIVACY_CAMERA = "the camera, only when you use it: to scan a brand's QR code at the counter and to take photos you send in chats.";
+ok(H.read("app/src/components/Privacy.js").includes(PRIVACY_CAMERA), "the Privacy Center lists the camera: QR scans and chat photos (the website's words)");
 
 (async () => {
   console.log("── native config (app.json)");
   const appJson = JSON.parse(fs.readFileSync(path.join(H.APP, "app.json"), "utf8")).expo;
   const plugin = (appJson.plugins || []).find((p) => (Array.isArray(p) ? p[0] : p) === "expo-camera");
   ok(Array.isArray(plugin), "expo-camera is in the config plugins");
-  ok(plugin?.[1]?.cameraPermission === CAM, "…with the camera text in plain words", plugin?.[1]?.cameraPermission);
+  ok(plugin?.[1]?.cameraPermission === SYSTEM, "…with the camera text in plain words (QR scans and chat photos)", plugin?.[1]?.cameraPermission);
   ok(!("microphonePermission" in (plugin?.[1] || {})), "…and no microphone text of its own (the chat voice-message text stays)");
-  ok(appJson.ios.infoPlist.NSCameraUsageDescription === CAM, "iOS NSCameraUsageDescription says why", appJson.ios.infoPlist.NSCameraUsageDescription);
+  ok(appJson.ios.infoPlist.NSCameraUsageDescription === SYSTEM, "iOS NSCameraUsageDescription says why: every use (QR scans, chat photos)", appJson.ios.infoPlist.NSCameraUsageDescription);
   ok(appJson.ios.infoPlist.NSMicrophoneUsageDescription === "TDC uses the microphone to record and send voice messages in chats.", "the microphone text is unchanged");
   ok(fs.existsSync(path.join(H.APP, "node_modules", "expo-camera", "app.plugin.js")), "the installed expo-camera ships the config plugin");
   const pkg = JSON.parse(fs.readFileSync(path.join(H.APP, "package.json"), "utf8"));
@@ -43,7 +48,7 @@ const CAM = "tdc uses the camera to scan a brand's QR at the counter.";
   ok(st({ granted: false, status: "undetermined", canAskAgain: true }) === "ask", "never asked → ask");
   ok(st({ granted: false, status: "denied", canAskAgain: true }) === "ask", "denied once (Android asks again) → ask");
   ok(st({ granted: false, status: "denied", canAskAgain: false }) === "blocked", "denied for good / off in Settings → blocked");
-  ok(mod.COUNTER_QR_REASON === CAM, "the on-screen reason matches the system prompt");
+  ok(mod.COUNTER_QR_REASON === CAM && /scan QR codes at brands/.test(SYSTEM), "the scanner's on-screen reason is covered by the system prompt (QR codes at brands)");
 
   let allowed = 0, rechecked = 0;
   const props = (permission) => ({ permission, onAllow: () => { allowed++; }, onRecheck: () => { rechecked++; } });

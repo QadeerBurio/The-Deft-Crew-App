@@ -113,7 +113,7 @@ const EditProfileScreen = accountOnly(EditProfileScreenBase, { title: "edit prof
 import Events from '../screens/Events/Events';
 import YourAccountBase from '../screens/Social/YourAccount';
 const YourAccount = accountOnly(YourAccountBase, { title: "your account" });
-import SecurityAndAccessBase from '../screens/Social/SecurityAnd Access';
+import SecurityAndAccessBase from '../screens/Social/SecurityAndAccess';
 const SecurityAndAccess = accountOnly(SecurityAndAccessBase, { title: "security" });
 import PrivacyAndSafety from '../screens/Social/PrivacyAndSafety';
 import HelpCenter from '../screens/Social/HelpCenter';

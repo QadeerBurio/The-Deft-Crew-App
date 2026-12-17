@@ -46,6 +46,8 @@ window.__start = (id) => {
     },
   };
   const Screen = SCREENS[sc.screen];
-  AppRegistry.registerComponent("App", () => () => <Ctx resumes={sc.resumes}><Screen /></Ctx>);
+  const ShotApp = () => <Ctx resumes={sc.resumes}><Screen /></Ctx>;
+  ShotApp.displayName = "ShotApp";
+  AppRegistry.registerComponent("App", () => ShotApp);
   AppRegistry.runApplication("App", { rootTag: document.getElementById("root") });
 };

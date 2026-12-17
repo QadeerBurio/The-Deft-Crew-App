@@ -17,6 +17,12 @@ const privacyPoints = [
     content: "Only what we need, like your university ID, to verify you're a student.",
   },
   {
+    // fix/health-app (#2): the same words as gettdc.pk/privacy (camera: QR scans and chat photos)
+    icon: "camera-outline",
+    title: "Camera",
+    content: "the camera, only when you use it: to scan a brand's QR code at the counter and to take photos you send in chats.",
+  },
+  {
     icon: "eye-off-outline",
     title: "We don't sell your data",
     content: "Your personal details stay with us.",
