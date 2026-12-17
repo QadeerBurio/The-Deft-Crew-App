@@ -89,11 +89,23 @@ module.exports = ({ config }) => {
   // EXPO_LOCAL_OVERRIDE=1. Without that variable the file is ignored (one warning line), so a forgotten file can't
   // move a build to another project. app.json always stays on the app's own project (the pre-commit hook and
   // tests/app/eas-project.test.js check it).
+  // fix/ios-project-id (18 Dec 2026): whatever app.json or app.config.local.js says, every build and update (Android,
+  // iOS, OTA) uses the one Expo project: owner, slug, projectId, updates.url (and an iOS EXUpdatesURL) are pinned here.
+  // eas-cli logged into another Expo account rewrote the working copy's app.json to the old test project
+  // three times; an iOS build then went there. The override may only change dev-only values.
+  const pin = (cfg, from) => {
+    const { config: out, changed } = require("./scripts/check-expo-project").pinProject(cfg);
+    if (changed.length) {
+      console.warn(`\ntdc: WARNING: ${from} points at another Expo project (${changed.join(", ")}). Ignored: this build uses @aqkhan621/tdc (d14cdf3a).`);
+      console.warn("tdc: put app.json back (git restore app.json) and log eas-cli into the aqkhan621 account (npx eas-cli whoami).\n");
+    }
+    return out;
+  };
   const localFile = path.join(__dirname, "app.config.local.js");
-  if (!fs.existsSync(localFile)) return result;
+  if (!fs.existsSync(localFile)) return pin(result, "app.json");
   if (String(process.env.EXPO_LOCAL_OVERRIDE || "").trim() !== "1") {
     console.warn("tdc: warning: app.config.local.js is ignored (set EXPO_LOCAL_OVERRIDE=1 to use it); using app.json's Expo project.");
-    return result;
+    return pin(result, "app.json");
   }
-  return require(localFile)(result);
+  return pin(require(localFile)(pin(result, "app.json")), "app.config.local.js");
 };
