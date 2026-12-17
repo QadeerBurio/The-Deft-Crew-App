@@ -47,6 +47,10 @@ export default function ResumeCoachChat() {
   const coachV3 = useFlag("resumeCoachV3") === true;
   const scoreOpts = useScoreOpts(resume); // coach v3 round 2: the progress uses the same V3 score as the server
   const [quality, setQuality] = useState(null); // coach v3: { score, label, recruiterFlags }
+  // fix/coach-v3-flow: "I don't have this" items the server marked not applicable (never shown as missing)
+  const [notApplicable, setNotApplicable] = useState([]);
+  // fix/coach-v3-flow (dev builds only): which coach the server actually answered with (v3 sends quality)
+  const [serverCoach, setServerCoach] = useState(null);
   const [flagsOpen, setFlagsOpen] = useState(true);
   const [msgs, setMsgs] = useState([]);
   const [sug, setSug] = useState(null); // { kind, field, entryId, items, single }
@@ -91,6 +95,8 @@ export default function ResumeCoachChat() {
     setDone(!!d.done);
     setGaps(Array.isArray(d.gaps) ? d.gaps : []);
     setQuality(d.quality && typeof d.quality.score === "number" ? d.quality : null);
+    setNotApplicable(Array.isArray(d.notApplicable) ? d.notApplicable : []);
+    setServerCoach(d.quality ? "v3" : "v2");
     if (d.resume && replaceResume) replaceResume(d.resume);
   };
   const run = async (fn) => {
@@ -186,6 +192,9 @@ export default function ResumeCoachChat() {
   return (
     <Screen edges={["top", "bottom"]}>
       <ScreenHeader title="build by chatting" />
+      {__DEV__ && serverCoach ? (
+        <View style={s.devBadge} testID="coach-version-badge"><Text style={s.devBadgeText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{`coach ${serverCoach}`}</Text></View>
+      ) : null}
       <View style={s.progressRow}>
         <View style={s.progressIcon}><Ionicons name="document-text-outline" size={18} color={T.ink} /></View>
         <View style={s.progressCopy}>
@@ -201,6 +210,9 @@ export default function ResumeCoachChat() {
         {q && flags.length ? <Pressable onPress={() => setFlagsOpen((o) => !o)} hitSlop={8} accessibilityRole="button" accessibilityLabel={flagsOpen ? "hide recruiter flags" : `show ${flags.length} recruiter flags`} style={[s.flagsToggle, { minHeight: 44 }]}><Text style={s.editText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{flagsOpen ? "hide" : `${flags.length} flags`}</Text></Pressable> : null}
         {showLatest && <Button title="latest" icon={<Ionicons name="arrow-down" size={14} color={T.ink} />} variant="secondary" size="small" full={false} onPress={followLatest} />}
       </View>
+      {notApplicable.length ? (
+        <Text style={s.naText} testID="chat-not-applicable" maxFontSizeMultiplier={MAX_FONT_SCALE}>{`not applicable: ${notApplicable.map((x) => x.label).join(", ")}`}</Text>
+      ) : null}
       {q && flags.length && flagsOpen ? (
         <View style={s.flags} testID="chat-recruiter-flags" accessibilityLabel="what a recruiter would flag">
           <Text style={s.liveTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>What a recruiter would flag</Text>
@@ -228,7 +240,25 @@ export default function ResumeCoachChat() {
           keyboardDismissMode="on-drag"
           testID="resume-chat-transcript"
         >
-          {msgs.map((m, i) => (m.card ? (
+          {msgs.map((m, i) => (m.card && m.card.section === "known" ? (
+            // fix/coach-v3-flow: what tdc already had (account, profile, saved resume), each item editable in the builder
+            <View key={i} style={s.knownCard} testID="chat-card-known">
+              <View style={s.cardHead}>
+                <Ionicons name="information-circle-outline" size={18} color={T.ink} />
+                <Text style={s.knownTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>{m.card.title}</Text>
+              </View>
+              {(Array.isArray(m.card.items) ? m.card.items : (m.card.lines || []).map((l) => ({ label: l, value: "" }))).map((it, j) => (
+                <View key={j} style={s.knownRow}>
+                  <Text style={[s.cardLine, s.knownLine]} maxFontSizeMultiplier={MAX_FONT_SCALE}>{it.value ? `${it.label}: ${it.value}` : it.label}</Text>
+                  {it.step && resumeId ? (
+                    <Pressable onPress={() => navigation.navigate("ResumeBuilder", { resumeId, stepKey: it.step })} hitSlop={8} accessibilityRole="button" accessibilityLabel={`edit ${it.label}`} style={[s.editBtn, { minHeight: 44 }]}>
+                      <Ionicons name="create-outline" size={16} color={T.ink} />
+                    </Pressable>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          ) : m.card ? (
             <View key={i} style={s.card} testID={`chat-card-${m.card.section}`}>
               <View style={s.cardHead}>
                 <Ionicons name="checkmark-circle" size={18} color={T.success} />
@@ -270,6 +300,19 @@ export default function ResumeCoachChat() {
               onPress={() => send("skip")}
               disabled={busy}
               accessibilityLabel="skip this question"
+            />
+            {/* fix/coach-v3-flow: the chat ends only when the student says so (the server asks to confirm) */}
+            <Button
+              title="finish"
+              icon={<Ionicons name="flag-outline" size={14} color={busy ? T.textFaint : T.ink} />}
+              variant="ghost"
+              size="small"
+              full={false}
+              style={[s.skipButton, busy && s.skipDisabled]}
+              onPress={() => send("finish")}
+              disabled={busy}
+              accessibilityLabel="finish the chat for now"
+              testID="chat-finish"
             />
           </View>
         )}
@@ -362,6 +405,13 @@ const s = StyleSheet.create({
   editText: { fontFamily: F.bodySemi, fontSize: 13, color: T.ink },
   cardBody: { fontFamily: F.bodyBold, fontSize: 14, color: T.ink, marginTop: 2 },
   cardLine: { fontFamily: F.body, fontSize: 13.5, color: T.ink, marginTop: 2 },
+  knownCard: { alignSelf: "stretch", borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.card, paddingHorizontal: 13, paddingVertical: 8, marginBottom: 12 },
+  knownTitle: { flex: 1, fontFamily: F.bodySemi, fontSize: 13, color: T.ink },
+  knownRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  knownLine: { flex: 1 },
+  naText: { fontFamily: F.body, fontSize: 12.5, color: T.textMuted, paddingHorizontal: 16, marginTop: 4 },
+  devBadge: { alignSelf: "flex-end", marginRight: 16, marginTop: 2, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: T.yellowSoft },
+  devBadgeText: { fontFamily: F.bodySemi, fontSize: 11, color: T.ink },
   err: { fontFamily: F.bodyMedium, fontSize: 13, color: T.danger, marginVertical: 6 },
   progressRow: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 16, marginBottom: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.card },
   progressIcon: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: T.yellowSoft },
