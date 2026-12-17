@@ -126,6 +126,15 @@ const READY = { _id: "ok", settings: { track: "fresher", gate: true }, personalI
   H.find(sheet.tree, (n) => n.type === "Button" && n.props.title === "see what's missing").props.onPress();
   ok(nav.calls.some((c) => c[0] === "ResumeTemplate" && c[1].tab === "missing" && c[1].resumeId === "r1"), "'see what's missing' opens the template step's missing tab");
   sheet.unmount();
+  let went = 0;
+  const adv = mount(React.createElement(BlockMod.default, { block: b, action: "download", resume: M18, navigation: nav, onClose() {}, onContinue() { went++; } }));
+  ok(/18 things still missing/.test(H.textOf(adv.tree)) && /first: add your phone number/.test(H.textOf(adv.tree)) && /save it now and add them later/.test(H.textOf(adv.tree)) && !/before you download/.test(H.textOf(adv.tree)), "download / share: the sheet advises ('18 things still missing', the top item)");
+  H.find(adv.tree, (n) => n.type === "Button" && n.props.title === "save anyway").props.onPress();
+  ok(went === 1, "'save anyway' carries on with the download");
+  adv.unmount();
+  const advS = mount(React.createElement(BlockMod.default, { block: b, action: "share", resume: M18, navigation: nav, onClose() {}, onContinue() {} }));
+  ok(!!H.find(advS.tree, (n) => n.type === "Button" && n.props.title === "share anyway"), "…'share anyway' for share");
+  advS.unmount();
   ok(BlockMod.blockFor({ ...M18, settings: { track: "fresher" } }, PAGE) === null, "an older finished resume (no gate) is never blocked");
   const ready = READY;
   ok(BlockMod.blockFor(ready, { fill: 0.9, pages: 1 }) === null, "0 required items: download / finish allowed");
@@ -136,8 +145,10 @@ const READY = { _id: "ok", settings: { track: "fresher", gate: true }, personalI
   console.log("── each place uses it (and nothing else blocks)");
   const src = (rel) => H.read(rel).replace(/\r\n/g, "\n");
   const view = src("app/src/screens/Resume/ViewResume.js");
-  ok(/const waitFor = \(action\) => \{ const b = v2 \? blockFor\(resume, livePage(, \{ v3: coachV3 \})?\) : null;/.test(view) && /if \(waitFor\('download'\)\) return; job\.run\('save'\)/.test(view) && /if \(waitFor\('share'\)\) return; job\.run\('share'\)/.test(view), "the preview: download and share wait (the page measured there)");
-  ok(/const b = resumeV2 \? blockFor\(resume(, undefined, \{ v3: coachV3 \})?\) : null; if \(b\) \{ setMissingBlock/.test(src("app/src/screens/Resume/ResumeDashboard.js")), "the dashboard's download waits");
+  // owner (17 Dec): download and share show what's missing first, then "save anyway" / "share anyway" (never blocked)
+  ok(/const waitFor = \(action\) => \{ const b = v2 \? blockFor\(resume, livePage(, \{ v3: coachV3 \})?\) : null;/.test(view) && /if \(waitFor\('download'\)\) return; job\.run\('save'\)/.test(view) && /if \(waitFor\('share'\)\) return; job\.run\('share'\)/.test(view) && /onContinue=\{\(\) => job\.run\(block\?\.action === 'share' \? 'share' : 'save'\)\}/.test(view), "the preview: download and share show what's missing, then 'save / share anyway' carries on");
+  const dash = src("app/src/screens/Resume/ResumeDashboard.js");
+  ok(/const b = resumeV2 && !anyway \? blockFor\(resume, undefined, \{ v3: coachV3 \}\) : null; if \(b\) \{ setMissingBlock/.test(dash) && /onContinue=\{\(\) => handleDownloadResume\(missingBlock\?\.resume, \{ anyway: true \}\)\}/.test(dash), "the dashboard's download: what's missing first, 'save anyway' downloads");
   ok(/if \(v2 && resume\.kind === "tdc"\) \{[\s\S]{0,200}const b = blockFor\(r(, undefined, \{ v3: coachV3 \})?\);\s*if \(b\) \{ setMissingBlock/.test(src("app/src/screens/Career/JobApplicationForm.js")), "applying with a tdc resume waits");
   ok(/if \(mustCheck\) navigation\.replace\('ResumeTemplate', \{ resumeId, tab: 'missing' \}\)/.test(src("app/src/screens/Resume/ResumeFinish.js")), "the finish moment waits (opens the missing tab)");
   const builder = src("app/src/screens/Resume/ResumeBuilder.js");

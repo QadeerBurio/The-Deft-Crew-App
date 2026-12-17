@@ -248,15 +248,9 @@ global.__DEV__ = false;
   const Start = loadStart(path.join(H.SRC, "screens", "Resume", "ResumeStart.js")).default;
   nav.calls.length = 0;
   m = mount(React.createElement(Start));
-  ok(["upload my cv", "build from my tdc profile", "start fresh", "build it by chatting"].every((t) => text(m).includes(t)), "four ways (the coach on): upload, profile, fresh, chatting");
-  H.find(m.tree, (n) => n.props?.testID === "start-profile").props.onPress(); await H.tick(5); m.rerender();
-  ok(/have you done an internship or job yet\?/.test(text(m)), "profile → the track question first");
-  await tap(m, "not yet: build a fresher resume", 40);
-  ok(created[0]?.settings?.track === "fresher" && created[0].personalInfo.firstName === "Ayesha" && created[0].personalInfo.city === "", "a fresher resume from the profile is created (no made-up city)");
-  ok(created[0].settings.gate === true && created[0].professionalSummary?.summary === "BBA student who runs the marketing society page." && created[0].workExperience?.[0]?.position === "Sales intern" && created[0].workExperience[0].company === "Sample Mart", "…with everything tdc knows: the bio as the summary, a verified hire as experience, and the gap check", JSON.stringify(created[0]).slice(0, 300));
-  ok(created[0].skills.every((x) => x.level === undefined), "…no skill level the student didn't give");
-  const rep = nav.calls.find((c) => c[0] === "replace" && c[1] === "ResumeImportReview");
-  ok(rep && rep[2].resumeId === "p1" && rep[2].report.source === "profile", "…then 'check your resume' with what was filled");
+  // owner (17 Dec): "build from my tdc profile" is no longer offered
+  ok(["upload my cv", "start fresh", "build it by chatting"].every((t) => text(m).includes(t)) && !text(m).includes("build from my tdc profile") && !H.find(m.tree, (n) => n.props?.testID === "start-profile"), "three ways (the coach on): upload, fresh, chatting; no 'build from my tdc profile'");
+  void created;
   m.unmount();
   nav.calls.length = 0;
   m = mount(React.createElement(Start));

@@ -143,8 +143,8 @@ const ResumeViewScreen = () => {
   const v2 = useFlag('resumeV2') === true;
   const coachV3 = useFlag('resumeCoachV3') === true; // coach v3 round 2: the V3 minimums in the gate
   const coachEnabled = useFlag(COACH_FLAG) === true;
-  // owner (29 Nov): the one place it waits: a sheet naming the top item, "see what's missing" opens the template step's
-  // missing tab; the page is the one measured here (live)
+  // owner (29 Nov): a sheet naming the top item, "see what's missing" opens the template step's missing tab; the page is
+  // the one measured here (live). owner (17 Dec): it never blocks: "save anyway" / "share anyway" carry on
   const [livePage, setLivePage] = useState(null);
   const [block, setBlock] = useState(null); // { report, action }
   const waitFor = (action) => { const b = v2 ? blockFor(resume, livePage, { v3: coachV3 }) : null; if (b) setBlock({ report: b, action }); return !!b; };
@@ -239,7 +239,7 @@ const ResumeViewScreen = () => {
         {!!pageText && <Text style={styles.metaText} maxFontSizeMultiplier={M} testID="page-count">{pageText}</Text>}
       </View>
       {pages > 2 ? <Text style={styles.tip} maxFontSizeMultiplier={M}>Try the Compact template to fit your resume in fewer pages.</Text> : null}
-      <MissingBlock block={block?.report} action={block?.action} resume={resume} navigation={navigation} onClose={() => setBlock(null)} />
+      <MissingBlock block={block?.report} action={block?.action} resume={resume} navigation={navigation} onClose={() => setBlock(null)} onContinue={() => job.run(block?.action === 'share' ? 'share' : 'save')} />
 
       <View style={styles.viewerWrap}>{viewer}</View>
 
