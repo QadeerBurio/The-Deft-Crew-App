@@ -159,6 +159,15 @@ const lastSay = () => [...S.posts].reverse().find((p) => /\/chat\/c1$/.test(p.ur
   ok(!byId(m.tree, "coach-resume-banner"), "a fresh chat: no 'continue where you left off'");
   ok(!byId(m.tree, "coach-version-badge"), "no dev badge in a non-dev build");
 
+  console.log("── typing: the next best fix steps aside");
+  {
+    const box = () => H.find(m.tree, (n) => n.type === "TextInput" && n.props.accessibilityLabel === "your answer");
+    box().props.onFocus?.({}); await H.tick(5); m.rerender();
+    ok(!byId(m.tree, "coach-next-fix") && !!byId(m.tree, "coach-progress"), "answer box focused: the next best fix hides (the header stays)");
+    box().props.onBlur?.({}); await H.tick(5); m.rerender();
+    ok(!!byId(m.tree, "coach-next-fix"), "…and shows again when the box is left");
+  }
+
   console.log("── quick reply chip, hint, section chip, collapse");
   await press(m, "coach-chip-reply-Software Engineer Intern", 50);
   tv = H.textOf(m.tree);
@@ -183,7 +192,9 @@ const lastSay = () => [...S.posts].reverse().find((p) => /\/chat\/c1$/.test(p.ur
   ok(g.params.topic === "project_empty" && g.params.entryId === "p9" && /what did you do yourself in Sales dashboard\?/.test(H.textOf(m.tree)) && !H.find(m.tree, (n) => n.type === "Modal" && byId(n, "coach-tips-sheet")).props.visible, "a tip from the sheet: its key and entry; the sheet closes");
 
   console.log("── bullet preview: keep / edit / try again / skip");
+  H.find(m.tree, (n) => n.type === "TextInput" && n.props.accessibilityLabel === "your answer").props.onFocus?.({});
   await answer(m, "i made the menu page");
+  ok(!!byId(m.tree, "coach-next-fix"), "a preview card replaces the answer box while focused: the next best fix comes back");
   let bp = byId(m.tree, "coach-bullet-preview");
   ok(bp && /Built a cafe website's menu page in HTML/.test(H.textOf(bp)) && /i made the menu page/.test(H.textOf(bp)) && !byId(m.tree, "coach-quick-replies") && !H.find(m.tree, (n) => n.type === "TextInput" && n.props.accessibilityLabel === "your answer"), "the rewrite shows as a compact card (old line above), not a long message");
   await press(m, "coach-bullet-retry", 50);

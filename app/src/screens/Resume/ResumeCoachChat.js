@@ -77,6 +77,7 @@ export default function ResumeCoachChat() {
   const [chips, setChips] = useState([]);
   const [finishCard, setFinishCard] = useState(null);
   const [resumedAt, setResumedAt] = useState(null); // { n, of } when the chat reopened mid-way
+  const [typing, setTyping] = useState(false); // fix/coach-fix-on-focus: the answer box is focused (the tip card steps aside)
   const [msgs, setMsgs] = useState([]);
   const [sug, setSug] = useState(null); // { kind, field, entryId, items, single }
   const [done, setDone] = useState(false);
@@ -199,6 +200,8 @@ export default function ResumeCoachChat() {
       if (preset == null) setAnswer((draft) => draft || submitted);
     }
   };
+  // the answer box can go away while focused (a preview card, the finish): the tip card comes back
+  useEffect(() => { if (sug || done || !ready) setTyping(false); }, [sug, done, ready]);
   const keep = (lines, originals) => { meterAdd(resumeId, { taps: 1 }); return run(() => chatKeep(resumeId, { entryId: sug?.entryId || undefined, lines: Array.isArray(lines) ? lines : [lines], originals, kind: sug?.kind === "summary" ? "summary" : undefined })); };
   const nextQ = () => run(() => chatNext(resumeId));
   // "fix it" / "do it now": the chat asks that question (the server focuses the tip's gap or suggestion by its key)
@@ -256,7 +259,7 @@ export default function ResumeCoachChat() {
       {head ? (
         <>
           <CoachProgress progress={head} onChip={(c) => resumeId && c.step && navigation.navigate("ResumeBuilder", { resumeId, stepKey: c.step })} />
-          {!done && <NextFix tips={tipList} onFix={fixTip} disabled={busy || !ready} />}
+          {!done && !typing && <NextFix tips={tipList} onFix={fixTip} disabled={busy || !ready} />}
           {showLatest && <View style={s.latestRow}><Button title="latest" icon={<Ionicons name="arrow-down" size={14} color={T.ink} />} variant="secondary" size="small" full={false} onPress={followLatest} /></View>}
         </>
       ) : (
@@ -411,7 +414,8 @@ export default function ResumeCoachChat() {
                   multiline
                   value={answer}
                   onChangeText={setAnswer}
-                  onFocus={followLatest}
+                  onFocus={() => { setTyping(true); followLatest(); }}
+                  onBlur={() => setTyping(false)}
                   placeholder={issue ? "Reply about this item" : "Type your answer"}
                   maxLength={1500}
                   maxFontSizeMultiplier={MAX_FONT_SCALE}
