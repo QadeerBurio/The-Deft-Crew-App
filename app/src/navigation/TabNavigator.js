@@ -1,6 +1,6 @@
 // app/src/navigation/TabNavigator.js
 import React, { useEffect, useRef, useContext } from "react";
-import { screenBoundary } from "../ui/ErrorBoundary"; // fix/app-batch1: a crash stays on its screen
+import { campusScreen } from "./campusGate"; // fix/app-batch1: a crash stays on its screen; feat/university-rules: and a switched-off feature shows "not available"
 import {
   View,
   Text,
@@ -33,6 +33,7 @@ import { accountOnly } from "../guest";
 import { useTour } from "../engagement/tour/TourProvider";
 import { AuthContext } from "../context/AuthContext";
 import { useMessageUnread } from "../hooks/useMessageUnread";
+import useFeatureAccess from "../hooks/useFeatureAccess"; // feat/university-rules
 import { color, font } from "../theme/tokens";
 
 const Tab = createBottomTabNavigator();
@@ -117,6 +118,11 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
   const socialScale = useRef(new Animated.Value(1)).current;
   const scaleSocial = (value) =>
     Animated.spring(socialScale, { toValue: value, friction: 6, tension: 120, useNativeDriver: true }).start();
+
+  // feat/university-rules: the centre Social button holds social and messages: hidden only when both are off for the campus
+  const socialOn = useFeatureAccess("social");
+  const messagesOn = useFeatureAccess("messages");
+  const socialTabOn = socialOn || messagesOn;
 
   // --- Derived values (no hooks below this line) ---
   const focusedRoute = state.routes[state.index];
@@ -222,7 +228,7 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
         {/* ─── Social (center) ──────────────────────────────────── */}
         {/* Same column as the side tabs (spacer · label · dot) so "social"
             shares their baseline; the circle floats above, raised */}
-        <Pressable
+        {socialTabOn && <Pressable
           style={[styles.tabItem, { height: TAB_HEIGHT + riseRoom, paddingTop: 15 + riseRoom }]}
           onPress={handleSocialPress}
           onPressIn={() => scaleSocial(0.95)}
@@ -260,7 +266,7 @@ export const CustomTabBar = ({ state, descriptors, navigation }) => {
             </Text>
           </View>
           <View style={styles.tabDot} />
-        </Pressable>
+        </Pressable>}
 
         {/* ─── Campus tab ───────────────────────────────────────── */}
         {renderSideTab({
@@ -292,7 +298,7 @@ export default function TabNavigator({ onTabChange, onRouteChange }) {
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" backgroundColor="white" />
 
-      <Tab.Navigator screenLayout={screenBoundary}
+      <Tab.Navigator screenLayout={campusScreen}
         tabBar={(props) => <CustomTabBar {...props} />}
         screenOptions={{
           headerShown: false,

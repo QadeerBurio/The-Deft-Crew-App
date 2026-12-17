@@ -1,4 +1,5 @@
 // app/src/screens/StudentDashboard.js — with engagement sorted indicators (all 4 cards)
+import useFeatureAccess from "../hooks/useFeatureAccess"; // feat/university-rules
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   StyleSheet,
@@ -482,6 +483,9 @@ const StudentDashboard = () => {
     }, 500);
   };
 
+  // feat/university-rules: the SkillsShare tile hides when skillshare is off for the student's campus
+  const skillshareOn = useFeatureAccess("skillshare");
+
   const menuItems = [
     {
       id: 1,
@@ -615,7 +619,7 @@ const StudentDashboard = () => {
             {/* Modules */}
             <View style={styles.tiles}>
               <Module routeName="Career" icon="briefcase-variant-outline" title="jobs" sub="careers and hiring" mood={jobs} />
-              <Module routeName="Dashboard" icon="swap-horizontal" title="skillsshare" sub="swap or teach a skill" mood={skills} />
+              {skillshareOn && <Module routeName="Dashboard" icon="swap-horizontal" title="skillsshare" sub="swap or teach a skill" mood={skills} />}
             </View>
           </Animated.View>
 

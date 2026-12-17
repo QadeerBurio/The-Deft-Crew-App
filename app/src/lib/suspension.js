@@ -11,6 +11,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SERVER_ORIGIN } from "../config/server";
 
 export const SUSPENSION_HEADER = "X-TDC-Suspension";
+// feat/university-rules: the app also says it has the "not available for your campus yet" screen; the server then
+// answers a switched-off feature with 403 FEATURE_OFF instead of an empty answer (kept for older apps)
+export const FEATURES_HEADER = "X-TDC-Features";
+export const FEATURES_VALUE = "uni-rules";
 const KEY = "tdc.suspension";
 const listeners = new Set();
 let current = null;
@@ -52,8 +56,8 @@ const isSuspendedReply = (status, data) => status === 403 && !!data && data.code
 
 function setHeader(config) {
   config.headers = config.headers || {};
-  if (typeof config.headers.set === "function") config.headers.set(SUSPENSION_HEADER, "1");
-  else config.headers[SUSPENSION_HEADER] = "1";
+  if (typeof config.headers.set === "function") { config.headers.set(SUSPENSION_HEADER, "1"); config.headers.set(FEATURES_HEADER, FEATURES_VALUE); }
+  else { config.headers[SUSPENSION_HEADER] = "1"; config.headers[FEATURES_HEADER] = FEATURES_VALUE; }
   return config;
 }
 
@@ -74,7 +78,7 @@ function guardFetch() {
   const guarded = async (input, init = {}) => {
     const url = typeof input === "string" ? input : input?.url;
     if (typeof url !== "string" || !url.startsWith(SERVER_ORIGIN)) return real(input, init);
-    const headers = { ...(init.headers || {}), [SUSPENSION_HEADER]: "1" };
+    const headers = { ...(init.headers || {}), [SUSPENSION_HEADER]: "1", [FEATURES_HEADER]: FEATURES_VALUE };
     const res = await real(input, { ...init, headers });
     if (res && res.status === 403 && typeof res.clone === "function") {
       try { const data = await res.clone().json(); if (isSuspendedReply(403, data)) setSuspension(data); } catch { /* not JSON */ }

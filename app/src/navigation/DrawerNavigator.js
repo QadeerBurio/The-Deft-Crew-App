@@ -27,7 +27,7 @@ import {
   DrawerContentScrollView,
 } from '@react-navigation/drawer';
 import { createStackNavigator } from '@react-navigation/stack';
-import { screenBoundary } from "../ui/ErrorBoundary"; // fix/app-batch1: a crash stays on its screen
+import { campusScreen } from "./campusGate"; // fix/app-batch1: a crash stays on its screen; feat/university-rules: and a switched-off feature shows "not available"
 import { createNativeStackNavigator } from '@react-navigation/native-stack'; // Q-3a (nativeStackDrawer)
 import { knownFlag } from '../api/appFlags';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -1069,7 +1069,7 @@ function SkillShareStackWrapper({ children }) {
 function DashboardStackNavigator() {
   return (
     <SkillShareStackWrapper>
-      <Stack.Navigator screenLayout={screenBoundary}
+      <Stack.Navigator screenLayout={campusScreen}
         initialRouteName="SkillShareGate"
         screenOptions={{
           headerShown: false,
@@ -1142,7 +1142,7 @@ function DashboardStackNavigator() {
 // ============================================================
 function SocialStackNavigator() {
   return (
-    <Stack.Navigator screenLayout={screenBoundary}
+    <Stack.Navigator screenLayout={campusScreen}
       initialRouteName="Social"
       screenOptions={{
         headerShown: false,
@@ -1167,16 +1167,9 @@ function SocialStackNavigator() {
       <Stack.Screen name="FeedScreen" component={FeedScreen} />
       <Stack.Screen name="Notifications" component={NotificationScreen} />
       <Stack.Screen name="SocialNotifications" component={SocialNotificationScreen} />
-      <Stack.Screen name="SettingsScreen" component={SettingsScreen} />
-      <Stack.Screen name="YourAccount" component={YourAccount} />
-      <Stack.Screen name="SecurityAndAccess" component={SecurityAndAccess} />
-      <Stack.Screen name="PrivacyAndSafety" component={PrivacyAndSafety} />
-      <Stack.Screen name="HelpCenter" component={HelpCenter} />
-      <Stack.Screen name="EditProfileScreen" component={EditProfileScreen} />
-      <Stack.Screen name="ChangePassword" component={ChangePassword} />
-      <Stack.Screen name="BlockedUsers" component={BlockedUsersScreen} />
-      <Stack.Screen name="Terrms" component={Terrms} />
-      <Stack.Screen name="Guideline" component={Guideline} />
+      {/* feat/university-rules: settings, your account, privacy, help, edit profile, password, blocked users, terms and
+          guidelines are no longer in the social stack: navigating to them from here opens the main stack's copies
+          (HomeStackNavigator below; back goes to Profile), so they stay reachable when social is off for a campus */}
     </Stack.Navigator>
   );
 }
@@ -1191,7 +1184,7 @@ function HomeStackNavigator() {
   const [native] = useState(() => knownFlag('nativeStackDrawer') === true);
   const HS = native ? NativeStack : Stack;
   return (
-    <HS.Navigator screenLayout={screenBoundary}
+    <HS.Navigator screenLayout={campusScreen}
       initialRouteName="HomeTabs"
       screenOptions={native ? NATIVE_HOME_OPTIONS : {
         headerShown: false,
@@ -1285,7 +1278,7 @@ function HomeStackNavigator() {
 export default function DrawerNavigator() {
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <Drawer.Navigator screenLayout={screenBoundary}
+      <Drawer.Navigator screenLayout={campusScreen}
         drawerContent={(props) => <CustomDrawerContent {...props} />}
         screenOptions={({ route }) => {
           // off whenever a stack inside has somewhere to go back to, a full-screen section is

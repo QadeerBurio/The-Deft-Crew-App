@@ -1,4 +1,5 @@
 // app/src/screens/Explore.js — with engagement sorted indicators
+import useFeatureAccess from "../hooks/useFeatureAccess"; // feat/university-rules
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   StyleSheet,
@@ -548,6 +549,7 @@ const Explore = () => {
     },
   ];
 
+  const socialOn = useFeatureAccess("social"); // feat/university-rules: the Social tile hides when social is off for the campus
   if (loading && showSkeleton) return <DashboardSkeleton />;
 
   const go = (routeName) => {
@@ -657,7 +659,7 @@ const Explore = () => {
           </Animated.View>
 
           {/* Social row */}
-          <Animated.View
+          {socialOn && <Animated.View
             style={[styles.section, { paddingTop: 10, opacity: footerOpacity, transform: [{ translateY: footerSlide }] }]}
           >
             <PressScale
@@ -677,7 +679,7 @@ const Explore = () => {
               </View>
               <Ionicons name="chevron-forward" size={18} color={T.textFaint} />
             </PressScale>
-          </Animated.View>
+          </Animated.View>}
         </ScrollView>
       </SafeAreaView>
     </View>

@@ -171,7 +171,7 @@ export const BACK = {
   // the social section's stack (DrawerNavigator SocialStackNavigator) and its tabs (screens/Social/Social.js)
   SOCIAL_STACK: {
     start: ["Social"],
-    parent: { Messages: "Social", MessagesScreen: "Social", ChatDetailScreen: "MessagesScreen", UserProfile: "Social", FeedScreen: "Social", PostDetailScreen: "FeedScreen", CreatePostScreen: "FeedScreen", Notifications: "Social", SocialNotifications: "Social", SettingsScreen: "Social", YourAccount: "SettingsScreen", SecurityAndAccess: "SettingsScreen", PrivacyAndSafety: "SettingsScreen", HelpCenter: "SettingsScreen", EditProfileScreen: "SettingsScreen", ChangePassword: "SecurityAndAccess", BlockedUsers: "PrivacyAndSafety", Terrms: "SettingsScreen", Guideline: "SettingsScreen" },
+    parent: { Messages: "Social", MessagesScreen: "Social", ChatDetailScreen: "MessagesScreen", UserProfile: "Social", FeedScreen: "Social", PostDetailScreen: "FeedScreen", CreatePostScreen: "FeedScreen", Notifications: "Social", SocialNotifications: "Social" }, // feat/university-rules: settings live in the main stack (back: Profile)
   },
   SOCIAL_TABS: { tabs: true },
 };

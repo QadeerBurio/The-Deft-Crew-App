@@ -29,5 +29,6 @@ const hs = (span.match(/<HS\.Screen/g) || []).length;
 ok(hs === 68 && // 67: + AdmissionDetail, SavedDeadlines (feat/admissions); 68: + JobApplications (13 Dec)
    !/<Stack\.Screen/.test(span) && /<HS\.Navigator/.test(span) && /<\/HS\.Navigator>/.test(span), `all ${hs} home-stack screens render under the chosen stack`);
 const rest = d.slice(0, d.indexOf("function HomeStackNavigator() {")) + d.slice(d.indexOf("export default function DrawerNavigator()"));
-ok((rest.match(/<Stack\.Screen/g) || []).length === 44 && !/<HS\./.test(rest), "the SkillShare and social stacks are unchanged (JS stack, 44 screens): one stack per release (plan Q-3a)");
+// feat/university-rules: the 10 settings screens left the social stack (the main stack has them): 44 → 34
+ok((rest.match(/<Stack\.Screen/g) || []).length === 34 && !/<HS\./.test(rest), "the SkillShare and social stacks are unchanged (JS stack, 34 screens; settings moved to the main stack): one stack per release (plan Q-3a)");
 done();
