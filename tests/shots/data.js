@@ -85,6 +85,34 @@ const M18 = {
   skills: [{ name: "Figma" }, { name: "HTML" }], activities: [], volunteering: [], awards: [], certifications: [], languages: [],
 };
 
+// feat/coach-v3-ux: the coach chat's new look (a made-up fresher), what the server sends with each answer
+const COACH = {
+  _id: "cx1", template: "campus", settings: { track: "fresher", gate: true, waived: ["experience"] },
+  personalInfo: { firstName: "Ali", lastName: "Example", email: "ali.example@example.com", phone: "0300 0000000", city: "Karachi" },
+  education: [{ _id: "e1", institution: "Sample University", degree: "BS Computer Science", startDate: "2022-09-01T00:00:00.000Z", endDate: "2026-06-01T00:00:00.000Z" }],
+  projects: [{ _id: "p1", name: "Cafe website", description: "" }], workExperience: [], activities: [], skills: [{ name: "HTML" }, { name: "CSS" }], languages: [], volunteering: [], awards: [], certifications: [],
+};
+const KNOWN = { from: "tdc", text: "", card: { section: "known", title: "what i already have", items: [{ label: "name", value: "Ali Example", step: "contact" }, { label: "email", value: "ali.example@example.com", step: "contact" }, { label: "city", value: "Karachi", step: "contact" }] } };
+const C_START = [KNOWN, { from: "tdc", text: "here's what i already have. tap edit on anything that's wrong: i'll only ask about what's missing." }, { from: "tdc", text: "what job or internship do you want next?" }];
+const C_MID = [...C_START,
+  { from: "me", text: "Software Engineer Intern" },
+  { from: "tdc", text: "what are you studying, where, and until when? e.g. BBA at IBA Karachi, 2022 – 2026" },
+  { from: "me", text: "BS CS at Sample University, 2022 – 2026" },
+  { from: "tdc", text: "added to education ✓", card: { section: "education", field: "education", entryId: "e1", title: "BS Computer Science, Sample University", lines: [] } },
+  { from: "tdc", text: "tell me about your best project: what was it, and what did you make? e.g. a food delivery app in React Native" },
+  { from: "me", text: "a cafe website for a class project" },
+  { from: "tdc", text: "what did you do yourself in Cafe website? e.g. \"i built the menu page in html\"" },
+];
+const C_BULLET = [...C_MID, { from: "me", text: "i made the menu and order page, 40 class fellows tried it" }, { from: "tdc", text: "here's your new line. keep it, edit it, or ask me to try again." }];
+const SECTIONS = (done) => [["role", "target"], ["education", "education"], ["projects", "projects"], ["experience", "experience"], ["summary", "summary"]].map(([key, step]) => ({ key, label: key, step, status: key === "experience" ? "na" : done.includes(key) ? "done" : "todo" }));
+const TIPS = [
+  { key: "project_empty", entryId: "p1", text: "say what you did in Cafe website", why: "one line on what you built is enough", required: true },
+  { key: "summary", entryId: null, text: "add a short summary", why: "2–3 lines on what you study and want", required: false },
+  { key: "skills", entryId: null, text: "add 3 more skills you've used", why: "tools from your projects count", required: false },
+  { key: "linkedin", entryId: null, text: "add your LinkedIn or GitHub", why: "recruiters check it", required: false },
+];
+const UX = (score, label, done, n, extra = {}) => ({ progress: { score, label, sections: SECTIONS(done), question: { n, of: 8, extended: false } }, tips: TIPS, chips: [], ...extra });
+
 const BROWSER = {
   "templates-tab": { screen: "TemplateStudio", params: { resumeId: "m18" }, resumes: [M18] },
   "missing-tab": { screen: "TemplateStudio", params: { resumeId: "m18", tab: "missing" }, resumes: [M18] },
@@ -97,6 +125,11 @@ const BROWSER = {
   chat: { screen: "ResumeCoachChat", params: { resumeId: "ch1" }, resumes: [CHAT], chat: { all: CHAT_ALL, suggestions: CHAT_SUGGESTIONS } },
   "gap-thin": { screen: "ResumeGapCheck", params: { resumeId: "bug1", next: "finish" }, resumes: [THIN] },
   "gap-pass": { screen: "ResumeGapCheck", params: { resumeId: "ok1", next: "finish" }, resumes: [STRONG] },
+  "coach-start": { screen: "ResumeCoachChat", params: { resumeId: "cx1" }, resumes: [COACH], chat: { all: C_START, extra: { ...UX(19, "getting started", [], 1, { chips: ["Software Engineer Intern", "Data Analyst Intern", "Marketing Intern", "Graphic Designer", "Business Analyst Intern", "skip"] }), messages: [C_START[2]] } } },
+  "coach-mid": { screen: "ResumeCoachChat", params: { resumeId: "cx1" }, resumes: [COACH], chat: { all: C_MID, extra: UX(38, "getting started", ["role", "education"], 4, { chips: ["skip"] }) } },
+  "coach-tips": { screen: "ResumeCoachChat", params: { resumeId: "cx1" }, resumes: [COACH], chat: { all: C_MID, extra: { ...UX(38, "getting started", ["role", "education"], 4, { chips: ["skip"] }), messages: [C_MID[C_MID.length - 1]] } } },
+  "coach-bullet": { screen: "ResumeCoachChat", params: { resumeId: "cx1" }, resumes: [COACH], chat: { all: C_BULLET, suggestions: { kind: "bullets", field: "projects", entryId: "p1", items: ["Built the menu and order pages of a cafe website in HTML and CSS, tried by 40 classmates"], cards: [{ before: "i made the menu and order page, 40 class fellows tried it", after: "Built the menu and order pages of a cafe website in HTML and CSS, tried by 40 classmates" }] }, extra: { ...UX(38, "getting started", ["role", "education"], 5), messages: [C_BULLET[C_BULLET.length - 1]] } } },
+  "coach-finish": { screen: "ResumeCoachChat", params: { resumeId: "cx1" }, resumes: [COACH], chat: { all: C_BULLET, extra: { ...UX(66, "good", ["role", "education", "projects", "summary"], 8), done: true, messages: [{ from: "tdc", text: "done!" }], finish: { before: 19, after: 66, beforeLabel: "getting started", afterLabel: "good", added: [{ section: "education", n: 1 }, { section: "projects", n: 2 }, { section: "summary", n: 1 }], next: [TIPS[2], TIPS[3]] } } } },
 };
 const SCENES = [
   { id: "templates-tab", file: "09-templates-tab-with-banner", title: "the template step: templates always open, 'missing (18)' tab, the banner", measure: M18, height: 1300 },
@@ -109,5 +142,10 @@ const SCENES = [
   { id: "chat", file: "06-build-by-chatting", title: "build it by chatting: Roman Urdu in, English lines out, cards for what was added", height: 1200, scroll: 4000 },
   { id: "gap-thin", file: "07-gap-check-blocks-the-bug", title: "the bug: 100% on the old score, thin content → the gap check blocks and explains", measure: THIN, height: 1300 },
   { id: "gap-pass", file: "08-gap-check-passes", title: "a fresher with no work experience: every minimum + a full page → 100%, continue unlocked", measure: STRONG },
+  { id: "coach-start", file: "coach-1-start", title: "coach v3: start (header, next best fix, role chips)" },
+  { id: "coach-mid", file: "coach-2-mid-chat", title: "coach v3: mid-chat (question 4 of ~8, continue banner, e.g. in grey)", scroll: 4000 },
+  { id: "coach-tips", file: "coach-3-tip-sheet", title: "coach v3: see all tips (bottom sheet)", steps: [{ click: "see all 4 tips", wait: 600 }] },
+  { id: "coach-bullet", file: "coach-4-bullet-preview", title: "coach v3: bullet preview (keep / edit / try again)", scroll: 4000 },
+  { id: "coach-finish", file: "coach-5-finish", title: "coach v3: finish screen (before → after, added, still worth doing)" },
 ];
 module.exports = { M18, SCENES, BROWSER, THIN, STRONG, UPLOADED, PROFILE, FRESH, CHAT };

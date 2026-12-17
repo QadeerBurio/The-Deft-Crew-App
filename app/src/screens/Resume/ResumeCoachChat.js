@@ -8,6 +8,10 @@
 // the gap check runs and the chat keeps asking until the minimums are met.
 // Coach v3 (resumeCoachV3): the server sends quality (resumeQualityV3) with each answer: the header shows that score and
 // its 3 recruiter flags instead of the V2 strength, and the coach's rewrites show what the student wrote above each line.
+// Coach v3 UX (feat/coach-v3-ux, when the server sends progress): one compact header (score, friendly label, slim bar,
+// section chips) instead of the recruiter flags, the "next best fix" card (+ "see all tips"), "question 3 of ~8",
+// quick-reply chips, a bullet preview card (keep / edit / try again), a finish screen (before → after) and, on reopen,
+// "continue where you left off". An old server (no progress) or the V2 coach look as before, minus the red flags.
 //   params: { resumeId, topic?: a gap key ("help me write this"), alt?: true ("I really don't have this") }
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { View, Text, ScrollView, StyleSheet, Modal, TextInput, Pressable } from "react-native";
@@ -26,6 +30,22 @@ import useFlag from "../../hooks/useFlag";
 import { funnel } from "../../analytics/funnel";
 import SuggestionList from "./coach/SuggestionList";
 import HoldToTalk from "./coach/HoldToTalk";
+import CoachProgress, { friendlyLabel } from "./coach/CoachProgress";
+import NextFix from "./coach/NextFix";
+import QuickReplies from "./coach/QuickReplies";
+import BulletPreview from "./coach/BulletPreview";
+import CoachFinish from "./coach/CoachFinish";
+
+// feat/coach-v3-ux: a coach line's example ("e.g. …", "(e.g. …)", "for example: …") shows apart, in grey
+export function splitHint(text) {
+  const t = String(text || "");
+  const m = t.match(/\s*(\(e\.g\.|e\.g\.|for example:)/i);
+  if (!m || m.index < 8) return [t, ""];
+  const hint = t.slice(m.index).trim().replace(/^\(/, "").replace(/\)\s*$/, "");
+  return [t.slice(0, m.index).trim(), hint];
+}
+// "question 3 of ~8" (after the budget: "extra questions")
+export const questionText = (q) => (!q || !q.n ? "" : q.extended || q.n > q.of ? "extra questions" : `question ${q.n} of ~${q.of}`);
 
 // the lines of an entry as the card edits them
 const LINE_KEY = { workExperience: "achievements", activities: "bullets", volunteering: "bullets" };
@@ -51,7 +71,12 @@ export default function ResumeCoachChat() {
   const [notApplicable, setNotApplicable] = useState([]);
   // fix/coach-v3-flow (dev builds only): which coach the server actually answered with (v3 sends quality)
   const [serverCoach, setServerCoach] = useState(null);
-  const [flagsOpen, setFlagsOpen] = useState(true);
+  // feat/coach-v3-ux: what the server sends for the new look (absent from an old server: the old look stays)
+  const [progress, setProgress] = useState(null);
+  const [tips, setTips] = useState([]);
+  const [chips, setChips] = useState([]);
+  const [finishCard, setFinishCard] = useState(null);
+  const [resumedAt, setResumedAt] = useState(null); // { n, of } when the chat reopened mid-way
   const [msgs, setMsgs] = useState([]);
   const [sug, setSug] = useState(null); // { kind, field, entryId, items, single }
   const [done, setDone] = useState(false);
@@ -97,15 +122,19 @@ export default function ResumeCoachChat() {
     setQuality(d.quality && typeof d.quality.score === "number" ? d.quality : null);
     setNotApplicable(Array.isArray(d.notApplicable) ? d.notApplicable : []);
     setServerCoach(d.quality ? "v3" : "v2");
+    setProgress(d.progress && typeof d.progress.score === "number" ? d.progress : null);
+    setTips(Array.isArray(d.tips) ? d.tips : []);
+    setChips(Array.isArray(d.chips) ? d.chips : []);
+    setFinishCard(d.finish && typeof d.finish.after === "number" ? d.finish : null);
     if (d.resume && replaceResume) replaceResume(d.resume);
   };
-  const run = async (fn) => {
+  const run = async (fn, opts) => {
     if (request.current || !ready) return false;
     request.current = true;
     setBusy(true); setErr("");
     try {
       const result = await fn();
-      apply(result);
+      apply(result, opts);
       return true;
     } catch (e) {
       setErr(e?.response?.status === 429 ? "too many answers at once. wait a few minutes and carry on." : "i couldn't save that. check your connection and send it again.");
@@ -137,6 +166,9 @@ export default function ResumeCoachChat() {
         ? [...d.all.slice(0, firstNew), { from: "me", text: prompt }, ...d.all.slice(firstNew)]
         : d.all;
       apply({ ...d, all }, { replace: true });
+      const pq = d.progress && d.progress.question;
+      // a reopen: the server sends nothing new, only the saved conversation
+      setResumedAt(!topic && !d.done && pq && pq.n > 0 && !(d.messages || []).length && all.length > 0 ? { n: pq.n, of: pq.of } : null);
       setReady(true);
     }).catch((error) => {
       if (!live) return;
@@ -169,6 +201,13 @@ export default function ResumeCoachChat() {
   };
   const keep = (lines, originals) => { meterAdd(resumeId, { taps: 1 }); return run(() => chatKeep(resumeId, { entryId: sug?.entryId || undefined, lines: Array.isArray(lines) ? lines : [lines], originals, kind: sug?.kind === "summary" ? "summary" : undefined })); };
   const nextQ = () => run(() => chatNext(resumeId));
+  // "fix it" / "do it now": the chat asks that question (the server focuses the tip's gap or suggestion by its key)
+  const fixTip = (t) => {
+    if (!t || !t.key) return;
+    setResumedAt(null);
+    followLatest();
+    run(() => chatStart(resumeId, { topic: t.key, entryId: t.entryId || undefined }), { replace: true });
+  };
 
   const openEdit = (card) => { setEditError(""); setEditing(card); setEditText(cardLines(resume, card).join("\n")); };
   const saveEdit = async () => {
@@ -188,43 +227,60 @@ export default function ResumeCoachChat() {
 
   const st = resume ? strengthOf(resume, undefined, scoreOpts) : null;
   const q = coachV3 && quality ? quality : null;
-  const flags = q && Array.isArray(q.recruiterFlags) ? q.recruiterFlags.slice(0, 3) : [];
+  // feat/coach-v3-ux: the new look when the server sends progress; an old V3 server: the same header from its score
+  // and its recruiter flags as plain tips (no red, no "fix it" without a key)
+  const ux = coachV3 && !!progress;
+  const head = ux ? progress : q ? { score: q.score, label: friendlyLabel(q.score), sections: [] } : null;
+  const tipList = ux ? tips : q && Array.isArray(q.recruiterFlags) ? q.recruiterFlags.map((f) => ({ key: null, text: f.text, why: f.fix || "" })) : [];
+  const qText = ux ? questionText(progress.question) : "";
+  if (ux && done && finishCard) {
+    return (
+      <Screen edges={["top", "bottom"]}>
+        <ScreenHeader title="build by chatting" />
+        <CoachFinish
+          finish={finishCard}
+          onDoNow={fixTip}
+          onPreview={() => navigation.navigate("ResumeView", { resumeId })}
+          onDownload={() => navigation.navigate("ResumeView", { resumeId, autoDownload: true })}
+          onLater={() => navigation.goBack()}
+        />
+      </Screen>
+    );
+  }
   return (
     <Screen edges={["top", "bottom"]}>
       <ScreenHeader title="build by chatting" />
       {__DEV__ && serverCoach ? (
         <View style={s.devBadge} testID="coach-version-badge"><Text style={s.devBadgeText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{`coach ${serverCoach}`}</Text></View>
       ) : null}
+      {head ? (
+        <>
+          <CoachProgress progress={head} onChip={(c) => resumeId && c.step && navigation.navigate("ResumeBuilder", { resumeId, stepKey: c.step })} />
+          {!done && <NextFix tips={tipList} onFix={fixTip} disabled={busy || !ready} />}
+          {showLatest && <View style={s.latestRow}><Button title="latest" icon={<Ionicons name="arrow-down" size={14} color={T.ink} />} variant="secondary" size="small" full={false} onPress={followLatest} /></View>}
+        </>
+      ) : (
       <View style={s.progressRow}>
         <View style={s.progressIcon}><Ionicons name="document-text-outline" size={18} color={T.ink} /></View>
         <View style={s.progressCopy}>
-          <Text style={s.liveTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>{q ? "Resume quality" : "Resume progress"}</Text>
-          {q ? (
-            <Text style={s.liveText} testID="chat-quality" accessibilityLabel={`resume quality ${q.score} percent, ${q.label}`} maxFontSizeMultiplier={MAX_FONT_SCALE}>{`${q.score}% · ${q.label}`}</Text>
-          ) : (
-            <Text style={s.liveText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
-              {st ? [`${st.score}% strength`, ready && (gaps.length ? `${gaps.length} to add` : "Minimums met")].filter(Boolean).join(" / ") : "Your answers build your resume"}
-            </Text>
-          )}
+          <Text style={s.liveTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>Resume progress</Text>
+          <Text style={s.liveText} maxFontSizeMultiplier={MAX_FONT_SCALE}>
+            {st ? [`${st.score}% strength`, ready && (gaps.length ? `${gaps.length} to add` : "Minimums met")].filter(Boolean).join(" / ") : "Your answers build your resume"}
+          </Text>
         </View>
-        {q && flags.length ? <Pressable onPress={() => setFlagsOpen((o) => !o)} hitSlop={8} accessibilityRole="button" accessibilityLabel={flagsOpen ? "hide recruiter flags" : `show ${flags.length} recruiter flags`} style={[s.flagsToggle, { minHeight: 44 }]}><Text style={s.editText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{flagsOpen ? "hide" : `${flags.length} flags`}</Text></Pressable> : null}
         {showLatest && <Button title="latest" icon={<Ionicons name="arrow-down" size={14} color={T.ink} />} variant="secondary" size="small" full={false} onPress={followLatest} />}
       </View>
+      )}
       {notApplicable.length ? (
         <Text style={s.naText} testID="chat-not-applicable" maxFontSizeMultiplier={MAX_FONT_SCALE}>{`not applicable: ${notApplicable.map((x) => x.label).join(", ")}`}</Text>
       ) : null}
-      {q && flags.length && flagsOpen ? (
-        <View style={s.flags} testID="chat-recruiter-flags" accessibilityLabel="what a recruiter would flag">
-          <Text style={s.liveTitle} maxFontSizeMultiplier={MAX_FONT_SCALE}>What a recruiter would flag</Text>
-          {flags.map((f, i) => (
-            <View key={`${f.code}:${i}`} style={s.flagRow}>
-              <Ionicons name="alert-circle-outline" size={16} color={T.danger} />
-              <View style={s.progressCopy}>
-                <Text style={s.flagText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{f.text}</Text>
-                {f.fix ? <Text style={s.flagFix} maxFontSizeMultiplier={MAX_FONT_SCALE}>{`fix: ${f.fix}`}</Text> : null}
-              </View>
-            </View>
-          ))}
+      {ux && resumedAt && ready && !done ? (
+        <View style={s.banner} testID="coach-resume-banner" accessibilityLiveRegion="polite">
+          <Ionicons name="play-forward-outline" size={16} color={T.ink} />
+          <Text style={s.bannerText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{`continue where you left off (question ${resumedAt.n} of ~${resumedAt.of})`}</Text>
+          <Pressable onPress={() => setResumedAt(null)} hitSlop={14} style={[s.bannerClose, { minHeight: 44 }]} accessibilityRole="button" accessibilityLabel="hide this note" testID="coach-resume-banner-close">
+            <Ionicons name="close" size={16} color={T.ink} />
+          </Pressable>
         </View>
       ) : null}
       <KeyboardAvoidingView style={s.chatLayout} behavior="padding">
@@ -269,6 +325,9 @@ export default function ResumeCoachChat() {
               {(m.card.lines || []).map((l, j) => <Text key={j} style={s.cardLine} maxFontSizeMultiplier={MAX_FONT_SCALE}>• {l}</Text>)}
             </View>
           ) : (
+            ux ? (
+              <UxMessage key={i} m={m} />
+            ) : (
             <View key={i} style={[s.messageRow, m.from === "me" && s.myRow]}>
               {m.from !== "me" && <View style={s.avatar}><Ionicons name="chatbubble-ellipses-outline" size={16} color={T.ink} /></View>}
               <View style={[s.msg, m.from === "me" ? s.me : s.tdc]}>
@@ -276,8 +335,12 @@ export default function ResumeCoachChat() {
                 <Text style={s.msgText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{m.text}</Text>
               </View>
             </View>
+            )
           )))}
-          {sug && (
+          {sug && ux && (
+            <BulletPreview key={(sug.items || []).join("|")} sug={sug} onKeep={keep} onRetry={() => send("try again")} disabled={busy} />
+          )}
+          {sug && !ux && (
             <SuggestionList key={(sug.items || []).join("|")} items={sug.items || []} cards={coachV3 && Array.isArray(sug.cards) ? sug.cards : []} onKeep={keep} disabled={busy} single={!!sug.single} keepLabel={sug.single ? "use this" : "keep"} />
           )}
           {ready && busy && (
@@ -287,7 +350,18 @@ export default function ResumeCoachChat() {
             </View>
           )}
         </ScrollView>
-        {ready && !done && !sug && (
+        {ux && ready && !done && !sug && (
+          <>
+            <QuickReplies chips={chips} onPick={(c) => send(c)} disabled={busy} />
+            <View style={s.uxActions}>
+              <Text style={s.qCount} testID="coach-question-count" maxFontSizeMultiplier={MAX_FONT_SCALE}>{qText}</Text>
+              {!chips.includes("finish") && (
+                <Button title="finish" variant="ghost" size="small" full={false} style={s.skipButton} onPress={() => send("finish")} disabled={busy} accessibilityLabel="finish the chat for now" testID="chat-finish" />
+              )}
+            </View>
+          </>
+        )}
+        {!ux && ready && !done && !sug && (
           <View style={s.conversationActions}>
             <Button title="Show an example" variant="ghost" size="small" full={false} style={s.exampleButton} disabled={busy} onPress={() => send("Show an example")} />
             <Button
@@ -324,7 +398,9 @@ export default function ResumeCoachChat() {
             <Button title={resumeId && !staleGap ? "try again" : "go back"} variant="secondary" onPress={() => resumeId && !staleGap ? setRetry((n) => n + 1) : navigation.goBack()} />
           )}
           {done && <Button title={gaps.length ? "see what's missing" : "check it in the builder"} variant="accent" onPress={() => navigation.replace(gaps.length ? "ResumeGapCheck" : "ResumeBuilder", gaps.length ? { resumeId, next: "builder" } : { resumeId })} testID="chat-done" />}
-          {ready && !done && sug && <Button title="next question" variant="secondary" onPress={() => { followLatest(); nextQ(); }} disabled={busy} />}
+          {ready && !done && sug && (ux
+            ? <Button title="skip this one" variant="ghost" size="small" onPress={() => { followLatest(); send("skip"); }} disabled={busy} testID="coach-bullet-skip" />
+            : <Button title="next question" variant="secondary" onPress={() => { followLatest(); nextQ(); }} disabled={busy} />)}
           {ready && !done && !sug && (
             <>
               <View style={s.answerRow}>
@@ -383,6 +459,21 @@ export default function ResumeCoachChat() {
   );
 }
 
+// feat/coach-v3-ux: lighter bubbles, no speaker line (the side says who), the example in grey under the question
+function UxMessage({ m }) {
+  const mine = m.from === "me";
+  const [main, hint] = mine ? [m.text, ""] : splitHint(m.text);
+  return (
+    <View style={[s.messageRow, mine && s.myRow]} accessible accessibilityLabel={`${mine ? "you" : "coach"}: ${m.text}`}>
+      {!mine && <View style={s.uxDot} />}
+      <View style={[s.uxMsg, mine ? s.uxMe : s.uxTdc]}>
+        <Text style={s.uxText} maxFontSizeMultiplier={MAX_FONT_SCALE}>{main}</Text>
+        {hint ? <Text style={s.uxHint} testID="coach-hint" maxFontSizeMultiplier={MAX_FONT_SCALE}>{hint}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
   chatLayout: { flex: 1 },
   transcript: { flex: 1, backgroundColor: T.sand, borderTopWidth: 1, borderBottomWidth: 1, borderColor: T.line },
@@ -418,11 +509,18 @@ const s = StyleSheet.create({
   progressCopy: { flex: 1 },
   liveTitle: { fontFamily: F.bodyBold, fontSize: 12, color: T.textMuted },
   liveText: { fontFamily: F.bodySemi, fontSize: 14, color: T.ink, marginTop: 2 },
-  flagsToggle: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
-  flags: { marginHorizontal: 16, marginBottom: 6, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: T.line, backgroundColor: T.card, gap: 6 },
-  flagRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  flagText: { fontFamily: F.bodySemi, fontSize: 13.5, color: T.ink, lineHeight: 19 },
-  flagFix: { fontFamily: F.body, fontSize: 12.5, color: T.textMuted, lineHeight: 18 },
+  latestRow: { alignItems: "flex-end", marginHorizontal: 16, marginBottom: 4 },
+  banner: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 16, marginBottom: 6, paddingLeft: 12, borderRadius: 14, backgroundColor: T.card, borderWidth: 1, borderColor: T.line },
+  bannerText: { flex: 1, fontFamily: F.bodySemi, fontSize: 12.5, color: T.ink },
+  bannerClose: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  uxDot: { width: 8, height: 8, borderRadius: 4, marginTop: 14, backgroundColor: T.yellow },
+  uxMsg: { maxWidth: "86%", flexShrink: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },
+  uxTdc: { backgroundColor: T.card, borderTopLeftRadius: 6 },
+  uxMe: { backgroundColor: T.yellowSoft, borderTopRightRadius: 6 },
+  uxText: { fontFamily: F.body, fontSize: 15, color: T.ink, lineHeight: 21 },
+  uxHint: { fontFamily: F.body, fontSize: 13, color: T.textMuted, lineHeight: 18, marginTop: 4 },
+  uxActions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingBottom: 2 },
+  qCount: { fontFamily: F.bodySemi, fontSize: 12.5, color: T.textMuted },
   composer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, backgroundColor: T.paper },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   answerRow: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
