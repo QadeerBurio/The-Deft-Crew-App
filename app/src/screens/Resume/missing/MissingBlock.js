@@ -5,7 +5,9 @@
 // never blocked. Older finished resumes (no gate) are never blocked.
 //   blockFor(resume, page?, { v3 }?) → the report when the action must wait, else null (v3: resumeCoachV3 on, the V3
 //                             minimums, the same as the gap check and the chat; coach v3 round 2)
-//   <MissingBlock block={report|null} action="download" resume onClose navigation />
+//   <MissingBlock block={report|null} action="download" resume onClose navigation onContinue? />
+// owner (17 Dec): download and share never wait: with onContinue the sheet only advises (what's missing, then "save
+// anyway" / "share anyway"). Finish and apply keep waiting.
 import React from 'react';
 import { Modal, View, Text, StyleSheet, Pressable } from 'react-native';
 import Button from '../../../ui/Button';
@@ -25,7 +27,13 @@ export function blockTitle(report, action) {
   return `${n} ${n === 1 ? 'thing' : 'things'} to add before you ${VERB[action] || 'continue'}`;
 }
 
-export default function MissingBlock({ block, action = 'download', resume, onClose, navigation }) {
+const ANYWAY = { download: 'save anyway', share: 'share anyway' };
+export function adviseTitle(report) {
+  const n = report.gaps.length;
+  return `${n} ${n === 1 ? 'thing' : 'things'} still missing`;
+}
+
+export default function MissingBlock({ block, action = 'download', resume, onClose, navigation, onContinue }) {
   if (!block) return null;
   const top = topItem(block, { track: trackOf(resume || {}) });
   const more = block.gaps.length - 1;
@@ -34,11 +42,14 @@ export default function MissingBlock({ block, action = 'download', resume, onClo
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={s.overlay} onPress={onClose} accessibilityLabel="close">
         <Pressable style={s.sheet} onPress={() => {}} testID="missing-block">
-          <Text style={s.title} accessibilityRole="header" maxFontSizeMultiplier={M}>{blockTitle(block, action)}</Text>
+          <Text style={s.title} accessibilityRole="header" maxFontSizeMultiplier={M}>{onContinue ? adviseTitle(block) : blockTitle(block, action)}</Text>
           <Text style={s.top} maxFontSizeMultiplier={M}>first: {top}</Text>
-          {more > 0 ? <Text style={s.more} maxFontSizeMultiplier={M}>{`and ${more} more on the list. you can still edit, save and pick templates.`}</Text> : null}
+          {more > 0 ? <Text style={s.more} maxFontSizeMultiplier={M}>{onContinue ? `and ${more} more on the list.` : `and ${more} more on the list. you can still edit, save and pick templates.`}</Text> : null}
+          {onContinue ? <Text style={s.more} maxFontSizeMultiplier={M}>you can save it now and add them later.</Text> : null}
           <Button title="see what's missing" variant="accent" onPress={open} style={{ marginTop: 14 }} accessibilityLabel="see what's missing" testID="missing-block-open" />
-          <Button title="not now" variant="ghost" onPress={onClose} style={{ marginTop: 6 }} />
+          {onContinue
+            ? <Button title={ANYWAY[action] || 'continue anyway'} variant="secondary" onPress={() => { onClose?.(); onContinue(); }} style={{ marginTop: 8 }} accessibilityLabel={ANYWAY[action] || 'continue anyway'} testID="missing-block-continue" />
+            : <Button title="not now" variant="ghost" onPress={onClose} style={{ marginTop: 6 }} />}
         </Pressable>
       </Pressable>
     </Modal>

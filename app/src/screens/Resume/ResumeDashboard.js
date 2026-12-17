@@ -321,11 +321,11 @@ const ResumeDashboardScreen = ({ navigation, route }) => {
   }, { errorTitle: "couldn't make the file", fallback: 'please try again.' });
   const downloading = exporter.running;
 
-  const handleDownloadResume = (resume) => {
+  const handleDownloadResume = (resume, { anyway = false } = {}) => {
     if (!requireAccount()) return;
     if (!resume) return Alert.alert('Error', 'No resume selected');
-    // resume full fix (resumeV2): a resume made or edited with the gap check downloads once it passes
-    { const b = resumeV2 ? blockFor(resume, undefined, { v3: coachV3 }) : null; if (b) { setMissingBlock({ report: b, resume }); return; } }
+    // resume full fix (resumeV2): what's still missing shows first; owner (17 Dec): "save anyway" always downloads
+    { const b = resumeV2 && !anyway ? blockFor(resume, undefined, { v3: coachV3 }) : null; if (b) { setMissingBlock({ report: b, resume }); return; } }
     exporter.run(async () => {
       setDownloadProgress(30);
       const file = await makeResumePdf(resume);
@@ -1232,7 +1232,7 @@ const resumeApi = resumeApiModule.default || resumeApiModule.resumeApi || resume
           </View>
         </View>
       </Modal>
-      <MissingBlock block={missingBlock?.report} action="download" resume={missingBlock?.resume} navigation={navigation} onClose={() => setMissingBlock(null)} />
+      <MissingBlock block={missingBlock?.report} action="download" resume={missingBlock?.resume} navigation={navigation} onClose={() => setMissingBlock(null)} onContinue={() => handleDownloadResume(missingBlock?.resume, { anyway: true })} />
     </SafeAreaView>
   );
 };

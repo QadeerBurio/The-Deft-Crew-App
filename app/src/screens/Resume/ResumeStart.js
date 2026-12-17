@@ -1,6 +1,6 @@
 // app/src/screens/Resume/ResumeStart.js
-// Plan P3-1 (flag resumeV2) + resume full fix: how a new resume starts. Four ways, all ending in the same editor, the
-// same gap check and the same templates:
+// Plan P3-1 (flag resumeV2) + resume full fix: how a new resume starts, all ending in the same editor, the same gap
+// check and the same templates (owner, 17 Dec: "build from my tdc profile" is no longer offered; its code stays):
 //   upload my cv              → PDF or Word (.docx) read on the server, then "here's what we found" per section
 //                               (ResumeImportReview: confirm or edit, uncertain values marked, then what's missing)
 //   build from my tdc profile → everything tdc knows (account, professional profile, verified hires), then the same
@@ -37,7 +37,6 @@ const UNSUPPORTED = "this file can't be read. upload a PDF or a Word (.docx) fil
 
 const CARDS = [
   { key: "upload", icon: "cloud-upload-outline", title: "upload my cv", line: "PDF or Word (.docx). we read it and fill in the sections. you check them." },
-  { key: "profile", icon: "person-circle-outline", title: "build from my tdc profile", line: "everything tdc already knows about you. then we check what's missing." },
   { key: "fresh", icon: "create-outline", title: "start fresh", line: "step by step, with examples. no experience is fine." },
 ];
 // P3b (resumeCoach): a fourth way, "build it by chatting"
