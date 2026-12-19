@@ -227,7 +227,12 @@ export function claimNotificationResponse(response) {
   return true;
 }
 
+// the "app update" push (server copyKey app_update, screen AppUpdate): opens the store, not a screen
+export const isUpdatePush = (data = {}) => data?.type === 'app_update' || data?.screen === 'AppUpdate' || data?.route === 'AppUpdate';
+
 export function getRouteFromNotificationData(data = {}) {
+  // the "app update" push opens the store (guest/accountRoutes.js openTarget → update/openStore.js), not Home
+  if (isUpdatePush(data)) return { route: 'AppUpdate', params: { version: data.version || data.params?.version || null } };
   // "your ticket is ready": the ticket itself (the server also sends route "Events" for
   // builds that have no ticket screen)
   if (data.ticketRegistrationId) {

@@ -65,6 +65,7 @@ import { reportPushOpened } from "./app/src/utils/pushOpened";
 import GlobalNotificationLayer from "./app/src/components/GlobalNotificationLayer";
 import PushAskHost from "./app/src/push/PushAskHost";
 import PushReach from "./app/src/push/PushReach"; // push reach (flag pushReachV1, off by default)
+import UpdateGate from "./app/src/update/UpdateGate"; // feat/app-update-screen: "update required" / "update available"
 import LowDataImagesHost from "./app/src/lib/lowDataImages"; // Q-3i (flag lowDataImages)
 import QueryPersistHost from "./app/src/lib/persistedQueries"; // Q-3c (flag persistCache)
 import TabletFrame from "./app/src/ui/TabletFrame"; // Q-4 (flag tabletLayout)
@@ -412,6 +413,8 @@ function AppContent() {
             <PushAskHost />
             {/* push reach (pushReachV1, off): register on every open, the soft ask after the first login */}
             <PushReach />
+            {/* feat/app-update-screen: below the admin's minimum version a full update screen, below the recommended one a banner */}
+            <UpdateGate />
             {/* P2-1: "be a tdc ambassador?" after a good moment (ambassadorV2; the server decides) */}
             <AmbassadorInviteHost />
             {/* feat/ambassador-popup: once, for a new student on this phone, after the tour and the permission asks */}

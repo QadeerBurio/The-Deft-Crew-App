@@ -123,6 +123,11 @@ export function openSignUp() {
 // then sign in first. Still on the splash: hold it until Home is up.
 export function openTarget(route, params) {
   if (!route) return;
+  // feat/app-update-screen: the "app update" push opens the Play Store / App Store, signed in or not
+  if (route === "AppUpdate") {
+    require("../update/openStore").openStore();
+    return;
+  }
   if (!auth.signedIn && !auth.isGuest) {
     setPendingTarget(route, params);
     return;
